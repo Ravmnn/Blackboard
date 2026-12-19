@@ -21,13 +21,13 @@ public:
     [[nodiscard]] Vector2 box_position() const noexcept
     {
         const Rectangle box = bounding_box();
-        return { box.x, box.y };
+        return { .x = box.x, .y = box.y };
     }
 
     [[nodiscard]] Vector2 box_size() const noexcept
     {
         const Rectangle box = bounding_box();
-        return { box.width, box.height };
+        return { .x = box.width, .y = box.height };
     }
 
     [[nodiscard]] Vector2 box_center() const noexcept

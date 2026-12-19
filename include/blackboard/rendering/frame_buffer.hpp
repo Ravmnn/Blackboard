@@ -43,6 +43,10 @@ public:
     ~FrameBuffer() override { unload(); }
 
 
+    operator Texture() const { return texture(); }
+    operator RenderTexture() const { return to_render_texture(); }
+
+
     void enable() noexcept override;
     void disable() noexcept override;
 
@@ -57,7 +61,7 @@ public:
     [[nodiscard]] uint32_t depth_render_buffer_id() const noexcept { return depth_render_buffer_; }
     [[nodiscard]] uint32_t stencil_render_buffer_id() const noexcept { return stencil_render_buffer_; }
     [[nodiscard]] uint32_t resolve_frame_buffer_id() const noexcept { return resolve_frame_buffer_; }
-    [[nodiscard]] const Texture& resolve_texture() const noexcept { return resolve_texture_; }
+    [[nodiscard]] const Texture& texture() const noexcept { return resolve_texture_; }
 
     [[nodiscard]] int gl_status() const noexcept { return frame_buffer_gl_status_; }
 

@@ -29,6 +29,20 @@ struct SectionTriangle
 class Draw
 {
 public:
+    static void texture(const Texture& texture, const Vector2& position)
+    {
+        DrawTextureV(texture, position, WHITE);
+    }
+
+
+    static void texture(const Texture& texture, const Vector2& position, const Vector2& size)
+    {
+        DrawTexturePro(texture, { 0, 0, (float)texture.width, (float)texture.height }, math::Rect::from_position_and_size(position, size), {}, 0, WHITE);
+    }
+
+
+
+
     static void sdf_rounded_rectangle(rendering::RoundedRectangleEffect& effect) noexcept
     {
         effect.enable();
