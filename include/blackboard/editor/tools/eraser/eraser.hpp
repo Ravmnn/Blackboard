@@ -35,6 +35,8 @@ public:
     void update() noexcept override;
     void draw() noexcept override;
 
+    void forget_stroke(const StrokeMesh& mesh) noexcept;
+
 
     [[nodiscard]] Vector2 position() const noexcept override;
     [[nodiscard]] Rectangle bounding_box() const noexcept override { return body.bounding_box(); }

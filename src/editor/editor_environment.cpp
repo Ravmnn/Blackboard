@@ -13,6 +13,9 @@ using bb::editor::EditorEnvironment;
 
 
 EditorEnvironment::EditorEnvironment(Editor& editor) noexcept :
+    side_button_(MOUSE_BUTTON_SIDE, editor.canvas()),
+    extra_button_(MOUSE_BUTTON_EXTRA, editor.canvas()),
+
     editor(editor),
 
     left_button(MouseButtonEvent(MOUSE_BUTTON_LEFT, editor.canvas())),
@@ -22,6 +25,8 @@ EditorEnvironment::EditorEnvironment(Editor& editor) noexcept :
     left_button.clickable = &editor;
     right_button.clickable = &editor;
     middle_button.clickable = &editor;
+    side_button_.clickable = &editor;
+    extra_button_.clickable = &editor;
 
     left_button.press.subscribe([this](auto&) { on_left_button_press(); }, "editor::Environment::left_button_press_callback");
     left_button.release.subscribe([this](auto&) { on_left_button_release(); }, "editor::Environment::left_button_release_callback");
@@ -69,6 +74,25 @@ void EditorEnvironment::update() noexcept
 
     for (auto& tool : tools_)
         tool->update();
+
+    update_history_bindings();
+}
+
+
+void EditorEnvironment::update_history_bindings() noexcept
+{
+    // Process history after tools commit any gesture that ended this frame.
+    side_button_.update();
+    extra_button_.update();
+
+    if (left_button.is_button_down())
+        return;
+
+    if (side_button_.is_pressed())
+        editor.undo();
+
+    else if (extra_button_.is_pressed())
+        editor.redo();
 }
 
 
@@ -107,6 +131,8 @@ void EditorEnvironment::on_enabled() noexcept
     editor.add_mouse_button_event_or_assign(middle_button);
 
     editor.reset_buttons_state();
+    side_button_.reset_state();
+    extra_button_.reset_state();
 }
 
 

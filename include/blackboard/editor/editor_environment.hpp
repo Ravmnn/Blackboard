@@ -18,6 +18,11 @@ class Editor;
 
 class EditorEnvironment : public Updateable, public Drawable, public Activatable
 {
+private:
+    MouseButtonEvent side_button_;
+    MouseButtonEvent extra_button_;
+
+
 protected:
     std::vector<Tool*> tools_;
 
@@ -86,6 +91,10 @@ protected:
 
     void on_enabled() noexcept override;
     void on_disabled() noexcept override;
+
+
+private:
+    void update_history_bindings() noexcept;
 };
 
 

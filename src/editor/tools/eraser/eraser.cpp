@@ -82,8 +82,12 @@ void Eraser::add_stroke_to_remove_queue(StrokeMesh& stroke) noexcept
 
 void Eraser::remove_strokes_in_remove_queue() noexcept
 {
-    for (auto& stroke : strokes_to_remove_)
-        editor().remove_stroke(*stroke);
-
+    editor().remove_strokes(strokes_to_remove_);
     strokes_to_remove_.clear();
+}
+
+
+void Eraser::forget_stroke(const StrokeMesh& mesh) noexcept
+{
+    std::erase(strokes_to_remove_, &mesh);
 }

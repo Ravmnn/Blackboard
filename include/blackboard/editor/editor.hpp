@@ -104,6 +104,11 @@ public:
 
     void add_stroke(const Stroke& stroke) noexcept;
     void remove_stroke(const StrokeMesh& mesh) noexcept;
+    void remove_strokes(std::span<const StrokeMesh* const> meshes) noexcept;
+
+
+    void undo() noexcept;
+    void redo() noexcept;
 
 
 private:
@@ -116,6 +121,11 @@ private:
     void update_vanish_animations() noexcept;
     void update_effects() noexcept;
     void update_keybindings() noexcept;
+
+
+    void sync_stroke_meshes(std::span<const StrokeId> ids) noexcept;
+    void cache_stroke_mesh(const DocumentStroke& entry) noexcept;
+    void discard_stroke_mesh(StrokeId id) noexcept;
 
 
     void draw_self() noexcept override;

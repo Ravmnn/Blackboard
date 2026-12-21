@@ -361,23 +361,75 @@ void Editor::add_stroke(const Stroke& stroke) noexcept
     if (stroke.points.empty())
         return;
 
-    const auto& entry = document_.add_stroke(stroke);
-    const Stroke clean_stroke = StrokeCleaner().clean(entry.stroke);
-    stroke_meshes_.emplace(entry.id, stroke_mesh_generator.generate_mesh_gl(clean_stroke));
+    cache_stroke_mesh(document_.add_stroke(stroke));
 }
 
 
 void Editor::remove_stroke(const StrokeMesh& mesh) noexcept
 {
-    const auto cached_mesh = std::ranges::find_if(stroke_meshes_, [&](const auto& entry) {
-        return entry.second->source.get() == &mesh;
-    });
+    const auto* target = &mesh;
+    remove_strokes({ &target, 1 });
+}
 
+
+void Editor::remove_strokes(const std::span<const StrokeMesh* const> meshes) noexcept
+{
+    if (meshes.empty())
+        return;
+
+    std::vector<StrokeId> ids;
+    ids.reserve(meshes.size());
+    for (const auto& [id, cached_mesh] : stroke_meshes_)
+        if (std::ranges::contains(meshes, cached_mesh->source.get()))
+            ids.push_back(id);
+
+    document_.remove_strokes(ids);
+    sync_stroke_meshes(ids);
+}
+
+
+
+
+void Editor::undo() noexcept
+{
+    sync_stroke_meshes(document_.undo());
+}
+
+
+void Editor::redo() noexcept
+{
+    sync_stroke_meshes(document_.redo());
+}
+
+
+void Editor::sync_stroke_meshes(const std::span<const StrokeId> ids) noexcept
+{
+    for (const StrokeId id : ids)
+    {
+        if (const auto* entry = document_.find_stroke(id))
+            cache_stroke_mesh(*entry);
+        else
+            discard_stroke_mesh(id);
+    }
+}
+
+
+void Editor::cache_stroke_mesh(const DocumentStroke& entry) noexcept
+{
+    const Stroke clean_stroke = StrokeCleaner().clean(entry.stroke);
+    stroke_meshes_.emplace(entry.id, stroke_mesh_generator.generate_mesh_gl(clean_stroke));
+}
+
+
+void Editor::discard_stroke_mesh(const StrokeId id) noexcept
+{
+    const auto cached_mesh = stroke_meshes_.find(id);
     if (cached_mesh == stroke_meshes_.end())
         return;
 
+    const auto& mesh = *cached_mesh->second->source;
     selection_environment.forget_stroke(mesh);
-    document_.remove_stroke(cached_mesh->first);
+    draw_environment.eraser.forget_stroke(mesh);
     stroke_meshes_.erase(cached_mesh);
 }
 
