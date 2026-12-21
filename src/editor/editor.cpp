@@ -43,11 +43,11 @@ Editor::Editor(Context& ui_context) noexcept :
     mouse_late_mode_indicator_(*canvas_, *this),
 
     stroke_mesh_generator(3),
+
+    palette(DefaultPaletteColor),
 // TODO: solve bad cap rendering
     draw_environment(*this),
-    selection_environment(*this),
-
-    palette(DefaultPaletteColor)
+    selection_environment(*this)
 {
     clip = false;
 

@@ -55,11 +55,12 @@ public:
     std::vector<std::unique_ptr<StrokeMeshGL>> meshes;
 
 
+    // The drawing environment's brush reads the palette during construction.
+    Palette palette;
     EditorDrawingEnvironment draw_environment;
     EditorSelectionEnvironment selection_environment;
 
 
-    Palette palette;
     bool dynamic_background_color = false;
 
     bool wire_mode = false;

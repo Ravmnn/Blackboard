@@ -37,13 +37,14 @@ FrameBuffer::FrameBuffer(const uint32_t width, const uint32_t height, const uint
 
 void FrameBuffer::initialize_actual_msaa_samples(const bool use_depth, const bool use_stencil) noexcept
 {
-    std::initializer_list<uint32_t> formats { GL_RGB8 };
-
-    if (use_depth && use_stencil) formats = { GL_RGB8, GL_DEPTH24_STENCIL8 };
-    else if (use_depth) formats = { GL_RGB8, GL_DEPTH_COMPONENT24 };
-    else if (use_stencil) formats = { GL_RGB8, GL_STENCIL_INDEX8 };
-
-    actual_msaa_samples_ = pick_samples(requested_msaa_samples_, formats);
+    if (use_depth && use_stencil)
+        actual_msaa_samples_ = pick_samples(requested_msaa_samples_, { GL_RGBA8, GL_DEPTH24_STENCIL8 });
+    else if (use_depth)
+        actual_msaa_samples_ = pick_samples(requested_msaa_samples_, { GL_RGBA8, GL_DEPTH_COMPONENT24 });
+    else if (use_stencil)
+        actual_msaa_samples_ = pick_samples(requested_msaa_samples_, { GL_RGBA8, GL_STENCIL_INDEX8 });
+    else
+        actual_msaa_samples_ = pick_samples(requested_msaa_samples_, { GL_RGBA8 });
 }
 
 
@@ -94,6 +95,7 @@ void FrameBuffer::unload() noexcept
 
     glDeleteFramebuffers(1, &frame_buffer_);
     rlUnloadFramebuffer(resolve_frame_buffer_);
+    rlUnloadTexture(resolve_texture_.id);
 }
 
 
