@@ -34,9 +34,9 @@ public:
 
     const MousePositionProvider& mouse_position_provider;
 
-    float min_drag_distance = 20;
+    float min_drag_distance = 10;
 
-    std::chrono::milliseconds time_to_enter_late_mode = std::chrono::milliseconds(300);
+    std::chrono::milliseconds time_to_enter_late_mode = std::chrono::milliseconds(200);
     bool enable_late_mode = false;
     bool exclusive_late_mode = false;
 
@@ -49,12 +49,23 @@ public:
     EventType drag_start;
     EventType drag_end;
 
+    // Direction follows the dominant axis from press to release (horizontal on ties).
+    EventType dragged_left;
+    EventType dragged_right;
+    EventType dragged_up;
+    EventType dragged_down;
+
     EventType late_down;
     EventType late_press;
     EventType late_release;
     EventType late_click;
     EventType late_drag_start;
     EventType late_drag_end;
+
+    EventType late_dragged_left;
+    EventType late_dragged_right;
+    EventType late_dragged_up;
+    EventType late_dragged_down;
 
     const ui::Clickable* clickable = nullptr;
 
@@ -97,6 +108,9 @@ private:
     void trigger_press_event() noexcept;
     void trigger_release_event() noexcept;
     void trigger_down_event() noexcept;
+
+    void trigger_drag_end_events() noexcept;
+    void trigger_drag_direction_event(const Vector2& displacement, EventType& left, EventType& right, EventType& up, EventType& down) const noexcept;
 
 
     [[nodiscard]] float distance_from_press_position() const noexcept;

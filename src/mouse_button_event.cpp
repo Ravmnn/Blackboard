@@ -1,5 +1,7 @@
 #include <blackboard/mouse_button_event.hpp>
 
+#include <cmath>
+
 #include <raymath.h>
 
 #include <blackboard/ui/clickable.hpp>
@@ -62,6 +64,10 @@ void MouseButtonEvent::update_mouse_button_events() noexcept
     click.update();
     drag_start.update();
     drag_end.update();
+    dragged_left.update();
+    dragged_right.update();
+    dragged_up.update();
+    dragged_down.update();
 
     late_down.update();
     late_press.update();
@@ -69,6 +75,10 @@ void MouseButtonEvent::update_mouse_button_events() noexcept
     late_click.update();
     late_drag_start.update();
     late_drag_end.update();
+    late_dragged_left.update();
+    late_dragged_right.update();
+    late_dragged_up.update();
+    late_dragged_down.update();
 }
 
 
@@ -120,13 +130,7 @@ void MouseButtonEvent::trigger_release_event() noexcept
         late_release.trigger(*this);
 
     if (is_drag_)
-    {
-        if (!is_late_ || !exclusive_late_mode)
-            drag_end.trigger(*this);
-
-        if (is_late_)
-            late_drag_end.trigger(*this);
-    }
+        trigger_drag_end_events();
 
     else if (!clickable || press_position_.has_value())
     {
@@ -139,6 +143,36 @@ void MouseButtonEvent::trigger_release_event() noexcept
 
 
     reset_state();
+}
+
+
+void MouseButtonEvent::trigger_drag_end_events() noexcept
+{
+    const Vector2 displacement = Vector2Subtract(mouse_position_provider.screen_mouse_position(), *press_position_);
+
+    if (!is_late_ || !exclusive_late_mode)
+    {
+        drag_end.trigger(*this);
+        trigger_drag_direction_event(displacement, dragged_left, dragged_right, dragged_up, dragged_down);
+    }
+
+    if (is_late_)
+    {
+        late_drag_end.trigger(*this);
+        trigger_drag_direction_event(displacement, late_dragged_left, late_dragged_right, late_dragged_up, late_dragged_down);
+    }
+}
+
+
+void MouseButtonEvent::trigger_drag_direction_event(const Vector2& displacement, EventType& left, EventType& right, EventType& up, EventType& down) const noexcept
+{
+    if (displacement.x == 0 && displacement.y == 0)
+        return;
+
+    if (std::abs(displacement.x) >= std::abs(displacement.y))
+        (displacement.x < 0 ? left : right).trigger(*this);
+    else
+        (displacement.y < 0 ? up : down).trigger(*this);
 }
 
 
