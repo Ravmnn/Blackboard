@@ -48,7 +48,7 @@ void EditorSelectionEnvironment::draw() noexcept
 
 void EditorSelectionEnvironment::draw_selected_strokes() noexcept
 {
-    if (editor.meshes.size() == 0)
+    if (editor.document().strokes().empty())
         return;
 
     constexpr float SelectionOutlineBaseThickness = 4;
@@ -77,6 +77,14 @@ void EditorSelectionEnvironment::on_disabled() noexcept
     EditorEnvironment::on_disabled();
 
     selected_strokes.clear();
+    in_selection_strokes_.clear();
+}
+
+
+void EditorSelectionEnvironment::forget_stroke(const StrokeMesh& mesh) noexcept
+{
+    std::erase(selected_strokes, &mesh);
+    std::erase(in_selection_strokes_, &mesh);
 }
 
 

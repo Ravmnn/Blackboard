@@ -1,5 +1,7 @@
 #pragma once
 
+#include <unordered_map>
+
 #include <blackboard/ui/focusable.hpp>
 #include <blackboard/ui/clickable.hpp>
 #include <blackboard/ui/components/component.hpp>
@@ -8,6 +10,7 @@
 #include <blackboard/editor/vanish.hpp>
 #include <blackboard/editor/palette.hpp>
 #include <blackboard/editor/canvas.hpp>
+#include <blackboard/editor/document.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_debug_renderer.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_gl.hpp>
 #include <blackboard/editor/editor_background.hpp>
@@ -43,7 +46,6 @@ private:
     EditorEnvironment* current_environment_ = nullptr;
     Tool* last_tool_ = nullptr;
 
-
 public:
     ColorMenu* color_menu = nullptr;
 
@@ -52,11 +54,14 @@ public:
     StrokeRendererGL stroke_renderer;
     StrokeMeshGenerator stroke_mesh_generator;
 
-    std::vector<std::unique_ptr<StrokeMeshGL>> meshes;
+
+private:
+    Document document_;
+    std::unordered_map<StrokeId, std::unique_ptr<StrokeMeshGL>> stroke_meshes_; // One derived mesh per committed stroke; drawing order comes from the document.
 
 
-    // The drawing environment's brush reads the palette during construction.
-    Palette palette;
+public:
+    Palette palette; // The drawing environment's brush reads the palette during construction.
     EditorDrawingEnvironment draw_environment;
     EditorSelectionEnvironment selection_environment;
 
@@ -78,6 +83,7 @@ public:
 
     [[nodiscard]] Canvas& canvas() noexcept { return *canvas_; }
     [[nodiscard]] const Canvas& canvas() const noexcept { return *canvas_; }
+    [[nodiscard]] const Document& document() const noexcept { return document_; }
     [[nodiscard]] const EditorEnvironment& current_environment() const noexcept { return *current_environment_; }
 
     [[nodiscard]] Rectangle bounding_box() const noexcept override { return {}; }
@@ -92,6 +98,8 @@ public:
     StrokeMesh* get_stroke_under_mouse() noexcept { return get_stroke_under_point(canvas().mouse_position()); }
 
     StrokeMeshNode* get_stroke_mesh_node_under_point(const Vector2& point) noexcept;
+
+    [[nodiscard]] StrokeMesh& stroke_mesh(StrokeId id) noexcept; // The ID must belong to a current stroke in document().
 
 
     void add_stroke(const Stroke& stroke) noexcept;

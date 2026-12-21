@@ -41,9 +41,12 @@ void Selection::update_selection() noexcept
 {
     selection_environment.in_selection_strokes_.clear();
 
-    for (auto& stroke_mesh : editor().meshes)
-        if (can_add_stroke_to_selection_list(*stroke_mesh->source))
-            selection_environment.in_selection_strokes_.push_back(stroke_mesh->source.get());
+    for (const auto& entry : editor().document().strokes())
+    {
+        auto& mesh = editor().stroke_mesh(entry.id);
+        if (can_add_stroke_to_selection_list(mesh))
+            selection_environment.in_selection_strokes_.push_back(&mesh);
+    }
 }
 
 

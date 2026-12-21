@@ -10,7 +10,6 @@
 #include <blackboard/editor/ui/color_menu.hpp>
 #include <blackboard/editor/stroke/stroke_cleaner.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_collider.hpp>
-#include <blackboard/editor/stroke/stroke_mesh_gl_builder.hpp>
 #include <memory>
 
 
@@ -258,8 +257,8 @@ void Editor::draw_strokes() noexcept
 
 void Editor::draw_cached_and_brush_strokes() noexcept
 {
-    for (auto& mesh : meshes)
-        stroke_renderer.draw_stroke_mesh_gl(*mesh);
+    for (const auto& entry : document_.strokes())
+        stroke_renderer.draw_stroke_mesh_gl(*stroke_meshes_.at(entry.id));
 
     if (!draw_environment.brush.draw_finished())
         if (auto brush_stroke = brush_stroke_mesh())
@@ -272,8 +271,8 @@ void Editor::draw_debug_strokes() noexcept
     if (!stroke_debug_renderer.any_draw_enabled())
         return;
 
-    for (const auto& mesh : meshes)
-        stroke_debug_renderer.draw(*mesh->source);
+    for (const auto& entry : document_.strokes())
+        stroke_debug_renderer.draw(stroke_mesh(entry.id));
 
     const auto brush_mesh = stroke_mesh_generator.generate_mesh(draw_environment.brush.stroke());
 
@@ -317,9 +316,12 @@ void Editor::set_current_environment(EditorEnvironment& environment) noexcept
 
 StrokeMesh* Editor::get_stroke_under_point(const Vector2& point) noexcept
 {
-    for (auto& stroke : meshes)
-        if (StrokeMeshCollider::stroke_contains_point(*stroke->source, point))
-            return stroke->source.get();
+    for (const auto& entry : document_.strokes())
+    {
+        auto& mesh = stroke_mesh(entry.id);
+        if (StrokeMeshCollider::stroke_contains_point(mesh, point))
+            return &mesh;
+    }
 
     return nullptr;
 }
@@ -327,9 +329,12 @@ StrokeMesh* Editor::get_stroke_under_point(const Vector2& point) noexcept
 
 StrokeMesh* Editor::get_stroke_intersecting_segment(const Segment& segment) noexcept
 {
-    for (auto& stroke : meshes)
-        if (StrokeMeshCollider::stroke_intersects_with_segment(*stroke->source, segment))
-            return stroke->source.get();
+    for (const auto& entry : document_.strokes())
+    {
+        auto& mesh = stroke_mesh(entry.id);
+        if (StrokeMeshCollider::stroke_intersects_with_segment(mesh, segment))
+            return &mesh;
+    }
 
     return nullptr;
 }
@@ -337,34 +342,43 @@ StrokeMesh* Editor::get_stroke_intersecting_segment(const Segment& segment) noex
 
 StrokeMeshNode* Editor::get_stroke_mesh_node_under_point(const Vector2& point) noexcept
 {
-    for (auto& stroke : meshes)
-        if (auto* node = StrokeMeshCollider::get_stroke_mesh_node_colliding_with_point(*stroke->source, point); node)
+    for (const auto& entry : document_.strokes())
+        if (auto* node = StrokeMeshCollider::get_stroke_mesh_node_colliding_with_point(stroke_mesh(entry.id), point); node)
             return node;
 
     return nullptr;
 }
 
 
+StrokeMesh& Editor::stroke_mesh(const StrokeId id) noexcept
+{
+    return *stroke_meshes_[id]->source;
+}
 
 
 void Editor::add_stroke(const Stroke& stroke) noexcept
 {
-    const Stroke clean_stroke = StrokeCleaner().clean(stroke);
-    std::unique_ptr<StrokeMesh> mesh = stroke_mesh_generator.generate_mesh(clean_stroke);
-
-    if (!mesh)
+    if (stroke.points.empty())
         return;
 
-    std::unique_ptr<StrokeMeshGL> mesh_gl = StrokeMeshGLBuilder().build(mesh);
-    meshes.push_back(std::move(mesh_gl));
+    const auto& entry = document_.add_stroke(stroke);
+    const Stroke clean_stroke = StrokeCleaner().clean(entry.stroke);
+    stroke_meshes_.emplace(entry.id, stroke_mesh_generator.generate_mesh_gl(clean_stroke));
 }
 
 
 void Editor::remove_stroke(const StrokeMesh& mesh) noexcept
 {
-    std::erase_if(meshes, [&](const std::unique_ptr<StrokeMeshGL>& stroke_mesh_gl) {
-        return stroke_mesh_gl->source.get() == &mesh;
+    const auto cached_mesh = std::ranges::find_if(stroke_meshes_, [&](const auto& entry) {
+        return entry.second->source.get() == &mesh;
     });
+
+    if (cached_mesh == stroke_meshes_.end())
+        return;
+
+    selection_environment.forget_stroke(mesh);
+    document_.remove_stroke(cached_mesh->first);
+    stroke_meshes_.erase(cached_mesh);
 }
 
 

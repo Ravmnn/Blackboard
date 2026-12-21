@@ -40,6 +40,8 @@ public:
     void update() noexcept override;
     void draw() noexcept override;
 
+    void forget_stroke(const StrokeMesh& mesh) noexcept;
+
 
 private:
     void draw_selected_strokes() noexcept;
