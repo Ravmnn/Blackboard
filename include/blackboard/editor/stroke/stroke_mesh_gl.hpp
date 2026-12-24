@@ -38,7 +38,6 @@ private:
     uint32_t vbo_ = 0;
     uint32_t vao_ = 0;
     bool has_gl_data_ = false;
-    bool has_translucent_vertices_ = false;
 
 
 public:
@@ -58,7 +57,6 @@ public:
 
     [[nodiscard]] uint32_t vbo() const noexcept { return vbo_; }
     [[nodiscard]] uint32_t vao() const noexcept { return vao_; }
-    [[nodiscard]] bool has_translucent_vertices() const noexcept { return has_translucent_vertices_; }
 };
 
 

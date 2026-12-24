@@ -203,6 +203,7 @@ void Editor::draw_self() noexcept
 
     draw_background();
     draw_strokes();
+    stroke_renderer.draw_composition();
 
     draw_to_canvas();
 
@@ -217,8 +218,6 @@ void Editor::draw_to_canvas() noexcept
 
 
     canvas_->begin_render();
-        stroke_renderer.draw_composition();
-
         canvas_->camera.enable();
             draw_debug_strokes();
 
@@ -247,13 +246,9 @@ void Editor::draw_strokes() noexcept
     Profiler::begin("editor::draw::strokes");
 
 
-    if (wire_mode)
-        rlEnableWireMode();
-
+    stroke_renderer.wire_mode = wire_mode;
     stroke_renderer.clear_composition();
     draw_cached_and_brush_strokes();
-
-    rlDisableWireMode();
 
 
     Profiler::end();

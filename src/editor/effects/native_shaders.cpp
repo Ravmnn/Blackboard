@@ -51,6 +51,7 @@ uniform float u_smoothness_min;
 uniform float u_smoothness_max;
 uniform float u_smoothness_thickness_influence;
 uniform int u_fade;
+uniform int u_write_coverage;
 
 
 in vec2 position;
@@ -68,15 +69,22 @@ void main()
     float final_smoothness = (u_smoothness / u_camera_zoom) / thickness_influence;
     final_smoothness = clamp(final_smoothness, u_smoothness_min, u_smoothness_max);
 
-    float fade = smoothstep(0.0, final_smoothness, border_distance);
+    float fade = final_smoothness > 0.0 ? smoothstep(0.0, final_smoothness, border_distance) : 1.0;
 
     if (u_fade >= 1)
         fade /= 1.5;
 
-    vec4 final_color = color;
-    final_color.a = mix(0, final_color.a, fade);
-
-    out_color = final_color;
+    float alpha = color.a * fade;
+    if (u_write_coverage != 0)
+    {
+        gl_FragDepth = 1.0 - alpha;
+        out_color = vec4(color.rgb * alpha, alpha);
+    }
+    else
+    {
+        gl_FragDepth = gl_FragCoord.z;
+        out_color = vec4(color.rgb, alpha);
+    }
 }
 )";
 

@@ -1,7 +1,5 @@
 #include <blackboard/editor/stroke/stroke_mesh_gl.hpp>
 
-#include <algorithm>
-
 #include <rlgl.h>
 #include <glad.h>
 
@@ -39,10 +37,6 @@ void StrokeMeshGL::draw() noexcept
 
 void StrokeMeshGL::load_gl_data() noexcept
 {
-    has_translucent_vertices_ = std::ranges::any_of(vertices, [](const StrokeMeshGLVertex& vertex) {
-        return vertex.color.a != 255;
-    });
-
     vao_ = rlLoadVertexArray();
     vbo_ = rlLoadVertexBuffer(vertices.data(), (int)(vertices.size() * sizeof(StrokeMeshGLVertex)), false);
 
@@ -75,5 +69,4 @@ void StrokeMeshGL::unload_gl_data() noexcept
 
     vao_ = vbo_ = 0;
     has_gl_data_ = false;
-    has_translucent_vertices_ = false;
 }

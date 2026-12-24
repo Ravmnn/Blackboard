@@ -21,6 +21,7 @@ public:
     rendering::EffectProperty<float> smoothness_max;
     rendering::EffectProperty<float> smoothness_thickness_influence;
     rendering::EffectProperty<int> fade;
+    rendering::EffectProperty<int> write_coverage;
 
 
     StrokeEffect() noexcept;

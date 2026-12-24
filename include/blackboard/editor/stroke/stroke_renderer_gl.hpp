@@ -19,13 +19,13 @@ class StrokeMeshGL;
 class StrokeRendererGL : public StrokeRenderer, public Updateable
 {
 private:
-    rendering::TextureRenderer coverage_;
-    rendering::TextureRenderer color_;
-    std::unique_ptr<rendering::TextureRenderer> stroke_coverage_;
+    rendering::TextureRenderer composition_;
+    std::unique_ptr<rendering::TextureRenderer> stroke_layer_;
 
 
 public:
     StrokeEffect effect;
+    bool wire_mode = false;
 
 
     StrokeRendererGL() noexcept;
@@ -44,10 +44,9 @@ public:
 
 
 private:
-    void draw_stroke_mesh_gl_coverage(StrokeMeshGL& mesh) noexcept;
-    void compose_translucent_stroke_coverage(StrokeMeshGL& mesh, bool should_fade) noexcept;
-    void draw_stroke_mesh_gl_color(StrokeMeshGL& mesh) noexcept;
-    void draw_mesh(StrokeMeshGL& mesh, bool should_fade) noexcept;
+    void draw_stroke_layer(StrokeMeshGL& mesh) noexcept;
+    void compose_stroke_layer(bool should_fade) noexcept;
+    void draw_mesh(StrokeMeshGL& mesh, bool should_fade, bool write_coverage) noexcept;
 };
 
 

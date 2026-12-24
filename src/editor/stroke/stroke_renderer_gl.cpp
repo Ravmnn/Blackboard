@@ -15,8 +15,7 @@ using bb::editor::StrokeRendererGL;
 
 StrokeRendererGL::StrokeRendererGL() noexcept
 {
-    coverage_.clear_on_enable = false;
-    color_.clear_on_enable = false;
+    composition_.clear_on_enable = false;
 }
 
 
@@ -27,11 +26,10 @@ void StrokeRendererGL::update() noexcept
     if (!Window::resized())
         return;
 
-    coverage_.resize(Window::size());
-    color_.resize(Window::size());
+    composition_.resize(Window::size());
 
-    if (stroke_coverage_)
-        stroke_coverage_->resize(coverage_.resolution());
+    if (stroke_layer_)
+        stroke_layer_->resize(composition_.resolution());
 }
 
 
@@ -39,19 +37,15 @@ void StrokeRendererGL::update() noexcept
 
 void StrokeRendererGL::draw_composition() const noexcept
 {
-    coverage_.draw_y_inverted_texture_full();
-
-    rlSetBlendFactorsSeparate(RL_ONE, RL_ZERO, RL_ZERO, RL_ONE, RL_FUNC_ADD, RL_FUNC_ADD);
-    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
-    color_.draw_y_inverted_texture_full();
+    BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
+    composition_.draw_y_inverted_texture_full();
     EndBlendMode();
 }
 
 
 void StrokeRendererGL::clear_composition() noexcept
 {
-    coverage_.clear();
-    color_.clear();
+    composition_.clear();
 }
 
 
@@ -65,66 +59,45 @@ void StrokeRendererGL::draw_stroke_mesh(const StrokeMesh& mesh) noexcept
 
 void StrokeRendererGL::draw_stroke_mesh_gl(StrokeMeshGL& mesh) noexcept
 {
-    const bool should_fade = mesh.source && mesh.source->fade;
-
-    if (should_fade || mesh.has_translucent_vertices())
-        compose_translucent_stroke_coverage(mesh, should_fade);
-    else
-        draw_stroke_mesh_gl_coverage(mesh);
-
-    draw_stroke_mesh_gl_color(mesh);
+    draw_stroke_layer(mesh);
+    compose_stroke_layer(mesh.source && mesh.source->fade);
 }
 
 
 
 
-void StrokeRendererGL::draw_stroke_mesh_gl_coverage(StrokeMeshGL& mesh) noexcept
+void StrokeRendererGL::draw_stroke_layer(StrokeMeshGL& mesh) noexcept
 {
-    rlSetBlendFactorsSeparate(RL_ZERO, RL_ZERO, RL_ONE, RL_ONE, RL_FUNC_ADD, RL_FUNC_ADD);
-    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
+    if (!stroke_layer_)
+        stroke_layer_ = std::make_unique<rendering::TextureRenderer>(composition_.resolution(), 0, true);
 
-    coverage_.begin_render();
-    draw_mesh(mesh, false);
-    coverage_.end_render();
+    stroke_layer_->begin_render();
 
-    EndBlendMode();
+    // Depth stores inverse alpha, so the most covered fragment also supplies the color.
+    rlEnableDepthTest();
+    rlDisableColorBlend();
+    if (wire_mode)
+        rlEnableWireMode();
+
+    draw_mesh(mesh, false, true);
+
+    if (wire_mode)
+        rlDisableWireMode();
+    rlEnableColorBlend();
+    rlDisableDepthTest();
+    stroke_layer_->end_render();
 }
 
 
-void StrokeRendererGL::compose_translucent_stroke_coverage(StrokeMeshGL& mesh, const bool should_fade) noexcept
+void StrokeRendererGL::compose_stroke_layer(const bool should_fade) noexcept
 {
-    if (!stroke_coverage_)
-        stroke_coverage_ = std::make_unique<rendering::TextureRenderer>(coverage_.resolution());
+    constexpr Color EraserPreviewTint = { 170, 170, 170, 170 }; // Scale premultiplied RGB and alpha together.
+    const Texture texture = stroke_layer_->contents().texture;
 
-    // The body, caps and joins contribute at most one layer of coverage per stroke.
-    rlSetBlendFactorsSeparate(RL_ZERO, RL_ZERO, RL_ONE, RL_ONE, RL_FUNC_ADD, RL_MAX);
-    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
-    stroke_coverage_->begin_render();
-    draw_mesh(mesh, false);
-    stroke_coverage_->end_render();
-    EndBlendMode();
-
-    // Apply the eraser preview opacity once, then composite over earlier strokes.
-    constexpr Color EraserPreviewTint = { 255, 255, 255, 170 };
-    const Texture texture = stroke_coverage_->contents().texture;
-    rlSetBlendFactorsSeparate(RL_ZERO, RL_ONE, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
-    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
-    coverage_.begin_render();
+    BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
+    composition_.begin_render();
     DrawTextureRec(texture, { 0, 0, (float)texture.width, (float)-texture.height }, {}, should_fade ? EraserPreviewTint : WHITE);
-    coverage_.end_render();
-    EndBlendMode();
-}
-
-
-void StrokeRendererGL::draw_stroke_mesh_gl_color(StrokeMeshGL& mesh) noexcept
-{
-    rlSetBlendFactorsSeparate(RL_ONE, RL_ZERO, RL_ZERO, RL_ZERO, RL_FUNC_ADD, RL_FUNC_ADD);
-    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
-
-    color_.begin_render();
-    draw_mesh(mesh, false);
-    color_.end_render();
-
+    composition_.end_render();
     EndBlendMode();
 }
 
@@ -133,13 +106,14 @@ void StrokeRendererGL::draw_stroke_mesh_gl_color(StrokeMeshGL& mesh) noexcept
 
 void StrokeRendererGL::draw_stroke_mesh_gl_immediate(StrokeMeshGL& mesh) noexcept
 {
-    draw_mesh(mesh, mesh.source && mesh.source->fade);
+    draw_mesh(mesh, mesh.source && mesh.source->fade, false);
 }
 
 
-void StrokeRendererGL::draw_mesh(StrokeMeshGL& mesh, const bool should_fade) noexcept
+void StrokeRendererGL::draw_mesh(StrokeMeshGL& mesh, const bool should_fade, const bool write_coverage) noexcept
 {
     effect.fade.set_value_and_update(should_fade);
+    effect.write_coverage.set_value_and_update(write_coverage);
 
     effect.enable();
     mesh.draw();
