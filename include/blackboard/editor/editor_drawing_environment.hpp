@@ -38,7 +38,7 @@ private:
 
     void on_right_button_click() noexcept override;
     void on_right_button_late_click() noexcept override;
-    void on_right_button_late_drag_start() noexcept override;
+    void on_right_button_drag_start() noexcept override;
 
     void on_middle_button_click() noexcept override;
 };

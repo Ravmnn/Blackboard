@@ -91,7 +91,7 @@ void EditorDrawingEnvironment::on_right_button_late_click() noexcept
 }
 
 
-void EditorDrawingEnvironment::on_right_button_late_drag_start() noexcept
+void EditorDrawingEnvironment::on_right_button_drag_start() noexcept
 {
     enter_selection_mode();
 }
