@@ -1,4 +1,5 @@
 subdir('components')
+subdir('app/editor')
 
 
 

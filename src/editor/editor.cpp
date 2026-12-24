@@ -7,7 +7,7 @@
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/debug/logger.hpp>
 #include <blackboard/ui/context.hpp>
-#include <blackboard/editor/ui/color_menu.hpp>
+#include <blackboard/ui/app/editor/color_menu.hpp>
 #include <blackboard/editor/stroke/stroke_cleaner.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_collider.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_gl_builder.hpp>

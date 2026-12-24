@@ -1,6 +1,6 @@
-#include <blackboard/editor/ui/color_menu_button.hpp>
+#include <blackboard/ui/app/editor/color_menu_button.hpp>
 
-#include <blackboard/editor/ui/color_menu.hpp>
+#include <blackboard/ui/app/editor/color_menu.hpp>
 
 
 

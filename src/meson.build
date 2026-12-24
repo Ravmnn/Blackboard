@@ -1,7 +1,7 @@
 subdir('debug')
+subdir('ui')
 subdir('editor')
 subdir('rendering')
-subdir('ui')
 
 
 sources = files(

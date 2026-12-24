@@ -1,7 +1,6 @@
 subdir('effects')
 subdir('stroke')
 subdir('tools')
-subdir('ui')
 
 
 
