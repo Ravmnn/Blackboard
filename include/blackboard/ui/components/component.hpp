@@ -119,6 +119,7 @@ protected:
     virtual void arrange() noexcept;
     virtual void update_self() noexcept;
     virtual void update_inactive() noexcept {} // Advance visuals without processing input.
+    [[nodiscard]] virtual std::optional<Rectangle> draw_clip_box() const noexcept { return std::nullopt; }
     virtual void draw_self() noexcept = 0;
 
 

@@ -33,6 +33,15 @@ struct ButtonStateStyle
 };
 
 
+struct TextStyle
+{
+    Font font = {}; // Empty uses raylib's default font. A custom font is borrowed.
+    float font_size = 20;
+    Color color = WHITE;
+    RoundedRectangleStyle selection{.radius = 2, .color = {48, 106, 190, 255}};
+};
+
+
 struct Style
 {
     RoundedRectangleStyle panel;
@@ -43,6 +52,7 @@ struct Style
         .focused = RoundedRectangleStyle{.outline_thickness = 1, .outline_color = GRAY},
         .disabled = RoundedRectangleStyle{.color = LIGHTGRAY}
     };
+    TextStyle text;
 };
 
 

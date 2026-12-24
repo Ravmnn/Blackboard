@@ -53,6 +53,7 @@ private:
     void remove_requested_components(std::vector<std::unique_ptr<Component>>& components) noexcept;
 
     [[nodiscard]] static Rectangle child_viewport(const Component& component, Rectangle viewport) noexcept;
+    [[nodiscard]] static Rectangle intersect_viewport(Rectangle bounds, Rectangle viewport) noexcept;
 };
 
 

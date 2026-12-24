@@ -1,0 +1,409 @@
+#include <blackboard/ui/components/text.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+#include <blackboard/rendering/stencil.hpp>
+#include <blackboard/ui/context.hpp>
+
+
+
+
+using bb::rendering::Stencil, bb::ui::Text, bb::ui::TextOverflow;
+
+
+
+
+Text::Text(const Context& context, const Vector2& position, std::string text, bool selectable) noexcept
+    : Text(context.style.text, position, std::move(text), selectable)
+{
+}
+
+
+Text::Text(const TextStyle& style, const Vector2& position, std::string text, bool selectable) noexcept
+    : Component(position),
+    Clickable(MousePositionProvider::screen()),
+    text_(std::move(text)),
+    font(style.font),
+    font_size(style.font_size),
+    color(style.color)
+{
+    clip = false; // Text reads its ancestors' stencil without adding a mask of its own.
+    if (selectable)
+        selection_rectangle_ = std::make_unique<TextSelectionRectangle>(style.selection);
+}
+
+
+
+
+void Text::set_text(std::string text) noexcept
+{
+    if (text_ == text)
+        return;
+
+    text_ = std::move(text);
+    clear_selection();
+}
+
+
+std::string_view Text::selected_text() const noexcept
+{
+    const auto [first, last] = std::minmax(selection_anchor_, selection_end_);
+    return std::string_view(text_).substr(first, last - first);
+}
+
+
+void Text::clear_selection() noexcept
+{
+    selection_anchor_ = selection_end_ = 0;
+    selecting_ = false;
+}
+
+
+void Text::set_selection_rectangle(std::unique_ptr<TextSelectionRectangle> rectangle) noexcept
+{
+    selection_rectangle_ = std::move(rectangle);
+    if (!selection_rectangle_)
+    {
+        clear_selection();
+        if (ui_context && ui_context->component_with_focus() == this)
+            ui_context->set_focus_to(nullptr);
+    }
+}
+
+
+
+
+Rectangle Text::absolute_content_box() const noexcept
+{
+    return content_padding().inset(absolute_bounding_box());
+}
+
+
+Vector2 Text::intrinsic_size() const noexcept
+{
+    return measure_content({std::numeric_limits<float>::infinity(), 0}) + content_padding().extent();
+}
+
+
+Vector2 Text::measure_content(Vector2 available) const noexcept
+{
+    if (!std::isfinite(font_size) || font_size <= 0)
+        return {};
+
+    const auto mode = overflow == TextOverflow::Wrap ? TextOverflow::Wrap : TextOverflow::None;
+    const auto layout = layout_text(available.x, mode);
+    const float width = mode == TextOverflow::Wrap ? std::min(layout.natural_width, available.x) : layout.natural_width;
+    return {width, (float)layout.lines.size() * font_size};
+}
+
+
+std::optional<Rectangle> Text::draw_clip_box() const noexcept
+{
+    if (overflow == TextOverflow::None)
+        return std::nullopt;
+
+    return absolute_content_box();
+}
+
+
+
+
+float Text::TextLayout::width(size_t first, size_t last) const noexcept
+{
+    return (float)(glyphs[last].x - glyphs[first].x);
+}
+
+
+float Text::glyph_advance(Font font, int codepoint) const noexcept
+{
+    if (codepoint == '\n' || font.baseSize <= 0 || font.glyphCount <= 0 || !font.glyphs || !font.recs)
+        return 0;
+
+    const int index = GetGlyphIndex(font, codepoint == '\t' ? ' ' : codepoint);
+    const auto& glyph = font.glyphs[index];
+    const float advance = glyph.advanceX ? (float)glyph.advanceX : font.recs[index].width;
+    return std::max(0.0f, advance) * (font_size / (float)font.baseSize) * (float)(codepoint == '\t' ? 4 : 1);
+}
+
+
+Text::TextLayout Text::layout_text(float width, TextOverflow mode) const noexcept
+{
+    TextLayout layout{.font = font.texture.id ? font : GetFontDefault()};
+    double x = 0;
+    for (size_t offset = 0; offset < text_.size();)
+    {
+        int bytes = 1;
+        int codepoint = text_[offset] == '\0' ? '?' : GetCodepointNext(text_.c_str() + offset, &bytes);
+        if (codepoint == '\r')
+        {
+            codepoint = '\n';
+            if (text_[offset + 1] == '\n')
+                ++bytes;
+        }
+
+        layout.glyphs.push_back({offset, codepoint, x});
+        x += glyph_advance(layout.font, codepoint);
+        offset += (size_t)bytes;
+    }
+    layout.glyphs.push_back({text_.size(), 0, x});
+    if (mode == TextOverflow::EllipseStart || mode == TextOverflow::EllipseEnd)
+        layout.dot_advance = glyph_advance(layout.font, '.');
+
+    size_t first = 0;
+    for (size_t end = 0; end < layout.glyphs.size(); ++end)
+    {
+        const int codepoint = layout.glyphs[end].codepoint;
+        if (codepoint != '\n' && codepoint != 0)
+            continue;
+
+        layout.natural_width = std::max(layout.natural_width, layout.width(first, end));
+        if (mode == TextOverflow::Wrap)
+            append_wrapped_lines(layout, first, end, width);
+        else
+            layout.lines.push_back(truncate_line(layout, {first, end}, width, mode));
+        first = end + 1;
+    }
+    return layout;
+}
+
+
+void Text::append_wrapped_lines(TextLayout& layout, size_t first, size_t last, float width) noexcept
+{
+    if (first == last)
+        layout.lines.push_back({first, last});
+
+    while (first < last)
+    {
+        size_t end = first;
+        size_t word_break = first;
+        while (end < last)
+        {
+            const int codepoint = layout.glyphs[end].codepoint;
+            const bool whitespace = codepoint == ' ' || codepoint == '\t';
+            // Keep trailing whitespace on the preceding line, including its source offsets.
+            if (layout.width(first, end + 1) > width && end > first && !whitespace)
+            {
+                if (word_break > first)
+                    end = word_break;
+                break;
+            }
+
+            ++end;
+            if (whitespace)
+                word_break = end;
+        }
+
+        layout.lines.push_back({first, end});
+        first = end;
+    }
+}
+
+
+Text::Line Text::truncate_line(const TextLayout& layout, Line line, float width, TextOverflow mode) noexcept
+{
+    if (mode == TextOverflow::None || layout.width(line.first, line.last) <= width)
+        return line;
+
+    const float room = width - layout.dots_width();
+    if (mode == TextOverflow::EllipseEnd)
+    {
+        while (line.last > line.first && layout.width(line.first, line.last) > room)
+            --line.last;
+        line.dots_after = room >= 0;
+    }
+    else
+    {
+        while (line.first < line.last && layout.width(line.first, line.last) > room)
+            ++line.first;
+        line.dots_before = mode == TextOverflow::EllipseStart && room >= 0;
+    }
+    return line;
+}
+
+
+
+
+bool Text::is_point_over(const Vector2& point) const noexcept
+{
+    return CheckCollisionPointRec(point, absolute_content_box());
+}
+
+
+bool Text::can_receive_input() const noexcept
+{
+    return selection_rectangle_ && visible && Clickable::can_receive_input();
+}
+
+
+size_t Text::hit_test(Vector2 point) const noexcept
+{
+    const auto bounds = absolute_content_box();
+    const auto layout = layout_text(bounds.width, overflow);
+    const float row = std::floor((point.y - bounds.y) / font_size);
+    const auto& line = layout.lines[(size_t)std::clamp(row, 0.0f, (float)(layout.lines.size() - 1))];
+    const float x = point.x - bounds.x - (line.dots_before ? layout.dots_width() : 0);
+
+    for (size_t i = line.first; i < line.last; ++i)
+    {
+        const float midpoint = layout.width(line.first, i) + layout.width(i, i + 1) / 2;
+        if (x < midpoint)
+            return layout.glyphs[i].byte_offset;
+    }
+
+    return layout.glyphs[line.last].byte_offset;
+}
+
+
+void Text::update_self() noexcept
+{
+    Clickable::update();
+    if (!can_receive_input())
+        return;
+
+    selection_rectangle_->update();
+    if (std::isfinite(font_size) && font_size > 0)
+        update_selection();
+}
+
+
+void Text::update_selection() noexcept
+{
+    if (captures_button(MOUSE_BUTTON_LEFT))
+    {
+        const auto point = mouse_position_provider.mouse_position();
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && ui_context)
+        {
+            ui_context->set_focus_to(this);
+            if (can_receive_input() && is_focused())
+            {
+                selecting_ = true;
+                selection_end_ = hit_test(point);
+                if (!IsKeyDown(KEY_LEFT_SHIFT) && !IsKeyDown(KEY_RIGHT_SHIFT))
+                    selection_anchor_ = selection_end_;
+            }
+        }
+        else if (selecting_ && (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsMouseButtonReleased(MOUSE_BUTTON_LEFT)))
+        {
+            selection_end_ = hit_test(point);
+            selecting_ = !IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+        }
+    }
+
+    if (!ui_context || !ui_context->has_keyboard_focus(*this) || !IsWindowFocused())
+        return;
+
+    const bool shortcut = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) ||
+        IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER);
+    if (shortcut && IsKeyPressed(KEY_A))
+    {
+        selection_anchor_ = 0;
+        selection_end_ = text_.size();
+        selecting_ = false;
+    }
+    if (shortcut && IsKeyPressed(KEY_C) && !selected_text().empty())
+        SetClipboardText(std::string(selected_text()).c_str());
+}
+
+
+void Text::on_pointer_cancelled() noexcept
+{
+    selecting_ = false;
+}
+
+
+void Text::on_unfocus() noexcept
+{
+    clear_selection();
+}
+
+
+
+
+void Text::draw_self() noexcept
+{
+    if (!std::isfinite(font_size) || font_size <= 0)
+        return;
+
+    const auto bounds = absolute_content_box();
+    const auto layout = layout_text(bounds.width, overflow);
+    if (!layout.font.texture.id || layout.font.baseSize <= 0 || !layout.font.glyphs || !layout.font.recs)
+        return;
+
+    const auto mask = stencil_id();
+    if (mask)
+    {
+        Stencil::enable();
+        Stencil::begin_mask(GL_LEQUAL, mask);
+    }
+
+    Vector2 position{bounds.x, bounds.y};
+    for (const auto& line : layout.lines)
+    {
+        if (overflow != TextOverflow::None && position.y >= bounds.y + bounds.height)
+            break;
+
+        draw_selection(layout, line, position);
+        draw_line(layout, line, position);
+        position.y += font_size;
+    }
+
+    if (mask)
+        Stencil::disable();
+}
+
+
+void Text::draw_selection(const TextLayout& layout, const Line& line, Vector2 position) noexcept
+{
+    if (!selection_rectangle_ || selection_anchor_ == selection_end_)
+        return;
+
+    const auto [first, last] = std::minmax(selection_anchor_, selection_end_);
+    const auto begin = layout.glyphs.begin() + (ptrdiff_t)line.first;
+    const auto end = layout.glyphs.begin() + (ptrdiff_t)line.last;
+    const auto offset = &Glyph::byte_offset;
+
+    const auto start_glyph = std::ranges::lower_bound(begin, end, first, {}, offset);
+    const auto end_glyph = std::ranges::lower_bound(start_glyph, end, last, {}, offset);
+    const bool selects_newline = end->codepoint == '\n' && first <= end->byte_offset && last > end->byte_offset;
+    if (start_glyph == end_glyph && !selects_newline)
+        return;
+
+    const float start_x = (float)(start_glyph->x - begin->x);
+    const float newline_width = selects_newline ? font_size / 4 : 0;
+    const float width = (float)(end_glyph->x - start_glyph->x) + newline_width;
+    if (width > 0)
+        selection_rectangle_->draw({position.x + start_x + (line.dots_before ? layout.dots_width() : 0),
+            position.y, width, font_size});
+}
+
+
+void Text::draw_line(const TextLayout& layout, const Line& line, Vector2 position) const noexcept
+{
+    if (line.dots_before)
+    {
+        draw_dots(layout, position);
+        position.x += layout.dots_width();
+    }
+
+    for (size_t i = line.first; i < line.last; ++i)
+    {
+        const int codepoint = layout.glyphs[i].codepoint;
+        if (codepoint != ' ' && codepoint != '\t')
+            DrawTextCodepoint(layout.font, codepoint, {position.x + layout.width(line.first, i), position.y}, font_size, color);
+    }
+
+    if (line.dots_after)
+        draw_dots(layout, {position.x + layout.width(line.first, line.last), position.y});
+}
+
+
+void Text::draw_dots(const TextLayout& layout, Vector2 position) const noexcept
+{
+    for (int i = 0; i < 3; ++i)
+    {
+        DrawTextCodepoint(layout.font, '.', position, font_size, color);
+        position.x += layout.dot_advance;
+    }
+}

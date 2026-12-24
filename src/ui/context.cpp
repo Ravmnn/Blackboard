@@ -177,7 +177,12 @@ Rectangle Context::child_viewport(const Component& component, Rectangle viewport
     if (!component.clip_children)
         return viewport;
 
-    const auto bounds = component.absolute_bounding_box();
+    return intersect_viewport(component.absolute_bounding_box(), viewport);
+}
+
+
+Rectangle Context::intersect_viewport(Rectangle bounds, Rectangle viewport) noexcept
+{
     const float left = std::ceil(bounds.x);
     const float top = std::ceil(bounds.y);
     const Rectangle pixels{left, top, std::max(0.0f, std::floor(bounds.x + bounds.width) - left),
@@ -203,7 +208,22 @@ void Context::draw_component(Component& component, Rectangle viewport, bool scis
     if (!component.visible || component.removal_requested_)
         return;
 
-    component.draw();
+    if (const auto bounds = component.draw_clip_box())
+    {
+        const auto clipped = intersect_viewport(*bounds, viewport);
+        if (clipped.width > 0 && clipped.height > 0)
+        {
+            BeginScissorMode((int)clipped.x, (int)clipped.y, (int)clipped.width, (int)clipped.height);
+            component.draw();
+            if (scissor_active)
+                BeginScissorMode((int)viewport.x, (int)viewport.y, (int)viewport.width, (int)viewport.height);
+            else
+                EndScissorMode();
+        }
+    }
+    else
+        component.draw();
+
     if (component.children_.empty())
         return;
 
