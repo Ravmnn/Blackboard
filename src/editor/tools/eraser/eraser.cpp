@@ -40,7 +40,7 @@ void Eraser::update_strokes_to_remove() noexcept
 {
     const Segment segment = { last_position_, this->position() };
 
-    if (StrokeMesh* const stroke = editor().get_stroke_intersecting_segment(segment))
+    while (StrokeMesh* const stroke = editor().get_stroke_intersecting_segment(segment))
         add_stroke_to_remove_queue(*stroke);
 }
 

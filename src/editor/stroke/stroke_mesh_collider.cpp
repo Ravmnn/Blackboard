@@ -75,8 +75,17 @@ StrokeMeshNode* StrokeMeshCollider::get_stroke_mesh_node_intersecting_with_segme
         return stroke.data();
 
     for (size_t i = 0; i < stroke.size() - 1; i++)
-        if (Segment::intersects({ stroke[i].position(), stroke[i + 1].position() }, segment))
+    {
+        const Segment stroke_segment = { stroke[i].position(), stroke[i + 1].position() };
+        const float radius = std::max(stroke[i].half_thickness(), stroke[i + 1].half_thickness());
+
+        if (Segment::intersects(stroke_segment, segment) ||
+            Segment::is_point_in_segment(segment, stroke_segment.start, radius) ||
+            Segment::is_point_in_segment(segment, stroke_segment.end, radius) ||
+            Segment::is_point_in_segment(stroke_segment, segment.start, radius) ||
+            Segment::is_point_in_segment(stroke_segment, segment.end, radius))
             return &stroke[i];
+    }
 
     return nullptr;
 }

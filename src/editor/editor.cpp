@@ -332,7 +332,7 @@ StrokeMesh* Editor::get_stroke_intersecting_segment(const Segment& segment) noex
     for (const auto& entry : document_.strokes())
     {
         auto& mesh = stroke_mesh(entry.id);
-        if (StrokeMeshCollider::stroke_intersects_with_segment(mesh, segment))
+        if (!mesh.fade && StrokeMeshCollider::stroke_intersects_with_segment(mesh, segment))
             return &mesh;
     }
 
