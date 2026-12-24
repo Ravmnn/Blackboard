@@ -16,6 +16,9 @@
 #include <blackboard/app/debug/inspector_imgui.hpp>
 #include <blackboard/app/editor/editor.hpp>
 
+#include <blackboard/ui/components/panel.hpp>
+#include <blackboard/ui/components/button.hpp>
+
 
 
 
@@ -92,6 +95,7 @@ void App::initialize_app() noexcept
     editor = editor_component.get();
     ui_context->add_component(std::move(editor_component));
     ui_context->set_focus_to(editor);
+
 
     Logger::info("Editor created", true);
 }

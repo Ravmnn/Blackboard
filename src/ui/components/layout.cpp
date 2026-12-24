@@ -6,7 +6,9 @@
 
 
 
-using bb::ui::Layout;
+using
+bb::ui::Layout,
+bb::ui::LayoutSize;
 
 
 
@@ -14,8 +16,21 @@ using bb::ui::Layout;
 Layout::Layout(Direction direction, Vector2 position, Vector2 size, Metrics metrics) noexcept :
     Component(position), direction_(direction), size_(Vector2Max({}, size)), metrics_(metrics)
 {
+    padding = {metrics.padding.x, metrics.padding.y, metrics.padding.x, metrics.padding.y};
     clip = false;
     clip_children = true;
+}
+
+
+Layout::Layout(Direction direction) noexcept :
+    Layout(direction, {})
+{}
+
+
+Layout::Layout(Direction direction, Metrics metrics) noexcept :
+    Layout(direction, {}, {}, metrics)
+{
+    layout.emplace();
 }
 
 
@@ -32,9 +47,31 @@ void Layout::set_scale(float scale) noexcept
 }
 
 
-Rectangle Layout::bounding_box() const noexcept
+float Layout::spacing() const noexcept
 {
-    return {relative_position.current.x - size_.x / 2, relative_position.current.y - size_.y / 2, size_.x, size_.y};
+    return std::max(0.0f, metrics_.spacing) * scale_;
+}
+
+
+
+
+Vector2 Layout::measure_content(Vector2 /*available*/) const noexcept
+{
+    Vector2 content{};
+    bool first = true;
+    for (const auto& child : children())
+    {
+        if (!child->participates())
+            continue;
+
+        const auto size = child->desired_size_ + child->spec().margin.scaled(1).extent();
+        const float gap = first ? 0 : spacing();
+        content.x = direction_ == Direction::Row ? content.x + gap + size.x : std::max(content.x, size.x);
+        content.y = direction_ == Direction::Column ? content.y + gap + size.y : std::max(content.y, size.y);
+        first = false;
+    }
+
+    return content;
 }
 
 
@@ -42,85 +79,137 @@ Rectangle Layout::bounding_box() const noexcept
 
 void Layout::arrange() noexcept
 {
-    const auto padding = Vector2Max({}, metrics_.padding) * scale_;
-    const auto available = Vector2Max({}, size_ - padding * 2.0f);
-    const auto origin = padding - size_ / 2.0f;
-
-    if (direction_ == Direction::Overlay)
-        arrange_overlay(origin, available);
-    else
-        arrange_linear(origin, available);
-}
-
-
-void Layout::arrange_overlay(Vector2 origin, Vector2 available) noexcept
-{
-    for (const auto& child : children())
+    const auto content = content_box();
+    if (direction_ != Direction::Overlay)
     {
-        if (!child->visible)
-            continue;
-
-        const auto size = child->box_size();
-        const Vector2 offset{
-            aligned_offset(metrics_.horizontal, available.x - size.x),
-            aligned_offset(metrics_.vertical, available.y - size.y)
-        };
-        child->relative_position.set_value_immediately(origin + offset + size / 2.0f);
+        arrange_linear(content);
+        return;
     }
+
+    for (const auto& child : children())
+        if (child->participates())
+            child->allocate(content, metrics_.horizontal, metrics_.vertical);
 }
 
 
-void Layout::arrange_linear(Vector2 origin, Vector2 available) noexcept
+float Layout::size_linear_children(Rectangle content) noexcept
 {
     const bool row = direction_ == Direction::Row;
-    const float spacing = std::max(0.0f, metrics_.spacing) * scale_;
-    const float length = measure_linear_length(row, spacing);
-    float cursor = row ? aligned_offset(metrics_.horizontal, available.x - length)
-                       : aligned_offset(metrics_.vertical, available.y - length);
-
-    for (const auto& child : children())
-    {
-        if (!child->visible)
-            continue;
-
-        const auto size = child->box_size();
-        const Vector2 offset = row
-            ? Vector2{cursor, aligned_offset(metrics_.vertical, available.y - size.y)}
-            : Vector2{aligned_offset(metrics_.horizontal, available.x - size.x), cursor};
-
-        child->relative_position.set_value_immediately(origin + offset + size / 2.0f);
-        cursor += (row ? size.x : size.y) + spacing;
-    }
-}
-
-
-float Layout::measure_linear_length(bool row, float spacing) const noexcept
-{
-    float length = 0;
+    const float available = row ? content.width : content.height;
+    const float gap = spacing();
+    float reserved = 0;
     size_t count = 0;
+    size_t flexible = 0;
+
+    // Resolve the cross axis and reserve everything except flexible lengths.
     for (const auto& child : children())
     {
-        if (!child->visible)
+        if (!child->participates())
             continue;
 
-        const auto size = child->box_size();
-        length += row ? size.x : size.y;
+        const auto& rules = child->spec();
+        const auto margin = rules.margin.scaled(1);
+        const auto slot = margin.inset(content);
+        const auto size = child->resolve_size(slot);
+        if (count > 0)
+            reserved += gap;
         ++count;
+
+        reserved += row ? margin.left + margin.right : margin.top + margin.bottom;
+        const auto& main = row ? rules.width : rules.height;
+        if (main.policy == LayoutSize::Policy::Fill)
+            ++flexible;
+        else
+            reserved += row ? size.x : size.y;
+
+        child->allocation_ = Rectangle{slot.x, slot.y, size.x, size.y};
     }
 
-    return count > 0 ? length + spacing * (float)(count - 1) : 0;
+    return reserved + distribute_fill(available - reserved, flexible);
 }
 
 
-float Layout::aligned_offset(Alignment alignment, float space) noexcept
+void Layout::arrange_linear(Rectangle content) noexcept
 {
-    space = std::max(0.0f, space);
-    switch (alignment)
+    const bool row = direction_ == Direction::Row;
+    const float available = row ? content.width : content.height;
+    const float gap = spacing();
+    const float length = size_linear_children(content);
+    const auto alignment = row ? metrics_.horizontal : metrics_.vertical;
+    float cursor = aligned_offset(alignment, available - length);
+
+    for (const auto& child : children())
     {
-        case Alignment::Start: return 0;
-        case Alignment::Center: return space / 2;
-        case Alignment::End: return space;
+        if (!child->participates())
+            continue;
+
+        const auto& rules = child->spec();
+        const auto margin = rules.margin.scaled(1).extent();
+        auto& box = *child->allocation_;
+        if (row)
+        {
+            box.x += cursor;
+            box.y += aligned_offset(rules.vertical.value_or(metrics_.vertical), content.height - margin.y - box.height);
+            cursor += margin.x + box.width + gap;
+        }
+        else
+        {
+            box.x += aligned_offset(rules.horizontal.value_or(metrics_.horizontal), content.width - margin.x - box.width);
+            box.y += cursor;
+            cursor += margin.y + box.height + gap;
+        }
+    }
+}
+
+
+float Layout::distribute_fill(float remaining, size_t count) noexcept
+{
+    if (count == 0)
+        return 0;
+
+    // Redistribute the remainder among children that haven't hit a limit.
+    // If the set of limited children changes, bisect the feasible interval instead.
+    const bool row = direction_ == Direction::Row;
+    float lower = 0;
+    float upper = std::max(0.0f, remaining);
+    float share = upper / (float)count;
+    constexpr float Tolerance = 0.001f;
+    float total = 0;
+    for (int pass = 0; pass <= std::numeric_limits<float>::digits; ++pass)
+    {
+        total = 0;
+        float limited = 0;
+        size_t free_count = 0;
+        for (const auto& child : children())
+        {
+            if (!child->participates())
+                continue;
+
+            const auto& main = row ? child->spec().width : child->spec().height;
+            if (main.policy != LayoutSize::Policy::Fill)
+                continue;
+
+            auto& box = *child->allocation_;
+            float& extent = row ? box.width : box.height;
+            extent = main.clamp(share);
+            total += extent;
+            if (extent == share)
+                ++free_count;
+            else
+                limited += extent;
+        }
+
+        if (std::abs(total - remaining) < Tolerance || upper - lower < Tolerance)
+            break;
+
+        if (total > remaining)
+            upper = share;
+        else
+            lower = share;
+
+        const float next = free_count ? (remaining - limited) / (float)free_count : lower;
+        share = next > lower && next < upper ? next : lower + (upper - lower) / 2;
     }
 
-    return 0;
+    return total;
 }

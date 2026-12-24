@@ -7,7 +7,8 @@
 
 using
 bb::rendering::Stencil,
-bb::ui::Component;
+bb::ui::Component,
+bb::ui::LayoutSpec;
 
 
 
@@ -53,6 +54,9 @@ void Component::update() noexcept
     if (!active())
         return;
 
+    if (!ui_context)
+        update_geometry();
+
     update_self();
 }
 
@@ -91,10 +95,14 @@ void Component::end_stencil() noexcept
 
 
 
-void Component::update_self() noexcept
+void Component::update_geometry() noexcept
 {
     relative_position.update();
 }
+
+
+void Component::update_self() noexcept
+{}
 
 
 
@@ -107,12 +115,144 @@ uint8_t Component::stencil_id() const noexcept
 
 
 
+Vector2 Component::local_position() const noexcept
+{
+    if (!allocation_)
+        return relative_position;
+
+    const auto& box = *allocation_;
+    return Vector2{box.x + box.width / 2, box.y + box.height / 2} + relative_position.current;
+}
+
+
+void Component::set_absolute_position(const Vector2& position) noexcept
+{
+    relative_position = relative_position.current + (position - absolute_position());
+}
+
+
+Rectangle Component::bounding_box() const noexcept
+{
+    if (allocation_)
+    {
+        auto box = *allocation_;
+        box.x += relative_position.current.x;
+        box.y += relative_position.current.y;
+        return box;
+    }
+
+    const auto size = intrinsic_size();
+    const auto origin = relative_position.current - size / 2;
+    return {origin.x, origin.y, size.x, size.y};
+}
+
+
 Rectangle Component::absolute_bounding_box() const noexcept
 {
     const Vector2 absolute_position = top_left_absolute_position();
     const Vector2 size = box_size();
 
     return { absolute_position.x, absolute_position.y, size.x, size.y };
+}
+
+
+Rectangle Component::content_box() const noexcept
+{
+    const auto size = box_size();
+    return content_padding().inset({-size.x / 2, -size.y / 2, size.x, size.y});
+}
+
+
+
+
+const LayoutSpec& Component::spec() const noexcept
+{
+    static constexpr LayoutSpec Default{};
+    return layout ? *layout : Default;
+}
+
+
+void Component::measure(Vector2 available, bool animate) noexcept
+{
+    if (!participates())
+        return;
+
+    allocation_.reset(); // Never measure the result of the previous allocation.
+    if (animate && active())
+        update_geometry();
+
+    const auto& rules = spec();
+    const auto insets = content_padding().extent();
+    auto limit = box_size();
+    if (layout)
+    {
+        available = Vector2Max({}, available - rules.margin.scaled(1).extent());
+        limit = {rules.width.preferred(available.x), rules.height.preferred(available.y)};
+    }
+
+    const auto inner = Vector2Max({}, limit - insets);
+    for (const auto& child : children_)
+        child->measure(inner, animate && active());
+
+    if (!layout)
+    {
+        desired_size_ = Vector2Max({}, limit);
+        return;
+    }
+
+    const auto content = Vector2Min(measure_content(inner) + insets, limit);
+    desired_size_ = {rules.width.preferred(content.x), rules.height.preferred(content.y)};
+}
+
+
+Vector2 Component::measure_content(Vector2 /*available*/) const noexcept
+{
+    auto size = box_size();
+    for (const auto& child : children_)
+        if (child->participates() && child->layout)
+            size = Vector2Max(size, child->desired_size_ + child->layout->margin.scaled(1).extent());
+
+    return size;
+}
+
+
+Vector2 Component::resolve_size(Rectangle slot) const noexcept
+{
+    return {
+        spec().width.resolve(desired_size_.x, slot.width),
+        spec().height.resolve(desired_size_.y, slot.height)
+    };
+}
+
+
+float Component::aligned_offset(Alignment alignment, float space) noexcept
+{
+    if (alignment == Alignment::Start || space <= 0)
+        return 0;
+
+    return alignment == Alignment::Center ? space / 2 : space;
+}
+
+
+void Component::allocate(Rectangle slot, Alignment horizontal, Alignment vertical) noexcept
+{
+    const auto& rules = spec();
+    slot = rules.margin.scaled(1).inset(slot);
+    const auto size = resolve_size(slot);
+    allocation_ = {
+        slot.x + aligned_offset(rules.horizontal.value_or(horizontal), slot.width - size.x),
+        slot.y + aligned_offset(rules.vertical.value_or(vertical), slot.height - size.y),
+        size.x, size.y
+    };
+}
+
+
+void Component::arrange() noexcept
+{
+    const auto slot = content_box();
+    for (const auto& child : children_)
+        if (child->participates() && child->layout)
+            child->allocate(slot, Alignment::Start, Alignment::Start);
 }
 
 

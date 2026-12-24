@@ -29,6 +29,7 @@ Rectangle WindowBackground::bounding_box() const noexcept
 void WindowBackground::arrange() noexcept
 {
     relative_position.set_value_immediately(box_center());
+    Component::arrange();
 }
 
 
@@ -36,7 +37,7 @@ void WindowBackground::arrange() noexcept
 
 void WindowBackground::draw() noexcept
 {
-    arrange(); // Keep the geometry current even when drawing without an update.
+    relative_position.set_value_immediately(box_center()); // Drawing can run without an update.
     Component::draw();
 }
 

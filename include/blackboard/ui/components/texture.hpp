@@ -30,12 +30,8 @@ public:
     [[nodiscard]] const Texture& texture() const noexcept { return texture_; }
 
 
-    [[nodiscard]] Rectangle bounding_box() const noexcept override {
-        return { relative_position.current.x, relative_position.current.y, size.x, size.y };
-    }
-
-
 protected:
+    [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size; }
     void draw_self() noexcept override;
 };
 

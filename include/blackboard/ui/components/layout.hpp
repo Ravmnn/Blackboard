@@ -11,11 +11,11 @@ namespace bb::ui
 
 
 
-class Layout final : public Component
+class Layout : public Component
 {
 public:
     enum class Direction : std::uint8_t { Row, Column, Overlay };
-    enum class Alignment : std::uint8_t { Start, Center, End };
+    using Alignment = ui::Alignment;
 
     struct Metrics
     {
@@ -35,21 +35,24 @@ private:
 
 public:
     Layout(Direction direction, Vector2 position, Vector2 size, Metrics metrics) noexcept;
+    explicit Layout(Direction direction) noexcept;
+    Layout(Direction direction, Metrics metrics) noexcept;
 
     void resize(Vector2 size) noexcept;
     void set_scale(float scale) noexcept; // Scales padding and spacing, not child bounds.
-    [[nodiscard]] Rectangle bounding_box() const noexcept override;
 
 
 private:
+    [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size_; }
+    [[nodiscard]] Insets content_padding() const noexcept override { return padding.scaled(scale_); }
+    [[nodiscard]] Vector2 measure_content(Vector2 available) const noexcept override;
     void arrange() noexcept override;
     void draw_self() noexcept override {}
 
-    void arrange_overlay(Vector2 origin, Vector2 available) noexcept;
-    void arrange_linear(Vector2 origin, Vector2 available) noexcept;
-    [[nodiscard]] float measure_linear_length(bool row, float spacing) const noexcept;
-
-    [[nodiscard]] static float aligned_offset(Alignment alignment, float space) noexcept;
+    void arrange_linear(Rectangle content) noexcept;
+    [[nodiscard]] float size_linear_children(Rectangle content) noexcept;
+    [[nodiscard]] float distribute_fill(float remaining, size_t count) noexcept;
+    [[nodiscard]] float spacing() const noexcept;
 };
 
 

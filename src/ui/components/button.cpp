@@ -31,17 +31,20 @@ Button::Button(const Vector2& position, const Vector2& size, const float radius,
 
 bool Button::is_point_over(const Vector2& point) const noexcept
 {
-    const Vector2 top_left = top_left_absolute_position();
+    const auto box = absolute_bounding_box();
+    if (box.width <= 0 || box.height <= 0)
+        return false;
 
+    const float corner = corner_radius();
     const Vector2 inner = {
-        std::clamp(point.x, top_left.x + radius, top_left.x + size.current.x - radius),
-        std::clamp(point.y, top_left.y + radius, top_left.y + size.current.y - radius)
+        std::clamp(point.x, box.x + corner, box.x + box.width - corner),
+        std::clamp(point.y, box.y + corner, box.y + box.height - corner)
     };
 
     const float dx = point.x - inner.x;
     const float dy = point.y - inner.y;
 
-    return dx * dx + dy * dy <= radius * radius;
+    return dx * dx + dy * dy <= corner * corner;
 }
 
 

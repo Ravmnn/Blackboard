@@ -28,22 +28,26 @@ RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size,
 
 
 
-void RoundedRectangle::update_self() noexcept
+float RoundedRectangle::corner_radius() const noexcept
 {
-    Shape::update_self();
+    const auto half = half_size();
+    return std::max(0.0f, std::min({radius.current, half.x, half.y}));
+}
 
+
+void RoundedRectangle::update_geometry() noexcept
+{
+    Component::update_geometry();
     size.update();
     radius.update();
-
-    update_effect();
 }
 
 
 void RoundedRectangle::update_effect() noexcept
 {
     effect_.position = absolute_position();
-    effect_.size = size;
-    effect_.radius = radius;
+    effect_.size = box_size();
+    effect_.radius = corner_radius();
     effect_.outline_thickness = outline_thickness;
     effect_.color = color;
     effect_.outline_color = outline_color;
@@ -56,6 +60,7 @@ void RoundedRectangle::update_effect() noexcept
 
 void RoundedRectangle::draw_self() noexcept
 {
+    update_effect(); // A disabled component can still be resized by its parent.
     const uint8_t stencil_id = this->stencil_id();
 
     Stencil::disable_color();

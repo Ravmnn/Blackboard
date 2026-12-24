@@ -75,10 +75,18 @@ void Context::update() noexcept
     components_with_mouse_input_.clear();
     update_focus();
 
+    const Rectangle viewport{0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
     for (const auto& component : components_)
-        arrange_component(*component);
+    {
+        if (!component->participates())
+            continue;
 
-    const Rectangle viewport{0, 0, static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight())};
+        component->measure({viewport.width, viewport.height}, true);
+        if (component->layout)
+            component->allocate(viewport, Alignment::Start, Alignment::Start);
+        arrange_component(*component);
+    }
+
     const bool pointer_available = IsWindowFocused() && !disable_mouse_input;
     for (size_t i = components_.size(); i > 0; --i)
         route_mouse_input(*components_[i - 1], viewport, pointer_available);
@@ -96,7 +104,7 @@ void Context::update() noexcept
 
 void Context::arrange_component(Component& component) noexcept
 {
-    if (!component.visible || component.removal_requested_)
+    if (!component.participates())
         return;
 
     component.arrange();
@@ -116,13 +124,14 @@ void Context::route_mouse_input(Component& component, Rectangle viewport, bool p
         return;
 
     const bool eligible = component.accepts_interaction() && clickable->can_receive_input();
-    const bool blocked = !components_with_mouse_input_.empty()
-        && components_with_mouse_input_.back()->as<Clickable>()->block_input;
+    const bool blocked = !components_with_mouse_input_.empty() && components_with_mouse_input_.back()->as<Clickable>()->block_input;
     const auto pointer = clickable->mouse_position_provider.screen_mouse_position();
-    const bool inside_viewport = pointer.x >= viewport.x && pointer.x < viewport.x + viewport.width
-        && pointer.y >= viewport.y && pointer.y < viewport.y + viewport.height;
-    clickable->caught_mouse_input = eligible && pointer_available && !blocked && inside_viewport
-        && clickable->is_mouse_over();
+
+    const bool inside_viewport =
+        pointer.x >= viewport.x && pointer.x < viewport.x + viewport.width &&
+        pointer.y >= viewport.y && pointer.y < viewport.y + viewport.height;
+
+    clickable->caught_mouse_input = eligible && pointer_available && !blocked && inside_viewport && clickable->is_mouse_over();
 
     if (clickable->caught_mouse_input)
         components_with_mouse_input_.push_back(&component);
@@ -201,7 +210,7 @@ void Context::draw_component(Component& component, Rectangle viewport, bool scis
         return;
 
     if (component.clip_children)
-        BeginScissorMode(clipped.x, clipped.y, clipped.width, clipped.height);
+        BeginScissorMode((int)clipped.x, (int)clipped.y, (int)clipped.width, (int)clipped.height);
 
     for (const auto& child : component.children_)
         draw_component(*child, clipped, scissor_active || component.clip_children);
@@ -209,7 +218,7 @@ void Context::draw_component(Component& component, Rectangle viewport, bool scis
     if (component.clip_children)
     {
         if (scissor_active)
-            BeginScissorMode(viewport.x, viewport.y, viewport.width, viewport.height);
+            BeginScissorMode((int)viewport.x, (int)viewport.y, (int)viewport.width, (int)viewport.height);
         else
             EndScissorMode();
     }

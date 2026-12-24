@@ -30,21 +30,18 @@ public:
         const Color& color = WHITE, float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
 
 
-    [[nodiscard]] Vector2 half_size() const noexcept { return size / 2; }
+    [[nodiscard]] Vector2 half_size() const noexcept { return box_size() / 2; }
 
 
     void set_normalized_radius(const float normalized_radius) noexcept {
-        radius.target = math::Rect::get_corner_radius_from_normalized(size, normalized_radius);
-    }
-
-
-    [[nodiscard]] Rectangle bounding_box() const noexcept override {
-        return { relative_position.current.x - half_size().x, relative_position.current.y - half_size().y, size.current.x, size.current.y };
+        radius.target = math::Rect::get_corner_radius_from_normalized(box_size(), normalized_radius);
     }
 
 
 protected:
-    void update_self() noexcept override;
+    [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size.current; }
+    [[nodiscard]] float corner_radius() const noexcept;
+    void update_geometry() noexcept override;
     void update_effect() noexcept;
 
     void draw_self() noexcept override;

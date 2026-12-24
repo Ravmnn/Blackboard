@@ -1,6 +1,6 @@
 sources = files(
     'component_manager.cpp', 'component.cpp', 'texture.cpp', 'shape.cpp', 'rounded_rectangle.cpp',
-    'component_stencil.cpp', 'button.cpp', 'layout.cpp', 'window_background.cpp'
+    'component_stencil.cpp', 'button.cpp', 'layout.cpp', 'layout_spec.cpp', 'panel.cpp', 'window_background.cpp'
 )
 
 components_lib = static_library('components', sources,
