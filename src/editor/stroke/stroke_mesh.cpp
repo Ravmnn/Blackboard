@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include <blackboard/draw.hpp>
 
 
 
@@ -91,6 +92,24 @@ StrokeEdge::StrokeEdge(const Vector2& top, const Vector2& bottom) noexcept :
     bottom(bottom),
     normal(Vector2Normalize((top - bottom) / 2))
 {}
+
+
+
+
+bb::SectionTriangle StrokeMeshNode::end_cap_triangle(const bool is_start, const size_t index, const uint32_t resolution) const noexcept
+{
+    const Vector2 direction = is_start ? backward_direction() : forward_direction();
+    SectionTriangle triangle = Draw::calculate_semi_circle_section_triangle(position(), direction, half_thickness(), index, resolution);
+
+    // The diameter must share the exact vertices of the terminal cross-section.
+    if (index == 0)
+        triangle.current = is_start ? edge.top : edge.bottom;
+
+    if (index + 1 == resolution)
+        triangle.next = is_start ? edge.bottom : edge.top;
+
+    return triangle;
+}
 
 
 

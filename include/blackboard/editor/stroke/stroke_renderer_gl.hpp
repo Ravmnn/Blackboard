@@ -21,6 +21,7 @@ class StrokeRendererGL : public StrokeRenderer, public Updateable
 private:
     rendering::TextureRenderer coverage_;
     rendering::TextureRenderer color_;
+    std::unique_ptr<rendering::TextureRenderer> stroke_coverage_;
 
 
 public:
@@ -44,7 +45,9 @@ public:
 
 private:
     void draw_stroke_mesh_gl_coverage(StrokeMeshGL& mesh) noexcept;
+    void compose_translucent_stroke_coverage(StrokeMeshGL& mesh, bool should_fade) noexcept;
     void draw_stroke_mesh_gl_color(StrokeMeshGL& mesh) noexcept;
+    void draw_mesh(StrokeMeshGL& mesh, bool should_fade) noexcept;
 };
 
 

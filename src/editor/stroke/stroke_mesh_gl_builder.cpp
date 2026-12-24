@@ -48,14 +48,19 @@ void StrokeMeshGLBuilder::add_vertices_from_stroke(std::vector<StrokeMeshGLVerte
 
 void StrokeMeshGLBuilder::add_cap_vertices_from_stroke(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMesh& mesh) const noexcept
 {
-    for (const auto& current : mesh)
+    if (mesh.size() == 1)
     {
-        if ((current.is_begin() && current.is_end()) || current.curvature() >= cap_curvature)
-            add_circle_vertices_from_stroke_node(vertices, current);
-
-        else if (current.is_extremity())
-            add_cap_vertices_from_stroke_node(vertices, current);
+        add_circle_vertices_from_stroke_node(vertices, mesh.front());
+        return;
     }
+
+    add_end_cap_vertices(vertices, mesh.front(), true);
+
+    for (size_t i = 1; i + 1 < mesh.size(); i++)
+        if (mesh[i].curvature() >= cap_curvature)
+            add_circle_vertices_from_stroke_node(vertices, mesh[i]);
+
+    add_end_cap_vertices(vertices, mesh.back(), false);
 }
 
 
@@ -64,22 +69,22 @@ void StrokeMeshGLBuilder::add_vertices_from_stroke_node(std::vector<StrokeMeshGL
     // current top triangle
     vertices.emplace_back(current, current.position(), 1);
     vertices.emplace_back(current, current.edge.top, 0);
-    vertices.emplace_back(current, next.position(), 1);
+    vertices.emplace_back(next, next.position(), 1);
 
     // next top triangle
-    vertices.emplace_back(current, next.position(), 1);
-    vertices.emplace_back(current, next.edge.top, 0);
+    vertices.emplace_back(next, next.position(), 1);
+    vertices.emplace_back(next, next.edge.top, 0);
     vertices.emplace_back(current, current.edge.top, 0);
 
     // current bottom triangle
     vertices.emplace_back(current, current.position(), 1);
     vertices.emplace_back(current, current.edge.bottom, 0);
-    vertices.emplace_back(current, next.position(), 1);
+    vertices.emplace_back(next, next.position(), 1);
 
     // next bottom triangle
-    vertices.emplace_back(current, next.position(), 1);
+    vertices.emplace_back(next, next.position(), 1);
     vertices.emplace_back(current, current.edge.bottom, 0);
-    vertices.emplace_back(current, next.edge.bottom, 0);
+    vertices.emplace_back(next, next.edge.bottom, 0);
 }
 
 
@@ -92,22 +97,12 @@ void StrokeMeshGLBuilder::add_circle_vertices_from_stroke_node(std::vector<Strok
 }
 
 
-void StrokeMeshGLBuilder::add_cap_vertices_from_stroke_node(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node) noexcept
+void StrokeMeshGLBuilder::add_end_cap_vertices(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node, const bool is_start) noexcept
 {
-    const std::vector<SectionTriangle> triangles = get_cap_triangles(node);
+    constexpr uint32_t CapResolution = 50;
 
-    for (size_t i = 0; i < triangles.size(); i++)
-    {
-        SectionTriangle triangle = triangles[i];
-
-        if (i == 0)
-            triangle.current = (node.is_begin() ? node.edge.top : node.edge.bottom);
-
-        if (i + 1 >= triangles.size())
-            triangle.next = (node.is_begin() ? node.edge.bottom : node.edge.top);
-
-        add_triangle_vertices(vertices, node, triangle);
-    }
+    for (size_t i = 0; i < CapResolution; i++)
+        add_triangle_vertices(vertices, node, node.end_cap_triangle(is_start, i, CapResolution));
 }
 
 
@@ -116,13 +111,4 @@ void StrokeMeshGLBuilder::add_triangle_vertices(std::vector<StrokeMeshGLVertex>&
     vertices.emplace_back(node, triangle.center, 1);
     vertices.emplace_back(node, triangle.current, 0);
     vertices.emplace_back(node, triangle.next, 0);
-}
-
-
-std::vector<bb::SectionTriangle> StrokeMeshGLBuilder::get_cap_triangles(const StrokeMeshNode& node) noexcept
-{
-    const Vector2 direction = node.is_begin() ? node.backward_direction() : node.forward_direction();
-    const std::vector<SectionTriangle> triangles = Draw::calculate_semi_circle_section_triangles(node.position(), direction, node.half_thickness(), 50);
-
-    return triangles;
 }

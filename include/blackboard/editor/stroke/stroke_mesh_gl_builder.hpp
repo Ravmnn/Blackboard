@@ -29,11 +29,10 @@ private:
 
     static void add_vertices_from_stroke_node(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& current, const StrokeMeshNode& next) noexcept;
     static void add_circle_vertices_from_stroke_node(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node) noexcept;
-    static void add_cap_vertices_from_stroke_node(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node) noexcept;
+    static void add_end_cap_vertices(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node, bool is_start) noexcept;
 
     static void add_triangle_vertices(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node, const SectionTriangle& triangle) noexcept;
 
-    static std::vector<SectionTriangle> get_cap_triangles(const StrokeMeshNode& node) noexcept;
 };
 
 

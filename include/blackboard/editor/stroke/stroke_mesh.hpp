@@ -6,6 +6,9 @@
 
 
 
+namespace bb { struct SectionTriangle; }
+
+
 namespace bb::editor
 {
 
@@ -120,6 +123,8 @@ public:
     [[nodiscard]] Vector2 backward_direction() const noexcept { return { -edge.normal.y, edge.normal.x }; }
     [[nodiscard]] const Vector2& up_normal() const noexcept { return edge.normal; }
     [[nodiscard]] Vector2 down_normal() const noexcept { return edge.normal * -1; }
+
+    [[nodiscard]] SectionTriangle end_cap_triangle(bool is_start, size_t index, uint32_t resolution) const noexcept;
 
     [[nodiscard]] Vector2& position() noexcept { return sample.position; }
     [[nodiscard]] float& thickness() noexcept { return sample.thickness; }

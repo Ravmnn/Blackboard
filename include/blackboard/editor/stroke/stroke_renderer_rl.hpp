@@ -52,6 +52,7 @@ private:
     [[nodiscard]] static bool mesh_node_is_in_camera_bounds(const StrokeMeshNode& node, const Rectangle& camera_bounds) noexcept;
 
     void draw_extreme_caps(const StrokeMesh& mesh) noexcept;
+    void draw_end_cap(const StrokeMeshNode& node, bool is_start) const noexcept;
     void draw_cap(const Vector2& center, const Vector2& direction, float radius, const Color& color, float outline_thickness = 0, const Color& outline_color = WHITE) const noexcept;
 
 

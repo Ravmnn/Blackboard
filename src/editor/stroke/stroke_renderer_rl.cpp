@@ -102,15 +102,27 @@ void StrokeRendererRL::draw_extreme_caps(const StrokeMesh& mesh) noexcept
     if (mesh.size() < 2)
         return;
 
-    const size_t samples_count = mesh.size();
+    draw_end_cap(mesh.front(), true);
+    draw_end_cap(mesh.back(), false);
+}
 
-    const float start_thickness_average = (mesh[0].thickness() / 2 + mesh[1].thickness() / 2) / 2;
-    const Vector2 direction_start = Vector2Normalize(mesh[0].position() - mesh[1].position());
-    draw_cap(mesh[0].position(), direction_start * -1, start_thickness_average, mesh[0].color(), mesh[0].outline_thickness(), mesh[0].outline_color());
 
-    const float end_thickness_average = (mesh[samples_count - 1].thickness() / 2 + mesh[samples_count - 2].thickness() / 2) / 2;
-    const Vector2 direction_end = Vector2Normalize(mesh[samples_count - 1].position() - mesh[samples_count - 2].position());
-    draw_cap(mesh[samples_count - 1].position(), direction_end * -1, end_thickness_average, mesh[samples_count - 1].color(), mesh[samples_count - 1].outline_thickness(), mesh[samples_count - 1].outline_color());
+void StrokeRendererRL::draw_end_cap(const StrokeMeshNode& node, const bool is_start) const noexcept
+{
+    constexpr uint32_t CapResolution = 32;
+
+    for (size_t i = 0; i < CapResolution; i++)
+    {
+        const SectionTriangle triangle = node.end_cap_triangle(is_start, i, CapResolution);
+        draw_mesh_element(StrokeMeshCapSegment{
+            .center = triangle.center,
+            .begin = triangle.next,
+            .end = triangle.current,
+            .color = node.color(),
+            .outline_thickness = node.outline_thickness(),
+            .outline_color = node.outline_color()
+        });
+    }
 }
 
 
