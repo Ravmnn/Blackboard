@@ -13,7 +13,7 @@
 #include <blackboard/editor/actions/remove_stroke.hpp>
 #include <blackboard/editor/actions/remove_strokes.hpp>
 #include <blackboard/editor/actions/stroke_set_color.hpp>
-#include <blackboard/editor/ui/color_menu.hpp>
+#include <blackboard/ui/app/editor/color_menu.hpp>
 #include <blackboard/editor/stroke/stroke_cleaner.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_collider.hpp>
 
