@@ -26,7 +26,7 @@ public:
     unsigned int resolution = 32;
 
 
-    RoundedRectangle(Component* parent, const Vector2& position, const Vector2& size, float radius = 0,
+    RoundedRectangle(const Vector2& position, const Vector2& size, float radius = 0,
         const Color& color = WHITE, float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
 
 

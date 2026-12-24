@@ -88,7 +88,10 @@ void App::initialize_app() noexcept
     window_renderer->use_buffer_texture = false;
 
     ui_context = new Context;
-    editor = new Editor(*ui_context);
+    auto editor_component = std::make_unique<Editor>();
+    editor = editor_component.get();
+    ui_context->add_component(std::move(editor_component));
+    ui_context->set_focus_to(editor);
 
     Logger::info("Editor created", true);
 }
@@ -173,6 +176,7 @@ void App::update() noexcept
     rlDisableBackfaceCulling(); // IMGUI enables this every frame, so it also has to be disabled every frame
 
     ui_context->disable_mouse_input = ImGui::GetIO().WantCaptureMouse;
+    ui_context->disable_keyboard_input = ImGui::GetIO().WantCaptureKeyboard || !IsWindowFocused();
     ui_context->update();
 
 

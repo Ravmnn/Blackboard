@@ -19,7 +19,7 @@ public:
     static constexpr int MainButtonId = MOUSE_BUTTON_LEFT;
 
 
-    Button(Component* parent, const Vector2& position, const Vector2& size, float radius = 0, const Color& color = WHITE,
+    Button(const Vector2& position, const Vector2& size, float radius = 0, const Color& color = WHITE,
         float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
 
 

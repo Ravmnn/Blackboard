@@ -1,5 +1,8 @@
 #include <blackboard/ui/context.hpp>
 
+#include <algorithm>
+#include <cmath>
+
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/ui/clickable.hpp>
 
@@ -13,108 +16,201 @@ bb::ui::Context;
 
 
 
-void Context::update() noexcept
+void Context::add_component(std::unique_ptr<Component> component) noexcept
 {
-    Profiler::begin("ui::update");
+    component->set_context(this);
+    components_.push_back(std::move(component));
+}
 
 
-    components_with_mouse_input_.clear();
-
-    update_focus();
-
-    if (!components_.empty())
-        for (int i = (int)components_.size() - 1; i >= 0; i--)
-            update_component_children_first(*components_[i]);
+void Context::remove_component(Component& component) noexcept
+{
+    if (component.ui_context == this)
+        component.removal_requested_ = true;
+}
 
 
-    Profiler::end();
+
+
+bool Context::has_keyboard_focus(const Component& component) const noexcept
+{
+    return !disable_keyboard_input && component_with_focus_ == &component && component.accepts_interaction();
+}
+
+
+void Context::set_focus_to(Component* component) noexcept
+{
+    if (component == component_with_focus_)
+        return;
+
+    auto* next = component ? component->as<Focusable>() : nullptr;
+    if (component && (!next || component->ui_context != this || !component->accepts_interaction()))
+        return;
+
+    auto* previous = component_with_focus_;
+    component_with_focus_ = component;
+
+    if (previous)
+        previous->as<Focusable>()->unfocus();
+
+    if (next && component_with_focus_ == component)
+        next->focus();
 }
 
 
 void Context::update_focus() noexcept
 {
-    if (component_with_focus_)
-        if (auto* focusable = component_with_focus_->as<Focusable>(); focusable && !focusable->is_focused())
-            component_with_focus_ = nullptr;
+    while (component_with_focus_ && (!component_with_focus_->accepts_interaction()
+        || !component_with_focus_->as<Focusable>()->is_focused()))
+        set_focus_to(nullptr);
 }
 
 
-void Context::update_component_children_first(Component& component) noexcept
-{
-    if (!component.children.empty())
-        for (int i = (int)component.children.size() - 1; i >= 0; i--)
-            update_component_children_first(*component.children[i]);
 
-    update_mouse_input(component);
-    component.update();
+
+void Context::update() noexcept
+{
+    Profiler::begin("ui::update");
+
+    components_with_mouse_input_.clear();
+    update_focus();
+
+    for (const auto& component : components_)
+        arrange_component(*component);
+
+    const Rectangle viewport{0, 0, static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight())};
+    const bool pointer_available = IsWindowFocused() && !disable_mouse_input;
+    for (size_t i = components_.size(); i > 0; --i)
+        route_mouse_input(*components_[i - 1], viewport, pointer_available);
+
+    for (size_t i = components_.size(); i > 0; --i)
+        update_component(*components_[i - 1]);
+
+    update_focus();
+    std::erase_if(components_with_mouse_input_, [](const auto* component) { return !component->accepts_interaction(); });
+    remove_requested_components(components_);
+
+    Profiler::end();
 }
 
 
-void Context::update_mouse_input(Component& component) noexcept
+void Context::arrange_component(Component& component) noexcept
 {
-    auto* const clickable = dynamic_cast<Clickable*>(&component);
+    if (!component.visible || component.removal_requested_)
+        return;
 
+    component.arrange();
+    for (const auto& child : component.children_)
+        arrange_component(*child);
+}
+
+
+void Context::route_mouse_input(Component& component, Rectangle viewport, bool pointer_available) noexcept
+{
+    const auto clipped = child_viewport(component, viewport);
+    for (size_t i = component.children_.size(); i > 0; --i)
+        route_mouse_input(*component.children_[i - 1], clipped, pointer_available);
+
+    auto* clickable = component.as<Clickable>();
     if (!clickable)
         return;
 
-    const bool has_any_component_with_mouse_input = !components_with_mouse_input_.empty();
-    const bool last_component_with_mouse_input_blocks_input = has_any_component_with_mouse_input && components_with_mouse_input_.front()->as<Clickable>()->block_input;
+    const bool eligible = component.accepts_interaction() && clickable->can_receive_input();
+    const bool blocked = !components_with_mouse_input_.empty()
+        && components_with_mouse_input_.back()->as<Clickable>()->block_input;
+    const auto pointer = clickable->mouse_position_provider.screen_mouse_position();
+    const bool inside_viewport = pointer.x >= viewport.x && pointer.x < viewport.x + viewport.width
+        && pointer.y >= viewport.y && pointer.y < viewport.y + viewport.height;
+    clickable->caught_mouse_input = eligible && pointer_available && !blocked && inside_viewport
+        && clickable->is_mouse_over();
 
-    const bool should_get_input = clickable->can_receive_input() && clickable->is_mouse_over();
-    const bool should_block_input = has_any_component_with_mouse_input && last_component_with_mouse_input_blocks_input;
-
-    clickable->caught_mouse_input = false;
-
-    if (!disable_mouse_input && !should_block_input && should_get_input)
-    {
-        clickable->caught_mouse_input = true;
+    if (clickable->caught_mouse_input)
         components_with_mouse_input_.push_back(&component);
-    }
+
+    // Existing gestures keep their owner across overlays, including ImGui.
+    clickable->route_buttons(eligible && IsWindowFocused());
 }
 
 
+void Context::update_component(Component& component) noexcept
+{
+    for (size_t i = component.children_.size(); i > 0; --i)
+        update_component(*component.children_[i - 1]);
+
+    if (auto* clickable = component.as<Clickable>(); clickable && (!component.accepts_interaction() || !clickable->can_receive_input()))
+    {
+        clickable->caught_mouse_input = false;
+        clickable->route_buttons(false);
+    }
+
+    if (component.accepts_interaction())
+        component.update();
+
+    if (auto* clickable = component.as<Clickable>())
+        clickable->finish_pointer_frame();
+}
+
+
+void Context::remove_requested_components(std::vector<std::unique_ptr<Component>>& components) noexcept
+{
+    std::erase_if(components, [](const auto& component) { return component->removal_requested_; });
+    for (const auto& component : components)
+        remove_requested_components(component->children_);
+}
+
+
+
+
+Rectangle Context::child_viewport(const Component& component, Rectangle viewport) noexcept
+{
+    if (!component.clip_children)
+        return viewport;
+
+    const auto bounds = component.absolute_bounding_box();
+    const float left = std::ceil(bounds.x);
+    const float top = std::ceil(bounds.y);
+    const Rectangle pixels{left, top, std::max(0.0f, std::floor(bounds.x + bounds.width) - left),
+        std::max(0.0f, std::floor(bounds.y + bounds.height) - top)};
+    return GetCollisionRec(viewport, pixels);
+}
 
 
 void Context::draw() noexcept
 {
     Profiler::begin("ui::draw");
 
-
-    for (std::unique_ptr<Component>& component : components_)
-        draw_component_parent_first(*component);
-
+    const Rectangle viewport{0, 0, static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight())};
+    for (const auto& component : components_)
+        draw_component(*component, viewport, false);
 
     Profiler::end();
 }
 
 
-void Context::draw_component_parent_first(Component& component) noexcept
+void Context::draw_component(Component& component, Rectangle viewport, bool scissor_active) noexcept
 {
+    if (!component.visible || component.removal_requested_)
+        return;
+
     component.draw();
+    if (component.children_.empty())
+        return;
 
-    if (component.visible)
-        for (std::unique_ptr<Component>& child : component.children)
-            draw_component_parent_first(*child);
-}
+    const auto clipped = child_viewport(component, viewport);
+    if (clipped.width <= 0 || clipped.height <= 0)
+        return;
 
+    if (component.clip_children)
+        BeginScissorMode(clipped.x, clipped.y, clipped.width, clipped.height);
 
+    for (const auto& child : component.children_)
+        draw_component(*child, clipped, scissor_active || component.clip_children);
 
-
-void Context::for_each_component(const std::function<void (Component&)>& operation) noexcept
-{
-    for (auto& component : components_)
+    if (component.clip_children)
     {
-        operation(*component);
-        for_each_child_recursively(*component, operation);
-    }
-}
-
-
-void Context::for_each_child_recursively(Component& component, const std::function<void (Component&)>& operation) noexcept
-{
-    for (auto& child : component.children)
-    {
-        operation(*child);
-        for_each_child_recursively(*child, operation);
+        if (scissor_active)
+            BeginScissorMode(viewport.x, viewport.y, viewport.width, viewport.height);
+        else
+            EndScissorMode();
     }
 }

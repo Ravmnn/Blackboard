@@ -17,6 +17,7 @@ class ColorMenu : public RadialLayout, public ui::Focusable
 {
 private:
     bool is_shown_ = false;
+    Component& focus_to_restore_;
 
 
 public:
@@ -29,7 +30,7 @@ public:
     Event<Color> color_selected;
 
 
-    ColorMenu(Component* parent) noexcept;
+    explicit ColorMenu(Component& focus_to_restore) noexcept;
 
 
     void toggle(const Vector2& position) noexcept;
@@ -58,11 +59,6 @@ protected:
     void set_children_ignore_input(const bool ignore) noexcept {
         for_each_children<ui::Button>([ignore](ui::Button* const child) { child->ignore_input = ignore; });
     }
-
-    void trigger_children_leaved() noexcept {
-        for_each_children<ui::Button>([](ui::Button* const child) { child->leaved.trigger(); });
-    }
-
 
     void on_unfocus() noexcept override;
 };

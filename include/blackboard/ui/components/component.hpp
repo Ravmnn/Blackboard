@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 #include <blackboard/drawable.hpp>
 #include <blackboard/bounds.hpp>
@@ -33,33 +34,49 @@ public:
     static constexpr float DefaultInterpolationSpeed = 5;
 
 
-    Component* parent = nullptr;
-    std::vector<std::unique_ptr<Component>> children;
+private:
+    friend class Context;
 
+    Component* parent_ = nullptr;
+    std::vector<std::unique_ptr<Component>> children_;
+    bool removal_requested_ = false;
+
+    void set_context(Context* context) noexcept;
+
+
+protected:
     ui::Context* ui_context = nullptr;
 
+
+public:
     bool visible = true;
-    bool clip = true;
+    bool clip = true; // Shape stencil.
+    bool clip_children = false; // Shared viewport for child drawing and hit testing.
 
 
     animation::Spring<Vector2> relative_position;
 
 
-    explicit Component(Component* parent, const Vector2& relative_position) noexcept;
+    explicit Component(const Vector2& relative_position) noexcept;
+
+    Component& add_child(std::unique_ptr<Component> child) noexcept;
+    [[nodiscard]] const auto& children() const noexcept { return children_; }
+    [[nodiscard]] const Component* parent() const noexcept { return parent_; }
+    [[nodiscard]] bool accepts_interaction() const noexcept;
 
 
     void update() noexcept override;
     void draw() noexcept override;
 
 
-    [[nodiscard]] Vector2 absolute_position() const noexcept { return parent ? parent->absolute_position() + relative_position : (Vector2)relative_position; }
+    [[nodiscard]] Vector2 absolute_position() const noexcept { return parent_ ? parent_->absolute_position() + relative_position : (Vector2)relative_position; }
 
     [[nodiscard]] Vector2 top_left_relative_position() const noexcept { return relative_position - box_size() / 2; }
     [[nodiscard]] Vector2 top_left_absolute_position() const noexcept { return absolute_position() - box_size() / 2; }
 
     [[nodiscard]] uint8_t stencil_id() const noexcept;
 
-    void set_absolute_position(const Vector2& position) noexcept { relative_position = position - (parent ? parent->absolute_position() : Vector2{}); }
+    void set_absolute_position(const Vector2& position) noexcept { relative_position = position - (parent_ ? parent_->absolute_position() : Vector2{}); }
 
 
     [[nodiscard]] Rectangle relative_bounding_box() const noexcept { return bounding_box(); }
@@ -70,7 +87,7 @@ public:
     T* as() noexcept { return dynamic_cast<T*>(this); }
 
 
-    bool is_child_of(Component& parent) const noexcept;
+    [[nodiscard]] bool is_child_of(const Component& ancestor) const noexcept;
 
 
 protected:
@@ -78,6 +95,7 @@ protected:
     virtual void end_stencil() noexcept;
 
 
+    virtual void arrange() noexcept {}
     virtual void update_self() noexcept;
     virtual void draw_self() noexcept = 0;
 
@@ -85,7 +103,7 @@ protected:
     template <typename T> requires ComponentDerived<T>
     void for_each_children(const std::function<void (T*)>& function)
     {
-        for (auto& child : children)
+        for (auto& child : children_)
             if (auto casted = dynamic_cast<T*>(child.get()))
                 function(casted);
     }

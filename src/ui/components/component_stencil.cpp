@@ -13,14 +13,14 @@ using bb::ui::ComponentStencil;
 uint8_t ComponentStencil::get_stencil_id_of_component(const Component& component) noexcept
 {
     uint8_t id = 0;
-    Component* parent = component.parent;
+    const Component* parent = component.parent();
 
     while (parent)
     {
-        if (!parent || parent->clip)
+        if (parent->clip)
             id++;
 
-        parent = parent->parent;
+        parent = parent->parent();
     }
 
     return id;

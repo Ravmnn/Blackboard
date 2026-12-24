@@ -14,7 +14,8 @@ bb::editor::ColorMenu;
 
 
 
-ColorMenu::ColorMenu(Component* const parent) noexcept : RadialLayout(parent, {}, 0)
+ColorMenu::ColorMenu(Component& focus_to_restore) noexcept :
+    RadialLayout({}, 0), focus_to_restore_(focus_to_restore)
 {
     clip = false;
     visible = false;
@@ -53,7 +54,8 @@ void ColorMenu::show(const Vector2& position) noexcept
     visible = true;
     is_shown_ = true;
 
-    ui_context->set_focus_to(this);
+    if (ui_context)
+        ui_context->set_focus_to(this);
 }
 
 
@@ -62,11 +64,14 @@ void ColorMenu::hide() noexcept
     set_radius(HiddenRadius);
     set_children_opacity(HiddenOpacity);
     set_children_ignore_input(true);
-    trigger_children_leaved();
 
     is_shown_ = false;
 
-    unfocus();
+    auto* focus = ui_context ? ui_context->component_with_focus() : nullptr;
+    if (focus && (focus == this || focus->is_child_of(*this)))
+        ui_context->set_focus_to(&focus_to_restore_);
+    else
+        unfocus();
 }
 
 
@@ -81,7 +86,7 @@ void ColorMenu::add_colors(const std::initializer_list<Color>& colors) noexcept
 
 void ColorMenu::add_color(const Color& color) noexcept
 {
-    new ColorMenuButton(this, color);
+    add_child(std::make_unique<ColorMenuButton>(color));
 }
 
 
@@ -91,12 +96,32 @@ void ColorMenu::update_self() noexcept
 {
     RadialLayout::update_self();
 
+    if (!is_shown_)
+        return;
+
+    if (ui_context)
+    {
+        auto* focus = ui_context->component_with_focus();
+        if (focus && (focus == this || focus->is_child_of(*this)))
+        {
+            if (ui_context->has_keyboard_focus(*focus) && IsKeyPressed(KEY_ESCAPE))
+            {
+                hide();
+                return;
+            }
+        }
+        else
+        {
+            hide();
+            return;
+        }
+    }
+
     for_each_children<Button>([this](Button* const child) {
         if (!child->is_clicked())
             return;
 
         color_selected.trigger(ColorAlpha(child->color, 255));
-        child->leaved.trigger();
     });
 }
 
@@ -126,7 +151,8 @@ void ColorMenu::on_color_selected(const Color& /*unused*/) noexcept
 
 void ColorMenu::on_unfocus() noexcept
 {
-    if (ui_context->component_with_focus()->is_child_of(*this))
+    auto* focus = ui_context ? ui_context->component_with_focus() : nullptr;
+    if (!is_shown_ || (focus && focus->is_child_of(*this)))
         return;
 
     hide();

@@ -18,7 +18,7 @@ protected:
 
 
 public:
-    RadialLayout(Component* parent, const Vector2& position, float radius) noexcept;
+    RadialLayout(const Vector2& position, float radius) noexcept;
 
 
     [[nodiscard]] Rectangle bounding_box() const noexcept override {

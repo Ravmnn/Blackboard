@@ -83,7 +83,7 @@ public:
     Event<> tool_changed;
 
 
-    Editor(ui::Context& ui_context) noexcept;
+    Editor() noexcept;
 
 
     void update() noexcept override;
@@ -121,6 +121,9 @@ public:
 
 
 private:
+    explicit Editor(std::unique_ptr<Canvas> canvas) noexcept;
+
+    void on_pointer_cancelled() noexcept override;
     void log_canvas_framebuffer_status() noexcept;
 
 

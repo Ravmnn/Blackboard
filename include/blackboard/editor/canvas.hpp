@@ -28,7 +28,7 @@ public:
     CanvasCamera camera;
 
 
-    Canvas(Component* parent) noexcept;
+    Canvas() noexcept;
 
 
     void initialize() noexcept override;

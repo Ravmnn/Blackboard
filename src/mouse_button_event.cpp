@@ -30,11 +30,15 @@ void MouseButtonEvent::update() noexcept
     if (!active())
         return;
 
-    update_is_late_mode();
     update_mouse_button_events();
 
-    if (clickable && !clickable->is_hover())
+    if (clickable && !clickable->captures_button(button_id))
+    {
+        reset_state();
         return;
+    }
+
+    update_is_late_mode();
 
     update_first_late_mode_press();
 
@@ -51,7 +55,8 @@ void MouseButtonEvent::update_is_late_mode() noexcept
     if (!is_button_down())
         late_mode_stopwatch_.reset();
 
-    if (late_mode_stopwatch_.elapsed_ms() >= time_to_enter_late_mode && !is_drag_)
+    // Time spent waiting for pointer capture is not part of a press.
+    if (press_position_ && late_mode_stopwatch_.elapsed_ms() >= time_to_enter_late_mode && !is_drag_)
         is_late_ = enable_late_mode;
 }
 
@@ -132,7 +137,7 @@ void MouseButtonEvent::trigger_release_event() noexcept
     if (is_drag_)
         trigger_drag_end_events();
 
-    else if (!clickable || press_position_.has_value())
+    else if (!clickable || (press_position_.has_value() && clickable->is_hover()))
     {
         if (!is_late_ || !exclusive_late_mode)
             click.trigger(*this);

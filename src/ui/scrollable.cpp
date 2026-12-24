@@ -15,7 +15,7 @@ void Scrollable::update() noexcept
     scroll_down.update();
     scroll_up.update();
 
-    if (!caught_mouse_input)
+    if (!is_hover())
         return;
 
     if (GetMouseWheelMove() > 0)

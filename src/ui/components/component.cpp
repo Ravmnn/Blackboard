@@ -12,17 +12,37 @@ bb::ui::Component;
 
 
 
-Component::Component(Component* const parent, const Vector2& relative_position) noexcept :
-    parent(parent),
+Component::Component(const Vector2& relative_position) noexcept :
     relative_position(relative_position, DefaultSpringDamping, DefaultSpringSpeed)
 {
     enable();
+}
 
-    if (!parent)
-        return;
 
-    parent->children.emplace_back(std::unique_ptr<Component>(this));
-    ui_context = parent->ui_context;
+Component& Component::add_child(std::unique_ptr<Component> child) noexcept
+{
+    child->parent_ = this;
+    child->set_context(ui_context);
+    children_.push_back(std::move(child));
+    return *children_.back();
+}
+
+
+void Component::set_context(Context* context) noexcept
+{
+    ui_context = context;
+    for (const auto& child : children_)
+        child->set_context(context);
+}
+
+
+bool Component::accepts_interaction() const noexcept
+{
+    for (const auto* node = this; node; node = node->parent_)
+        if (!node->visible || !node->active() || node->removal_requested_)
+            return false;
+
+    return true;
 }
 
 
@@ -64,7 +84,8 @@ void Component::begin_stencil() noexcept
 
 void Component::end_stencil() noexcept
 {
-    Stencil::disable();
+    if (clip)
+        Stencil::disable();
 }
 
 
@@ -97,18 +118,11 @@ Rectangle Component::absolute_bounding_box() const noexcept
 
 
 
-bool Component::is_child_of(Component& parent) const noexcept
+bool Component::is_child_of(const Component& ancestor) const noexcept
 {
-    Component* current_parent = &parent;
-
-    do
-    {
-        if (current_parent == this->parent)
+    for (auto* node = parent_; node; node = node->parent_)
+        if (node == &ancestor)
             return true;
-
-        current_parent = current_parent->parent;
-    }
-    while (current_parent);
 
     return false;
 }

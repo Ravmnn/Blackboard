@@ -8,9 +8,9 @@ using bb::editor::DefaultButton;
 
 
 
-DefaultButton::DefaultButton(Component* const parent, const Vector2& position, const Vector2& size, const float radius, const Color& color,
+DefaultButton::DefaultButton(const Vector2& position, const Vector2& size, const float radius, const Color& color,
     const float outline_thickness, const Color& outline_color) noexcept
-    : Button(parent, position, size, radius, color, outline_thickness, outline_color)
+    : Button(position, size, radius, color, outline_thickness, outline_color)
 {
     std::tie(base_color, hovered_color, pressed_color) = get_colors_keyframes_from_base_color(color);
     std::tie(outline_base_color, outline_hovered_color, outline_pressed_color) = get_colors_keyframes_from_base_color(outline_color);

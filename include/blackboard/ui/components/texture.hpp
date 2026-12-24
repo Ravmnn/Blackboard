@@ -23,7 +23,7 @@ public:
     Vector2 size;
 
 
-    TextureComponent(Component* parent, const Vector2& position, const Vector2& size, const Texture& texture) noexcept;
+    TextureComponent(const Vector2& position, const Vector2& size, const Texture& texture) noexcept;
     ~TextureComponent() override { UnloadTexture(texture_); }
 
 

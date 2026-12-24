@@ -29,7 +29,7 @@ public:
     static constexpr float ColorInterpolationSpeed = 10;
 
 
-    explicit ColorMenuButton(ColorMenu* parent, const Color& color) noexcept;
+    explicit ColorMenuButton(const Color& color) noexcept;
 
 
 protected:

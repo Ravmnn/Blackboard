@@ -26,7 +26,6 @@ bb::debug::GlToString,
 bb::debug::Profiler,
 bb::debug::Logger,
 bb::rendering::TextureRenderer,
-bb::ui::Context,
 bb::ui::Component,
 bb::editor::StrokeMesh,
 bb::editor::StrokeMeshNode,
@@ -36,12 +35,15 @@ bb::editor::Editor;
 
 
 
-Editor::Editor(Context& ui_context) noexcept :
-    Component(nullptr, {}),
-    Clickable(*dynamic_cast<MousePositionProvider*>(new Canvas(this))),
+Editor::Editor() noexcept : Editor(std::make_unique<Canvas>())
+{
+}
 
-    // workaround to initialization order
-    canvas_(const_cast<Canvas*>(dynamic_cast<const Canvas*>(&mouse_position_provider))),
+
+Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
+    Component(Vector2{}),
+    Clickable(static_cast<const MousePositionProvider&>(*canvas)),
+    canvas_(canvas.get()),
     background_(*this, 2, 0.5),
 
     mouse_late_mode_indicator_(*canvas_, *this),
@@ -49,7 +51,6 @@ Editor::Editor(Context& ui_context) noexcept :
     stroke_mesh_generator(3),
 
     palette(DefaultPaletteColor),
-// TODO: solve bad cap rendering
     draw_environment(*this),
     selection_environment(*this)
 {
@@ -65,10 +66,11 @@ Editor::Editor(Context& ui_context) noexcept :
     tool_changed.subscribe([this]() noexcept { on_tool_changed(); }, "editor::Editor::tool_changed_callback");
 
 
-    this->ui_context = &ui_context;
-    this->ui_context->add_component(*this);
+    add_child(std::move(canvas));
 
-    color_menu = new ColorMenu(this);
+    auto menu = std::make_unique<ColorMenu>(*this);
+    color_menu = menu.get();
+    add_child(std::move(menu));
     color_menu->add_colors({
         DefaultPaletteColor,
         { 255, 255, 255, 255 }, { 0, 0, 0, 255 }, { 50, 50, 50, 255 },
@@ -110,10 +112,10 @@ void Editor::update() noexcept
     Profiler::begin("editor::update");
 
 
+    Clickable::update();
+
     update_focus();
     update_background();
-
-    Clickable::update();
     Component::update();
 
     background_.update();
@@ -136,8 +138,13 @@ void Editor::update_focus() noexcept
 {
     if (is_pressed() && caught_mouse_input)
         ui_context->set_focus_to(this);
+}
 
-    canvas_->camera.disable_move = canvas_->camera.disable_zoom = !caught_mouse_input;
+
+void Editor::on_pointer_cancelled() noexcept
+{
+    if (captures_button(MOUSE_BUTTON_LEFT) && current_environment_->current_tool()->active())
+        current_environment_->current_tool()->disable();
 }
 
 
@@ -180,7 +187,7 @@ void Editor::update_effects() noexcept
 
 void Editor::update_keybindings() noexcept
 {
-    if (!caught_mouse_input)
+    if (!ui_context->has_keyboard_focus(*this))
         return;
 
     if (IsKeyPressed(KEY_ONE)) stroke_debug_renderer.draw_points = !stroke_debug_renderer.draw_points;

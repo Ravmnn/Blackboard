@@ -12,8 +12,8 @@ bb::editor::Canvas;
 
 
 
-Canvas::Canvas(Component* parent) noexcept :
-    Component(parent, {}),
+Canvas::Canvas() noexcept :
+    Component({}),
     Scrollable(*dynamic_cast<MousePositionProvider*>(this)),
     TextureRenderer(0, false, true),
 

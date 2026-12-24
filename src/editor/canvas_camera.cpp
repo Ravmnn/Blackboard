@@ -48,7 +48,7 @@ void CanvasCamera::update_dragging() noexcept
     if (disable_move)
         return;
 
-    if (canvas.middle_button.is_button_down())
+    if (canvas.captures_button(MOUSE_BUTTON_MIDDLE) && canvas.middle_button.is_button_down())
         target_camera_.target += MousePositionProvider::screen().mouse_delta() / target_camera_.zoom * -1;
 }
 

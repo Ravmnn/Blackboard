@@ -23,7 +23,7 @@ public:
     Color outline_pressed_color;
 
 
-    DefaultButton(Component* parent, const Vector2& position, const Vector2& size, float radius = 0, const Color& color = WHITE,
+    DefaultButton(const Vector2& position, const Vector2& size, float radius = 0, const Color& color = WHITE,
         float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
 
 
