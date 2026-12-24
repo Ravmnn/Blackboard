@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 
 
@@ -58,17 +59,26 @@ float Layout::spacing() const noexcept
 Vector2 Layout::measure_content(Vector2 /*available*/) const noexcept
 {
     Vector2 content{};
-    bool first = true;
+    size_t child_count = 0;
     for (const auto& child : children())
     {
         if (!child->participates())
             continue;
 
         const auto size = child->desired_size_ + child->spec().margin.scaled(1).extent();
-        const float gap = first ? 0 : spacing();
-        content.x = direction_ == Direction::Row ? content.x + gap + size.x : std::max(content.x, size.x);
-        content.y = direction_ == Direction::Column ? content.y + gap + size.y : std::max(content.y, size.y);
-        first = false;
+        const float gap = child_count > 0 ? spacing() : 0;
+
+        if (direction_ == Direction::Row)
+            content.x += gap + size.x;
+        else
+            content.x = std::max(content.x, size.x);
+
+        if (direction_ == Direction::Column)
+            content.y += gap + size.y;
+        else
+            content.y = std::max(content.y, size.y);
+
+        ++child_count;
     }
 
     return content;
@@ -98,34 +108,32 @@ float Layout::size_linear_children(Rectangle content) noexcept
     const float available = row ? content.width : content.height;
     const float gap = spacing();
     float reserved = 0;
-    size_t count = 0;
-    size_t flexible = 0;
+    bool first_child = true;
+    size_t flexible_count = 0;
 
-    // Resolve the cross axis and reserve everything except flexible lengths.
     for (const auto& child : children())
     {
         if (!child->participates())
             continue;
 
-        const auto& rules = child->spec();
-        const auto margin = rules.margin.scaled(1);
+        const auto margin = child->spec().margin.scaled(1);
         const auto slot = margin.inset(content);
         const auto size = child->resolve_size(slot);
-        if (count > 0)
-            reserved += gap;
-        ++count;
+        child->allocation_ = Rectangle{slot.x, slot.y, size.x, size.y};
 
-        reserved += row ? margin.left + margin.right : margin.top + margin.bottom;
-        const auto& main = row ? rules.width : rules.height;
-        if (main.policy == LayoutSize::Policy::Fill)
-            ++flexible;
+        if (!first_child)
+            reserved += gap;
+        first_child = false;
+
+        const auto margin_size = margin.extent();
+        reserved += row ? margin_size.x : margin_size.y; // Even flexible children reserve their margins.
+        if (main_axis_size(*child).policy == LayoutSize::Policy::Fill)
+            ++flexible_count;
         else
             reserved += row ? size.x : size.y;
-
-        child->allocation_ = Rectangle{slot.x, slot.y, size.x, size.y};
     }
 
-    return reserved + distribute_fill(available - reserved, flexible);
+    return reserved + distribute_fill(available - reserved, flexible_count);
 }
 
 
@@ -139,66 +147,49 @@ void Layout::arrange_linear(Rectangle content) noexcept
     float cursor = aligned_offset(alignment, available - length);
 
     for (const auto& child : children())
-    {
-        if (!child->participates())
-            continue;
-
-        const auto& rules = child->spec();
-        const auto margin = rules.margin.scaled(1).extent();
-        auto& box = *child->allocation_;
-        if (row)
-        {
-            box.x += cursor;
-            box.y += aligned_offset(rules.vertical.value_or(metrics_.vertical), content.height - margin.y - box.height);
-            cursor += margin.x + box.width + gap;
-        }
-        else
-        {
-            box.x += aligned_offset(rules.horizontal.value_or(metrics_.horizontal), content.width - margin.x - box.width);
-            box.y += cursor;
-            cursor += margin.y + box.height + gap;
-        }
-    }
+        if (child->participates())
+            cursor += place_linear_child(*child, content, cursor) + gap;
 }
 
 
-float Layout::distribute_fill(float remaining, size_t count) noexcept
+float Layout::place_linear_child(Component& child, Rectangle content, float offset) const noexcept
 {
-    if (count == 0)
+    const auto& rules = child.spec();
+    const auto margin = rules.margin.scaled(1).extent();
+    auto& box = *child.allocation_;
+    if (direction_ == Direction::Row)
+    {
+        const auto alignment = rules.vertical.value_or(metrics_.vertical);
+        box.x += offset;
+        box.y += aligned_offset(alignment, content.height - margin.y - box.height);
+        return margin.x + box.width;
+    }
+
+    const auto alignment = rules.horizontal.value_or(metrics_.horizontal);
+    box.x += aligned_offset(alignment, content.width - margin.x - box.width);
+    box.y += offset;
+    return margin.y + box.height;
+}
+
+
+
+
+float Layout::distribute_fill(float remaining, size_t flexible_count) noexcept
+{
+    if (flexible_count == 0)
         return 0;
 
     // Redistribute the remainder among children that haven't hit a limit.
     // If the set of limited children changes, bisect the feasible interval instead.
-    const bool row = direction_ == Direction::Row;
     float lower = 0;
     float upper = std::max(0.0f, remaining);
-    float share = upper / (float)count;
+    float share = upper / (float)flexible_count;
     constexpr float Tolerance = 0.001f;
     float total = 0;
-    for (int pass = 0; pass <= std::numeric_limits<float>::digits; ++pass)
+    for (int iteration = 0; iteration <= std::numeric_limits<float>::digits; ++iteration)
     {
-        total = 0;
-        float limited = 0;
-        size_t free_count = 0;
-        for (const auto& child : children())
-        {
-            if (!child->participates())
-                continue;
-
-            const auto& main = row ? child->spec().width : child->spec().height;
-            if (main.policy != LayoutSize::Policy::Fill)
-                continue;
-
-            auto& box = *child->allocation_;
-            float& extent = row ? box.width : box.height;
-            extent = main.clamp(share);
-            total += extent;
-            if (extent == share)
-                ++free_count;
-            else
-                limited += extent;
-        }
-
+        const auto pass = apply_fill_share(share);
+        total = pass.total;
         if (std::abs(total - remaining) < Tolerance || upper - lower < Tolerance)
             break;
 
@@ -207,9 +198,42 @@ float Layout::distribute_fill(float remaining, size_t count) noexcept
         else
             lower = share;
 
-        const float next = free_count ? (remaining - limited) / (float)free_count : lower;
-        share = next > lower && next < upper ? next : lower + (upper - lower) / 2;
+        const float candidate = pass.free_count > 0 ? (remaining - pass.limited_total) / (float)pass.free_count : lower;
+        share = candidate > lower && candidate < upper ? candidate : lower + (upper - lower) / 2;
     }
 
     return total;
+}
+
+
+Layout::FillPass Layout::apply_fill_share(float share) noexcept
+{
+    FillPass pass;
+    for (const auto& child : children())
+    {
+        if (!child->participates())
+            continue;
+
+        const auto& size = main_axis_size(*child);
+        if (size.policy != LayoutSize::Policy::Fill)
+            continue;
+
+        auto& box = *child->allocation_;
+        float& extent = direction_ == Direction::Row ? box.width : box.height;
+        extent = size.clamp(share);
+        pass.total += extent;
+        if (extent == share)
+            ++pass.free_count;
+        else
+            pass.limited_total += extent;
+    }
+
+    return pass;
+}
+
+
+const LayoutSize& Layout::main_axis_size(const Component& child) const noexcept
+{
+    const auto& rules = child.spec();
+    return direction_ == Direction::Row ? rules.width : rules.height;
 }

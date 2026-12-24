@@ -27,6 +27,14 @@ public:
 
 
 private:
+    struct FillPass
+    {
+        float total = 0;
+        float limited_total = 0;
+        size_t free_count = 0;
+    };
+
+
     Direction direction_;
     Vector2 size_;
     Metrics metrics_;
@@ -50,8 +58,11 @@ private:
     void draw_self() noexcept override {}
 
     void arrange_linear(Rectangle content) noexcept;
+    [[nodiscard]] float place_linear_child(Component& child, Rectangle content, float offset) const noexcept;
     [[nodiscard]] float size_linear_children(Rectangle content) noexcept;
-    [[nodiscard]] float distribute_fill(float remaining, size_t count) noexcept;
+    [[nodiscard]] float distribute_fill(float remaining, size_t flexible_count) noexcept;
+    [[nodiscard]] FillPass apply_fill_share(float share) noexcept;
+    [[nodiscard]] const LayoutSize& main_axis_size(const Component& child) const noexcept;
     [[nodiscard]] float spacing() const noexcept;
 };
 
