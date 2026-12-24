@@ -11,6 +11,7 @@
 #include <blackboard/editor/palette.hpp>
 #include <blackboard/editor/canvas.hpp>
 #include <blackboard/editor/document.hpp>
+#include <blackboard/editor/actions/action_history.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_debug_renderer.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_gl.hpp>
 #include <blackboard/editor/editor_background.hpp>
@@ -56,7 +57,14 @@ public:
 
 
 private:
+    friend class NewStroke;
+    friend class RemoveStroke;
+    friend class RemoveStrokes;
+    friend class StrokeSetColor;
+
+
     Document document_;
+    ActionHistory history_;
     std::unordered_map<StrokeId, std::unique_ptr<StrokeMeshGL>> stroke_meshes_; // One derived mesh per committed stroke; drawing order comes from the document.
 
 
@@ -105,6 +113,7 @@ public:
     void add_stroke(const Stroke& stroke) noexcept;
     void remove_stroke(const StrokeMesh& mesh) noexcept;
     void remove_strokes(std::span<const StrokeMesh* const> meshes) noexcept;
+    void set_stroke_color(StrokeId id, Color color) noexcept;
 
 
     void undo() noexcept;
@@ -123,7 +132,6 @@ private:
     void update_keybindings() noexcept;
 
 
-    void sync_stroke_meshes(std::span<const StrokeId> ids) noexcept;
     void cache_stroke_mesh(const DocumentStroke& entry) noexcept;
     void discard_stroke_mesh(StrokeId id) noexcept;
 

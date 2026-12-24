@@ -1,5 +1,7 @@
 #include <blackboard/editor/editor.hpp>
 
+#include <memory>
+
 #include <rlgl.h>
 
 #include <blackboard/camera_matrix.hpp>
@@ -7,10 +9,13 @@
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/debug/logger.hpp>
 #include <blackboard/ui/context.hpp>
+#include <blackboard/editor/actions/new_stroke.hpp>
+#include <blackboard/editor/actions/remove_stroke.hpp>
+#include <blackboard/editor/actions/remove_strokes.hpp>
+#include <blackboard/editor/actions/stroke_set_color.hpp>
 #include <blackboard/editor/ui/color_menu.hpp>
 #include <blackboard/editor/stroke/stroke_cleaner.hpp>
 #include <blackboard/editor/stroke/stroke_mesh_collider.hpp>
-#include <memory>
 
 
 
@@ -361,7 +366,7 @@ void Editor::add_stroke(const Stroke& stroke) noexcept
     if (stroke.points.empty())
         return;
 
-    cache_stroke_mesh(document_.add_stroke(stroke));
+    history_.execute(std::make_unique<NewStroke>(*this, stroke));
 }
 
 
@@ -383,8 +388,16 @@ void Editor::remove_strokes(const std::span<const StrokeMesh* const> meshes) noe
         if (std::ranges::contains(meshes, cached_mesh->source.get()))
             ids.push_back(id);
 
-    document_.remove_strokes(ids);
-    sync_stroke_meshes(ids);
+    if (ids.size() == 1)
+        history_.execute(std::make_unique<RemoveStroke>(*this, ids.front()));
+    else if (!ids.empty())
+        history_.execute(std::make_unique<RemoveStrokes>(*this, std::move(ids)));
+}
+
+
+void Editor::set_stroke_color(const StrokeId id, const Color color) noexcept
+{
+    history_.execute(std::make_unique<StrokeSetColor>(*this, id, color));
 }
 
 
@@ -392,26 +405,16 @@ void Editor::remove_strokes(const std::span<const StrokeMesh* const> meshes) noe
 
 void Editor::undo() noexcept
 {
-    sync_stroke_meshes(document_.undo());
+    history_.undo();
 }
 
 
 void Editor::redo() noexcept
 {
-    sync_stroke_meshes(document_.redo());
+    history_.redo();
 }
 
 
-void Editor::sync_stroke_meshes(const std::span<const StrokeId> ids) noexcept
-{
-    for (const StrokeId id : ids)
-    {
-        if (const auto* entry = document_.find_stroke(id))
-            cache_stroke_mesh(*entry);
-        else
-            discard_stroke_mesh(id);
-    }
-}
 
 
 void Editor::cache_stroke_mesh(const DocumentStroke& entry) noexcept

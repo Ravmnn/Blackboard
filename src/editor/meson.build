@@ -1,3 +1,4 @@
+subdir('actions')
 subdir('effects')
 subdir('stroke')
 subdir('tools')
@@ -12,7 +13,7 @@ sources = files(
     'mouse_late_mode_indicator.cpp', 'editor_background.cpp'
 )
 
-editor_lib = static_library('editor', sources,
+editor_lib = static_library('editor', sources + editor_action_sources,
     dependencies: global_deps,
     link_with: [editor_effects_lib, editor_stroke_lib, editor_tools_lib, editor_ui_lib]
 )

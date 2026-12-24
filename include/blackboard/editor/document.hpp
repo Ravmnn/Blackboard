@@ -1,7 +1,7 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -29,39 +29,24 @@ struct DocumentStroke
 class Document
 {
 private:
-    struct Edit
-    {
-        std::vector<StrokeId> ids;
-        std::vector<DocumentStroke> removed; // An edit owns the strokes only while they are absent from the document.
-    };
-
-
     std::vector<DocumentStroke> strokes_;
     StrokeId next_stroke_id_ = 1;
-
-    std::vector<Edit> history_;
-    std::size_t history_position_ = 0;
 
 
 public:
     [[nodiscard]] const std::vector<DocumentStroke>& strokes() const noexcept { return strokes_; }
     [[nodiscard]] const DocumentStroke* find_stroke(StrokeId id) const noexcept;
+    [[nodiscard]] DocumentStroke* find_stroke(StrokeId id) noexcept;
 
 
-    const DocumentStroke& add_stroke(const Stroke& stroke);
-    void remove_stroke(StrokeId id) noexcept;
-    void remove_strokes(std::span<const StrokeId> ids);
+    const DocumentStroke& add_stroke(Stroke stroke);
+    [[nodiscard]] std::optional<DocumentStroke> extract_stroke(StrokeId id);
+    const DocumentStroke& restore_stroke(DocumentStroke entry);
 
 
-    // The returned IDs are valid until the next document edit.
-    [[nodiscard]] std::span<const StrokeId> undo();
-    [[nodiscard]] std::span<const StrokeId> redo();
-
-
-private:
-    void reserve_history_entry();
-    void record_edit(Edit edit) noexcept;
-    void toggle_edit(Edit& edit);
+    // IDs must be sorted and unique. Restore only entries previously extracted.
+    [[nodiscard]] std::vector<DocumentStroke> extract_strokes(std::span<const StrokeId> ids);
+    void restore_strokes(std::vector<DocumentStroke> entries);
 };
 
 
