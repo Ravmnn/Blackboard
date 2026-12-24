@@ -2,6 +2,7 @@
 
 #include <blackboard/ui/focusable.hpp>
 #include <blackboard/ui/components/component.hpp>
+#include <blackboard/ui/style.hpp>
 
 
 
@@ -21,6 +22,9 @@ private:
 
 
 public:
+    Style style; // Used when constructing components with this context.
+
+
     bool disable_mouse_input = false;
     bool disable_keyboard_input = false;
 

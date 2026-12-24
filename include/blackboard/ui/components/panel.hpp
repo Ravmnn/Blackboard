@@ -26,9 +26,12 @@ public:
 
 
     using Layout::Layout;
+    Panel(const Context& context, Direction direction, Vector2 position, Vector2 size, Metrics metrics) noexcept;
+    explicit Panel(const Context& context, Direction direction, Metrics metrics = {}) noexcept;
 
 
 private:
+    void apply_style(const Context& context) noexcept;
     void draw_self() noexcept override;
 };
 

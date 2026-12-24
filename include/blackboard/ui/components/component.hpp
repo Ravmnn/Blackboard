@@ -118,6 +118,7 @@ protected:
     [[nodiscard]] Rectangle content_box() const noexcept;
     virtual void arrange() noexcept;
     virtual void update_self() noexcept;
+    virtual void update_inactive() noexcept {} // Advance visuals without processing input.
     virtual void draw_self() noexcept = 0;
 
 

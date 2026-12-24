@@ -10,6 +10,27 @@ using bb::ui::Button;
 
 
 
+Button::Button(const Context& context, const Vector2& position, const Vector2& size) noexcept
+    : Button(context.style.button, position, size)
+{
+}
+
+
+Button::Button(const ButtonStateStyle& style, const Vector2& position, const Vector2& size) noexcept
+    : Button(position, size)
+{
+    state_style_ = style;
+
+    if (const auto& normal = state_style_.normal)
+    {
+        radius.set_value_immediately(normal->radius);
+        color.set_value_immediately(normal->color);
+        outline_thickness.set_value_immediately(normal->outline_thickness);
+        outline_color.set_value_immediately(normal->outline_color);
+    }
+}
+
+
 Button::Button(const Vector2& position, const Vector2& size, const float radius, const Color& color,
     const float outline_thickness, const Color& outline_color) noexcept :
 
@@ -50,10 +71,62 @@ bool Button::is_point_over(const Vector2& point) const noexcept
 
 
 
+void Button::update() noexcept
+{
+    if (!accepts_interaction())
+    {
+        if (visible)
+            update_inactive();
+        return;
+    }
+
+    RoundedRectangle::update();
+}
+
+
 void Button::update_self() noexcept
 {
-    RoundedRectangle::update_self();
     Clickable::update();
+
+    if (!accepts_interaction() || !can_receive_input())
+        update_state_style(&ButtonStateStyle::disabled);
+    else if (captures_button(MainButtonId) && main_button().is_button_down())
+        update_state_style(&ButtonStateStyle::pressed);
+    else if (is_hover())
+        update_state_style(&ButtonStateStyle::hovered);
+    else if (is_focused())
+        update_state_style(&ButtonStateStyle::focused);
+    else
+        update_state_style(&ButtonStateStyle::normal);
+
+    RoundedRectangle::update_self();
+}
+
+
+void Button::update_inactive() noexcept
+{
+    update_state_style(&ButtonStateStyle::disabled);
+    if (!state_style_.disabled)
+        return;
+
+    radius.update();
+    RoundedRectangle::update_self();
+}
+
+
+void Button::update_state_style(const StateStyle state) noexcept
+{
+    if (state == current_style_)
+        return;
+
+    current_style_ = state;
+    if (const auto& style = state_style_.*state)
+    {
+        radius = style->radius;
+        color = style->color;
+        outline_thickness = style->outline_thickness;
+        outline_color = style->outline_color;
+    }
 }
 
 

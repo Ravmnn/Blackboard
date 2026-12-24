@@ -154,6 +154,8 @@ void Context::update_component(Component& component) noexcept
 
     if (component.accepts_interaction())
         component.update();
+    else if (component.participates())
+        component.update_inactive();
 
     if (auto* clickable = component.as<Clickable>())
         clickable->finish_pointer_frame();
