@@ -28,11 +28,7 @@ private:
 
 
 public:
-    Button(const Context& context, const Vector2& position, const Vector2& size) noexcept;
-    Button(const ButtonStateStyle& style, const Vector2& position, const Vector2& size) noexcept;
-
-    Button(const Vector2& position, const Vector2& size, float radius = 0, const Color& color = WHITE,
-        float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
+    Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style = {}) noexcept;
 
 
     void update() noexcept override;

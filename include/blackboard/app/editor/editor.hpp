@@ -47,6 +47,8 @@ private:
     Tool* last_tool_ = nullptr;
 
 public:
+    
+
     ColorMenu* color_menu = nullptr;
 
 

@@ -34,8 +34,13 @@ public:
     float speed;
 
 
-    explicit Spring(const T& current, const float damping = 0.6f, const float speed = 6) noexcept : Animateable<T>(current),
+    Spring(const T& current, const float damping, const float speed) noexcept : Animateable<T>(current),
         damping(damping), speed(speed) {}
+
+    Spring(const T& current) noexcept : Spring(current, 0, 0)
+    {
+        this->immediate = false;
+    }
 
 
     void update() noexcept override

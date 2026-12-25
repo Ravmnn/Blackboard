@@ -23,6 +23,16 @@ public:
         float spacing = 0;
         Alignment horizontal = Alignment::Start;
         Alignment vertical = Alignment::Start;
+
+
+        [[nodiscard]] static Metrics aligned(Alignment horizontal, Alignment vertical) noexcept {
+            Metrics metrics{};
+            metrics.horizontal = horizontal;
+            metrics.vertical = vertical;
+            return metrics;
+        }
+
+        [[nodiscard]] static Metrics centered() noexcept { return aligned(Alignment::Center, Alignment::Center); }
     };
 
 

@@ -1,7 +1,8 @@
 #pragma once
 
-#include <blackboard/ui/components/component.hpp>
 #include <blackboard/ui/style.hpp>
+#include <blackboard/ui/context_component_factory.hpp>
+#include <blackboard/ui/components/component.hpp>
 
 
 
@@ -22,6 +23,10 @@ private:
 
 public:
     Style style; // Used when constructing components with this context.
+    ContextComponentFactory factory;
+
+
+    Context() : factory(*this) {}
 
 
     bool disable_mouse_input = false;

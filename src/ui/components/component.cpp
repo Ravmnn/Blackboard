@@ -15,8 +15,10 @@ bb::ui::LayoutSpec;
 
 
 Component::Component(const Vector2& relative_position) noexcept :
-    relative_position(relative_position, DefaultSpringDamping, DefaultSpringSpeed)
+    relative_position(relative_position, 0, 0)
 {
+    this->relative_position.immediate = true;
+
     enable();
 }
 

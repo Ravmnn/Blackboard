@@ -17,12 +17,11 @@ bb::ui::RoundedRectangle;
 
 
 
-RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size, const float radius,
-    const Color& color, const float outline_thickness, const Color& outline_color) noexcept
-    : Shape(position, color, outline_thickness, outline_color),
+RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size, const RoundedRectangleStyle& style) noexcept
+    : Shape(position, style.color, style.outline_thickness, style.outline_color),
 
-    size(create_default_spring(size)),
-    radius(create_default_exponential_interpolation(radius))
+    size(size),
+    radius(style.radius)
 {
 }
 

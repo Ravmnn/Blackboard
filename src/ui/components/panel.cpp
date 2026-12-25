@@ -13,24 +13,22 @@ using bb::ui::Panel;
 
 
 
-Panel::Panel(const Context& context, const Direction direction, const Vector2 position, const Vector2 size,
-    const Metrics metrics) noexcept
+Panel::Panel(const Direction direction, const Vector2 position, const Vector2 size, const Metrics metrics, const RoundedRectangleStyle& style) noexcept
     : Layout(direction, position, size, metrics)
 {
-    apply_style(context);
+    apply_style(style);
 }
 
 
-Panel::Panel(const Context& context, const Direction direction, const Metrics metrics) noexcept
+Panel::Panel(const Direction direction, const Metrics metrics, const RoundedRectangleStyle& style) noexcept
     : Layout(direction, metrics)
 {
-    apply_style(context);
+    apply_style(style);
 }
 
 
-void Panel::apply_style(const Context& context) noexcept
+void Panel::apply_style(const RoundedRectangleStyle& style) noexcept
 {
-    const auto& style = context.style.panel;
     radius = style.radius;
     color = style.color;
     outline_thickness = style.outline_thickness;
@@ -38,9 +36,12 @@ void Panel::apply_style(const Context& context) noexcept
 }
 
 
+
+
 void Panel::draw_self() noexcept
 {
     const auto size = box_size();
+
     if (size.x <= 0 || size.y <= 0)
         return;
 
@@ -52,5 +53,6 @@ void Panel::draw_self() noexcept
     effect_.outline_color = outline_color;
 
     effect_.update();
+
     Draw::sdf_rounded_rectangle(effect_);
 }

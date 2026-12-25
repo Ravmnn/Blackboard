@@ -17,8 +17,8 @@ public:
     std::string url;
 
 
-    TextWebLink(const Context& context, const Vector2& position, std::string text, std::string url = {}) noexcept;
-    TextWebLink(const TextStyle& style, const Vector2& position, std::string text, std::string url = {}) noexcept;
+    TextWebLink(const Vector2& position, std::string text, std::string url = {}, bool selectable = false, const TextLinkStateStyle& style = {}) noexcept;
+    TextWebLink(const Vector2& position, std::string text, std::string url = {}, bool selectable = false, const TextStyle& style = {}) noexcept;
 
 
 protected:

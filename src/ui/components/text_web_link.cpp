@@ -12,14 +12,14 @@ using bb::ui::TextWebLink;
 
 
 
-TextWebLink::TextWebLink(const Context& context, const Vector2& position, std::string text, std::string url) noexcept
-    : TextWebLink(context.style.text, position, std::move(text), std::move(url))
+TextWebLink::TextWebLink(const Vector2& position, std::string text, std::string url, bool selectable, const TextLinkStateStyle& style) noexcept
+    : TextLink(position, std::move(text), selectable, style), url(std::move(url))
 {
 }
 
 
-TextWebLink::TextWebLink(const TextStyle& style, const Vector2& position, std::string text, std::string url) noexcept
-    : TextLink(style, position, std::move(text)), url(std::move(url))
+TextWebLink::TextWebLink(const Vector2& position, std::string text, std::string url, bool selectable, const TextStyle& style) noexcept
+    : TextLink(position, std::move(text), selectable, style), url(std::move(url))
 {
 }
 

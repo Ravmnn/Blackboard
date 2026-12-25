@@ -2,6 +2,7 @@
 
 #include <blackboard/math/rect.hpp>
 #include <blackboard/rendering/effects/rounded_rectangle.hpp>
+#include <blackboard/ui/style.hpp>
 #include <blackboard/ui/components/shape.hpp>
 
 
@@ -26,8 +27,7 @@ public:
     unsigned int resolution = 32;
 
 
-    RoundedRectangle(const Vector2& position, const Vector2& size, float radius = 0,
-        const Color& color = WHITE, float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
+    RoundedRectangle(const Vector2& position, const Vector2& size, const RoundedRectangleStyle& style = {}) noexcept;
 
 
     [[nodiscard]] Vector2 half_size() const noexcept { return box_size() / 2; }

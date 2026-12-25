@@ -24,9 +24,6 @@ public:
         : current(current), target(current) {}
 
 
-    Animateable<T>& operator=(const Animateable<T>&) = delete;
-
-
     operator T() const noexcept { return current; }
     T& operator=(const T& value) noexcept
     {

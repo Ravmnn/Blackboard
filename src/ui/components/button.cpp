@@ -10,33 +10,12 @@ using bb::ui::Button;
 
 
 
-Button::Button(const Context& context, const Vector2& position, const Vector2& size) noexcept
-    : Button(context.style.button, position, size)
-{
-}
-
-
-Button::Button(const ButtonStateStyle& style, const Vector2& position, const Vector2& size) noexcept
-    : Button(position, size)
+Button::Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style) noexcept :
+    RoundedRectangle(position, size, *style.normal),
+    Clickable(MousePositionProvider::screen())
 {
     state_style_ = style;
 
-    if (const auto& normal = state_style_.normal)
-    {
-        radius.set_value_immediately(normal->radius);
-        color.set_value_immediately(normal->color);
-        outline_thickness.set_value_immediately(normal->outline_thickness);
-        outline_color.set_value_immediately(normal->outline_color);
-    }
-}
-
-
-Button::Button(const Vector2& position, const Vector2& size, const float radius, const Color& color,
-    const float outline_thickness, const Color& outline_color) noexcept :
-
-    RoundedRectangle(position, size, radius, color, outline_thickness, outline_color),
-    Clickable(MousePositionProvider::screen())
-{
     add_mouse_button_event(MainButtonId, mouse_position_provider, this);
 
     main_button().down.subscribe([this](const auto& button) { on_down(button); });
@@ -77,6 +56,7 @@ void Button::update() noexcept
     {
         if (visible)
             update_inactive();
+
         return;
     }
 
@@ -90,12 +70,16 @@ void Button::update_self() noexcept
 
     if (!accepts_interaction() || !can_receive_input())
         update_state_style(&ButtonStateStyle::disabled);
+
     else if (captures_button(MainButtonId) && main_button().is_button_down())
         update_state_style(&ButtonStateStyle::pressed);
+
     else if (is_hover())
         update_state_style(&ButtonStateStyle::hovered);
+
     else if (is_focused())
         update_state_style(&ButtonStateStyle::focused);
+
     else
         update_state_style(&ButtonStateStyle::normal);
 

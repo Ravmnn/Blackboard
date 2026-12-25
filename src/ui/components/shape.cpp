@@ -13,9 +13,9 @@ using bb::ui::Shape;
 Shape::Shape(const Vector2& position, const Color& color, const float outline_thickness, const Color& outline_color) noexcept
     : Component(position),
 
-    color(create_default_exponential_interpolation(color)),
-    outline_thickness(create_default_exponential_interpolation(outline_thickness)),
-    outline_color(create_default_exponential_interpolation(outline_color))
+    color(color),
+    outline_thickness(outline_thickness),
+    outline_color(outline_color)
 {}
 
 

@@ -15,21 +15,17 @@ using bb::rendering::Stencil, bb::ui::Text, bb::ui::TextOverflow;
 
 
 
-Text::Text(const Context& context, const Vector2& position, std::string text, bool selectable) noexcept
-    : Text(context.style.text, position, std::move(text), selectable)
-{
-}
-
-
-Text::Text(const TextStyle& style, const Vector2& position, std::string text, bool selectable) noexcept
-    : Component(position),
+Text::Text(const Vector2& position, std::string text, bool selectable, const TextStyle& style) noexcept :
+    Component(position),
     Clickable(MousePositionProvider::screen()),
+
     text_(std::move(text)),
     font(style.font),
     font_size(style.font_size),
     color(style.color)
 {
     clip = false; // Text reads its ancestors' stencil without adding a mask of its own.
+
     if (selectable)
         selection_rectangle_ = std::make_unique<TextSelectionRectangle>(style.selection);
 }

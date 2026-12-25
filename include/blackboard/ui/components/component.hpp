@@ -29,12 +29,6 @@ concept ComponentDerived = std::derived_from<T, Component>;
 
 class Component : public Updateable, public Drawable, public Activatable, public Bounds
 {
-public:
-    static constexpr float DefaultSpringSpeed = 12.0f;
-    static constexpr float DefaultSpringDamping = 0.6f;
-    static constexpr float DefaultInterpolationSpeed = 5;
-
-
 private:
     friend class Context;
     friend class Layout;
@@ -129,20 +123,6 @@ protected:
         for (auto& child : children_)
             if (auto casted = dynamic_cast<T*>(child.get()))
                 function(casted);
-    }
-
-
-    template <typename T>
-    static animation::Spring<T> create_default_spring(const T& current) noexcept
-    {
-        return animation::Spring<T>(current, DefaultSpringDamping, DefaultSpringSpeed);
-    }
-
-
-    template <typename T>
-    static animation::ExponentialInterpolation<T> create_default_exponential_interpolation(const T& current) noexcept
-    {
-        return animation::ExponentialInterpolation<T>(current, DefaultInterpolationSpeed);
     }
 };
 

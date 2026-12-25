@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include <blackboard/draw.hpp>
 #include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/context.hpp>
 
@@ -14,21 +15,35 @@ using bb::rendering::Stencil, bb::ui::LineTextInput, bb::ui::TextInputCaret;
 
 
 LineTextInput::LineTextInput(const Context& context, Vector2 position, Vector2 size, std::string placeholder) noexcept
-    : LineTextInput(context.style.text, position, size, std::move(placeholder))
+    : LineTextInput(context.style.line_text_input, position, size, std::move(placeholder))
 {
 }
 
 
 LineTextInput::LineTextInput(const TextStyle& style, Vector2 position, Vector2 size, std::string placeholder) noexcept
+    : LineTextInput(LineTextInputStateStyle{ .normal = { .text = style } }, position, size, std::move(placeholder))
+{
+}
+
+
+LineTextInput::LineTextInput(const LineTextInputStateStyle& style, Vector2 position, Vector2 size,
+    std::string placeholder) noexcept
     : Component(position),
     Clickable(MousePositionProvider::screen()),
-    text_(style, {}, {}, true),
-    placeholder_(style, {}, single_line(std::move(placeholder))),
+    state_style_(style),
+    text_(style.normal.text, {}, {}, true),
+    placeholder_(style.normal.text, {}, single_line(std::move(placeholder))),
     caret_(std::make_unique<TextInputCaret>()),
     size_(size)
 {
     clip = false;
     placeholder_.color.a /= 2;
+}
+
+
+LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeholder) noexcept
+    : LineTextInput(TextStyle{}, position, size, std::move(placeholder))
+{
 }
 
 
@@ -138,6 +153,7 @@ void LineTextInput::on_pointer_cancelled() noexcept
 void LineTextInput::update_self() noexcept
 {
     Clickable::update();
+    apply_text_style(current_style().text);
     if (!context || !can_receive_input() || !IsWindowFocused())
         return;
 
@@ -341,17 +357,35 @@ void LineTextInput::scroll_to_caret(float caret_x, float line_width, float viewp
 }
 
 
+const bb::ui::LineTextInputStyle& LineTextInput::current_style() const noexcept
+{
+    if (!accepts_interaction() || !can_receive_input())
+        return state_style_.disabled ? *state_style_.disabled : state_style_.normal;
+    if (state_style_.pressed && captures_button(MOUSE_BUTTON_LEFT) && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        return *state_style_.pressed;
+    if (state_style_.focused && is_focused())
+        return *state_style_.focused;
+    if (state_style_.hovered && is_hover())
+        return *state_style_.hovered;
+    return state_style_.normal;
+}
+
+
+void LineTextInput::apply_text_style(const TextStyle& style) noexcept
+{
+    text_.font = placeholder_.font = style.font;
+    text_.font_size = placeholder_.font_size = style.font_size;
+    text_.color = placeholder_.color = style.color;
+    placeholder_.color.a /= 2;
+    text_.selection_rectangle()->style = style.selection;
+}
+
+
 void LineTextInput::draw_self() noexcept
 {
-    if (!text_.has_font_size())
-        return;
-
-    const auto viewport = text_viewport();
-    auto& label = text().empty() ? placeholder_ : text_;
-    const auto layout = label.layout_text(viewport.width, TextOverflow::None);
-    const float caret_x = layout.x_at_offset(caret_position_);
-    scroll_to_caret(caret_x, layout.natural_width, viewport.width);
-    const Vector2 origin{ viewport.x - scroll_x_, viewport.y + std::max(0.0f, viewport.height - text_.font_size) / 2 };
+    // Inactive components can still draw without going through update_self().
+    const auto& style = current_style();
+    apply_text_style(style.text);
 
     const auto mask = stencil_id();
     if (mask)
@@ -359,6 +393,31 @@ void LineTextInput::draw_self() noexcept
         Stencil::enable();
         Stencil::begin_mask(GL_LEQUAL, mask);
     }
+
+    const auto bounds = absolute_bounding_box();
+    const auto& background = style.background;
+    if (bounds.width > 0 && bounds.height > 0)
+    {
+        const float radius = std::clamp(background.radius, 0.0f, std::min(bounds.width, bounds.height) / 2);
+        if (background.color.a != 0)
+            Draw::rounded_rectangle(bounds, radius, background.color);
+        if (background.outline_thickness > 0)
+            Draw::rounded_rectangle_outline(bounds, radius, background.outline_thickness, background.outline_color);
+    }
+
+    if (!text_.has_font_size())
+    {
+        if (mask)
+            Stencil::disable();
+        return;
+    }
+
+    const auto viewport = text_viewport();
+    auto& label = text().empty() ? placeholder_ : text_;
+    const auto layout = label.layout_text(viewport.width, TextOverflow::None);
+    const float caret_x = layout.x_at_offset(caret_position_);
+    scroll_to_caret(caret_x, layout.natural_width, viewport.width);
+    const Vector2 origin{ viewport.x - scroll_x_, viewport.y + std::max(0.0f, viewport.height - text_.font_size) / 2 };
 
     if (layout.can_draw())
         label.draw_line(layout, layout.lines.front(), origin, anchor_position_, caret_position_);

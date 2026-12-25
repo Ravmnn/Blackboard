@@ -72,13 +72,12 @@ private:
 
 public:
     Font font; // Borrowed; an empty font falls back to raylib's default.
-    float font_size;
-    Color color;
+    animation::ExponentialInterpolation<float> font_size;
+    animation::ExponentialInterpolation<Color> color;
     TextOverflow overflow = TextOverflow::None; // Set layout to constrain the naturally sized text box.
 
 
-    Text(const Context& context, const Vector2& position, std::string text, bool selectable = false) noexcept;
-    Text(const TextStyle& style, const Vector2& position, std::string text, bool selectable = false) noexcept;
+    Text(const Vector2& position, std::string text, bool selectable = false, const TextStyle& style = {}) noexcept;
 
 
     [[nodiscard]] const std::string& text() const noexcept { return text_; }

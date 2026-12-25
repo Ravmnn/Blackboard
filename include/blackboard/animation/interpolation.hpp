@@ -26,6 +26,11 @@ public:
     ExponentialInterpolation(const T& current, const float speed, const float smoothing = 0.005f) noexcept : Animateable<T>(current),
         speed(speed), smoothing(smoothing) {}
 
+    ExponentialInterpolation(const T& current) noexcept : ExponentialInterpolation(current, 0)
+    {
+        this->immediate = false;
+    }
+
 
     void update() noexcept override { this->current = Interpolate::exponential(this->current, this->target, smoothing, speed); }
 };

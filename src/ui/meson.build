@@ -4,7 +4,7 @@ subdir('components')
 
 
 sources = files(
-    'clickable.cpp', 'focusable.cpp', 'scrollable.cpp', 'context.cpp'
+    'clickable.cpp', 'focusable.cpp', 'scrollable.cpp', 'context.cpp', 'context_component_factory.cpp'
 )
 
 ui_lib = static_library('ui', sources,

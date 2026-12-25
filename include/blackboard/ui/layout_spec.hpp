@@ -74,6 +74,16 @@ struct LayoutSpec
     Insets margin;
     std::optional<Alignment> horizontal;
     std::optional<Alignment> vertical;
+
+
+    [[nodiscard]] static LayoutSpec aligned(Alignment horizontal, Alignment vertical) noexcept {
+        LayoutSpec spec{};
+        spec.horizontal = horizontal;
+        spec.vertical = vertical;
+        return spec;
+    }
+
+    [[nodiscard]] static LayoutSpec centered() noexcept { return aligned(Alignment::Center, Alignment::Center); }
 };
 
 

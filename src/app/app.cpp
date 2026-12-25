@@ -15,6 +15,8 @@
 #include <blackboard/debug/system_info_imgui.hpp>
 #include <blackboard/app/debug/inspector_imgui.hpp>
 #include <blackboard/app/editor/editor.hpp>
+#include <blackboard/app/ui/default_ui_style.hpp>
+#include <blackboard/app/ui/editor/command_palette.hpp>
 
 
 
@@ -88,10 +90,16 @@ void App::initialize_app() noexcept
     window_renderer->use_buffer_texture = false;
 
     ui_context = new Context;
-    auto editor_component = std::make_unique<Editor>();
-    editor = editor_component.get();
-    ui_context->add_component(std::move(editor_component));
-    ui_context->set_focus_to(editor);
+    ui_context->style = app::DefaultUiStyle::make();
+
+    // auto editor_component = std::make_unique<Editor>();
+    // editor = editor_component.get();
+
+    // ui_context->add_component(std::move(editor_component));
+    // ui_context->set_focus_to(editor);
+
+    auto palette = std::make_unique<editor::CommandPalette>();
+    ui_context->add_component(std::move(palette));
 
 
     Logger::info("Editor created", true);
