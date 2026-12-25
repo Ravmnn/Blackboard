@@ -30,6 +30,8 @@ enum class TextOverflow : std::uint8_t
 class Text : public Component, public Clickable, public Focusable
 {
 private:
+    friend class LineTextInput;
+
     struct Glyph
     {
         size_t byte_offset;
@@ -55,6 +57,9 @@ private:
 
         [[nodiscard]] float width(size_t first, size_t last) const noexcept;
         [[nodiscard]] float dots_width() const noexcept { return 3 * dot_advance; }
+        [[nodiscard]] float x_at_offset(size_t offset) const noexcept;
+        [[nodiscard]] size_t hit_test(const Line& line, float x) const noexcept;
+        [[nodiscard]] bool can_draw() const noexcept;
     };
 
 
@@ -101,15 +106,17 @@ protected:
 
 private:
     [[nodiscard]] Rectangle absolute_content_box() const noexcept;
+    [[nodiscard]] bool has_font_size() const noexcept;
     [[nodiscard]] float glyph_advance(Font font, int codepoint) const noexcept;
     [[nodiscard]] TextLayout layout_text(float width, TextOverflow mode) const noexcept;
     static void append_wrapped_lines(TextLayout& layout, size_t first, size_t last, float width) noexcept;
     [[nodiscard]] static Line truncate_line(const TextLayout& layout, Line line, float width, TextOverflow mode) noexcept;
 
     [[nodiscard]] size_t hit_test(Vector2 point) const noexcept;
-    void update_selection() noexcept;
-    void draw_selection(const TextLayout& layout, const Line& line, Vector2 position) noexcept;
-    void draw_line(const TextLayout& layout, const Line& line, Vector2 position) const noexcept;
+    void update_pointer_selection() noexcept;
+    void update_keyboard_selection() noexcept;
+    void draw_selection(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept;
+    void draw_line(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept;
     void draw_dots(const TextLayout& layout, Vector2 position) const noexcept;
 };
 
