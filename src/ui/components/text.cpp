@@ -259,7 +259,7 @@ size_t Text::hit_test(Vector2 point) const noexcept
 void Text::update_self() noexcept
 {
     Clickable::update();
-    if (!can_receive_input())
+    if (!selection_rectangle_ || !can_receive_input())
         return;
 
     selection_rectangle_->update();
