@@ -3,6 +3,7 @@
 #include <rlgl.h>
 
 #include <blackboard/draw.hpp>
+#include <blackboard/rendering/stencil.hpp>
 
 
 

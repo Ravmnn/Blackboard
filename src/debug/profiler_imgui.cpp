@@ -4,7 +4,6 @@
 
 #include <implot.h>
 
-#include <blackboard/debug/imgui_style_set.hpp>
 #include <blackboard/debug/imgui_layout.hpp>
 #include <blackboard/debug/imgui_widget.hpp>
 #include <blackboard/debug/profiler_items.hpp>

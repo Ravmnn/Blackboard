@@ -1,8 +1,5 @@
 #pragma once
 
-#include <blackboard/rendering/stencil.hpp>
-
-
 
 
 namespace bb::ui

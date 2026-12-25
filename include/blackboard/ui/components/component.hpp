@@ -56,7 +56,7 @@ private:
 
 
 protected:
-    ui::Context* ui_context = nullptr;
+    ui::Context* context = nullptr;
 
 
 public:

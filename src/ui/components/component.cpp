@@ -1,5 +1,6 @@
 #include <blackboard/ui/components/component.hpp>
 
+#include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/components/component_stencil.hpp>
 
 
@@ -23,7 +24,7 @@ Component::Component(const Vector2& relative_position) noexcept :
 Component& Component::add_child(std::unique_ptr<Component> child) noexcept
 {
     child->parent_ = this;
-    child->set_context(ui_context);
+    child->set_context(context);
     children_.push_back(std::move(child));
     return *children_.back();
 }
@@ -31,7 +32,7 @@ Component& Component::add_child(std::unique_ptr<Component> child) noexcept
 
 void Component::set_context(Context* context) noexcept
 {
-    ui_context = context;
+    this->context = context;
     for (const auto& child : children_)
         child->set_context(context);
 }
@@ -54,7 +55,7 @@ void Component::update() noexcept
     if (!active())
         return;
 
-    if (!ui_context)
+    if (!context)
         update_geometry();
 
     update_self();

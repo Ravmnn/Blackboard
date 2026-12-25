@@ -137,7 +137,7 @@ void Editor::update() noexcept
 void Editor::update_focus() noexcept
 {
     if (is_pressed() && caught_mouse_input)
-        ui_context->set_focus_to(this);
+        context->set_focus_to(this);
 }
 
 
@@ -187,7 +187,7 @@ void Editor::update_effects() noexcept
 
 void Editor::update_keybindings() noexcept
 {
-    if (!ui_context->has_keyboard_focus(*this))
+    if (!context->has_keyboard_focus(*this))
         return;
 
     if (IsKeyPressed(KEY_ONE)) stroke_debug_renderer.draw_points = !stroke_debug_renderer.draw_points;

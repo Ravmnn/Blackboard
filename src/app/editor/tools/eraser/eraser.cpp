@@ -1,7 +1,7 @@
 #include <blackboard/app/editor/tools/eraser/eraser.hpp>
 
 #include <blackboard/app/editor/editor.hpp>
-#include <blackboard/app/editor/stroke/stroke_mesh_collider.hpp>
+#include <blackboard/math/segment.hpp>
 
 
 

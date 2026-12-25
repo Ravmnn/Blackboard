@@ -6,6 +6,7 @@
 #include <optional>
 
 #include <raylib.h>
+#include <raymath.h>
 
 #include <blackboard/animation/animateable.hpp>
 

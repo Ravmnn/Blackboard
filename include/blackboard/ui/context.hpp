@@ -1,6 +1,5 @@
 #pragma once
 
-#include <blackboard/ui/focusable.hpp>
 #include <blackboard/ui/components/component.hpp>
 #include <blackboard/ui/style.hpp>
 

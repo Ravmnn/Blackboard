@@ -5,6 +5,7 @@
 
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/ui/clickable.hpp>
+#include <blackboard/ui/focusable.hpp>
 
 
 
@@ -25,7 +26,7 @@ void Context::add_component(std::unique_ptr<Component> component) noexcept
 
 void Context::remove_component(Component& component) noexcept
 {
-    if (component.ui_context == this)
+    if (component.context == this)
         component.removal_requested_ = true;
 }
 
@@ -44,7 +45,7 @@ void Context::set_focus_to(Component* component) noexcept
         return;
 
     auto* next = component ? component->as<Focusable>() : nullptr;
-    if (component && (!next || component->ui_context != this || !component->accepts_interaction()))
+    if (component && (!next || component->context != this || !component->accepts_interaction()))
         return;
 
     auto* previous = component_with_focus_;

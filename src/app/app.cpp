@@ -16,9 +16,6 @@
 #include <blackboard/app/debug/inspector_imgui.hpp>
 #include <blackboard/app/editor/editor.hpp>
 
-#include <blackboard/ui/components/panel.hpp>
-#include <blackboard/ui/components/button.hpp>
-
 
 
 

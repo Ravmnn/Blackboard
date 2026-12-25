@@ -134,6 +134,6 @@ void Button::update_state_style(const StateStyle state) noexcept
 
 void Button::on_press(const MouseButtonEvent& /* unused */) noexcept
 {
-    if (ui_context)
-        ui_context->set_focus_to(this);
+    if (context)
+        context->set_focus_to(this);
 }

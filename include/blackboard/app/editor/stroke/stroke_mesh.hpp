@@ -1,5 +1,8 @@
 #pragma once
 
+#include <raylib.h>
+#include <raymath.h>
+
 #include <blackboard/animation/interpolate.hpp>
 #include <blackboard/app/editor/stroke/stroke.hpp>
 

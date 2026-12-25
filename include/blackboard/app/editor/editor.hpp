@@ -5,7 +5,6 @@
 #include <blackboard/ui/focusable.hpp>
 #include <blackboard/ui/clickable.hpp>
 #include <blackboard/ui/components/component.hpp>
-#include <blackboard/ui/components/rounded_rectangle.hpp>
 #include <blackboard/app/editor/mouse_late_mode_indicator.hpp>
 #include <blackboard/app/editor/vanish.hpp>
 #include <blackboard/app/editor/palette.hpp>

@@ -67,8 +67,8 @@ void Text::set_selection_rectangle(std::unique_ptr<TextSelectionRectangle> recta
     if (!selection_rectangle_)
     {
         clear_selection();
-        if (ui_context && ui_context->component_with_focus() == this)
-            ui_context->set_focus_to(nullptr);
+        if (context && context->component_with_focus() == this)
+            context->set_focus_to(nullptr);
     }
 }
 
@@ -273,9 +273,9 @@ void Text::update_selection() noexcept
     if (captures_button(MOUSE_BUTTON_LEFT))
     {
         const auto point = mouse_position_provider.mouse_position();
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && ui_context)
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && context)
         {
-            ui_context->set_focus_to(this);
+            context->set_focus_to(this);
             if (can_receive_input() && is_focused())
             {
                 selecting_ = true;
@@ -291,7 +291,7 @@ void Text::update_selection() noexcept
         }
     }
 
-    if (!ui_context || !ui_context->has_keyboard_focus(*this) || !IsWindowFocused())
+    if (!context || !context->has_keyboard_focus(*this) || !IsWindowFocused())
         return;
 
     const bool shortcut = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) ||

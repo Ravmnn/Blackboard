@@ -1,7 +1,5 @@
 #include <blackboard/app/editor/stroke/stroke_mesh.hpp>
 
-#include <algorithm>
-
 #include <blackboard/draw.hpp>
 
 

@@ -54,8 +54,8 @@ void ColorMenu::show(const Vector2& position) noexcept
     visible = true;
     is_shown_ = true;
 
-    if (ui_context)
-        ui_context->set_focus_to(this);
+    if (context)
+        context->set_focus_to(this);
 }
 
 
@@ -67,9 +67,9 @@ void ColorMenu::hide() noexcept
 
     is_shown_ = false;
 
-    auto* focus = ui_context ? ui_context->component_with_focus() : nullptr;
+    auto* focus = context ? context->component_with_focus() : nullptr;
     if (focus && (focus == this || focus->is_child_of(*this)))
-        ui_context->set_focus_to(&focus_to_restore_);
+        context->set_focus_to(&focus_to_restore_);
     else
         unfocus();
 }
@@ -99,12 +99,12 @@ void ColorMenu::update_self() noexcept
     if (!is_shown_)
         return;
 
-    if (ui_context)
+    if (context)
     {
-        auto* focus = ui_context->component_with_focus();
+        auto* focus = context->component_with_focus();
         if (focus && (focus == this || focus->is_child_of(*this)))
         {
-            if (ui_context->has_keyboard_focus(*focus) && IsKeyPressed(KEY_ESCAPE))
+            if (context->has_keyboard_focus(*focus) && IsKeyPressed(KEY_ESCAPE))
             {
                 hide();
                 return;
@@ -151,7 +151,7 @@ void ColorMenu::on_color_selected(const Color& /*unused*/) noexcept
 
 void ColorMenu::on_unfocus() noexcept
 {
-    auto* focus = ui_context ? ui_context->component_with_focus() : nullptr;
+    auto* focus = context ? context->component_with_focus() : nullptr;
     if (!is_shown_ || (focus && focus->is_child_of(*this)))
         return;
 

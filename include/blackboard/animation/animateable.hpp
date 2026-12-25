@@ -1,7 +1,6 @@
 #pragma once
 
 #include <blackboard/updateable.hpp>
-#include <blackboard/vector.hpp>
 
 
 

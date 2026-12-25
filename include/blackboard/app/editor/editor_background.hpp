@@ -1,8 +1,7 @@
 #pragma once
 
-#include <blackboard/initializable.hpp>
 #include <blackboard/drawable.hpp>
-#include <blackboard/rendering/texture_renderer.hpp>
+#include <blackboard/updateable.hpp>
 #include <blackboard/app/editor/effects/dot_pattern.hpp>
 
 
