@@ -1,7 +1,7 @@
 #pragma once
 
 #include <blackboard/ui/components/button.hpp>
-#include <blackboard/app/ui/editor/radial_layout.hpp>
+#include <blackboard/ui/components/radial_layout.hpp>
 
 
 
@@ -13,7 +13,7 @@ namespace bb::editor
 
 
 // TODO: after supporting color add/remove operations, make the menu use a multi circle row approach for when there are many colors
-class ColorMenu : public RadialLayout, public ui::Focusable
+class ColorMenu : public ui::RadialLayout, public ui::Focusable
 {
 private:
     bool is_shown_ = false;
@@ -46,7 +46,7 @@ protected:
     void update_self() noexcept override;
 
 
-    Vector2 get_position_for_child(Component& child, size_t i) noexcept override;
+    Vector2 get_position_for_child(Component& child, size_t index, size_t count) noexcept override;
 
 
     void on_color_selected(const Color& color) noexcept;

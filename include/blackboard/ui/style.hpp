@@ -53,8 +53,8 @@ struct RoundedRectangleStyle
 
 struct ButtonStateStyle
 {
+    RoundedRectangleStyle normal;
     // An unset state leaves the current animation targets unchanged.
-    std::optional<RoundedRectangleStyle> normal; // TODO: this one should not be optional
     std::optional<RoundedRectangleStyle> hovered;
     std::optional<RoundedRectangleStyle> pressed;
     std::optional<RoundedRectangleStyle> focused;

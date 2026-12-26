@@ -47,8 +47,6 @@ private:
     Tool* last_tool_ = nullptr;
 
 public:
-    
-
     ColorMenu* color_menu = nullptr;
 
 
@@ -125,7 +123,6 @@ private:
     explicit Editor(std::unique_ptr<Canvas> canvas) noexcept;
 
     void on_pointer_cancelled() noexcept override;
-    void log_canvas_framebuffer_status() noexcept;
 
 
     void update_focus() noexcept;

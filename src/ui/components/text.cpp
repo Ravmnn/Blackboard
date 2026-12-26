@@ -277,6 +277,9 @@ size_t Text::hit_test(Vector2 point) const noexcept
 
 void Text::update_self() noexcept
 {
+    font_size.update();
+    color.update();
+
     Clickable::update();
     if (!selection_rectangle_ || !can_receive_input())
         return;

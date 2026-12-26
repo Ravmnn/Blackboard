@@ -1,11 +1,17 @@
 #include <blackboard/app/editor/canvas.hpp>
 
+#include <format>
+
+#include <blackboard/debug/gl_to_string.hpp>
+#include <blackboard/debug/logger.hpp>
 #include <blackboard/rendering/window_renderer.hpp>
 
 
 
 
 using
+bb::debug::GlToString,
+bb::debug::Logger,
 bb::rendering::WindowRenderer,
 bb::editor::Canvas;
 
@@ -39,22 +45,24 @@ void Canvas::initialize() noexcept
 {
     resize_texture_renderer();
 
-    Initializable::initialize();
+    const auto& buffer = frame_buffer();
+    const int status = buffer.gl_status();
+
+    Logger::info(std::format("Canvas framebuffer status: {0} ({1:x} = {1})", GlToString::frame_buffer_status(status), status));
+    Logger::info(std::format("Requested canvas MSAA sample: {}", buffer.requested_msaa_samples()));
+    Logger::info(std::format("Actual canvas MSAA sample: {}", buffer.actual_msaa_samples()));
 }
 
 
 
 
 
-void Canvas::update() noexcept
+void Canvas::update_self() noexcept
 {
-    initialize_if_uninitialized();
-
     if (IsWindowResized())
         resize_texture_renderer();
 
     Scrollable::update();
-    Component::update();
 
     camera.update();
 }

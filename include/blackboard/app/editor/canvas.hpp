@@ -1,6 +1,5 @@
 #pragma once
 
-#include <blackboard/initializable.hpp>
 #include <blackboard/math/rect.hpp>
 #include <blackboard/mouse_position_provider.hpp>
 #include <blackboard/rendering/texture_renderer.hpp>
@@ -20,7 +19,7 @@ namespace bb::editor
 class Stroke;
 
 
-class Canvas : public ui::Component, public ui::Scrollable, public Initializable, public MousePositionProvider, public rendering::TextureRenderer
+class Canvas : public ui::Component, public ui::Scrollable, public MousePositionProvider, public rendering::TextureRenderer
 {
 public:
     MouseButtonEvent middle_button;
@@ -30,9 +29,7 @@ public:
 
     Canvas() noexcept;
 
-
-    void initialize() noexcept override;
-    void update() noexcept override;
+    void update() noexcept override { Component::update(); }
 
 
     [[nodiscard]] const Camera2D& raylib_camera() const noexcept { return camera.camera(); }
@@ -52,7 +49,12 @@ public:
     }
 
 
+protected:
+    void initialize() noexcept override;
+
+
 private:
+    void update_self() noexcept override;
     void draw_self() noexcept override;
 
 

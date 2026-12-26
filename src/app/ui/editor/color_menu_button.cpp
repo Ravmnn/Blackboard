@@ -9,7 +9,14 @@ using bb::editor::ColorMenuButton;
 
 
 ColorMenuButton::ColorMenuButton(const Color& color) noexcept
-    : Button({}, DefaultSize, DefaultRadius, color, DefaultOutlineThickness, DefaultOutlineColor)
+    : Button({}, DefaultSize, {
+        .normal = {
+            .radius = DefaultRadius,
+            .color = color,
+            .outline_thickness = DefaultOutlineThickness,
+            .outline_color = DefaultOutlineColor
+        }
+    })
 {
     clip = false;
 

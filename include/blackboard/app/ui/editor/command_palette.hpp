@@ -17,11 +17,11 @@ class CommandInput : public ui::LineTextInput
 private:
     static constexpr Vector2 Size{ 420, 40 };
 
-    [[nodiscard]] static ui::LineTextInputStateStyle pill_style(const ui::LineTextInputStateStyle& style) noexcept;
+    [[nodiscard]] ui::LineTextInputStateStyle set_pill_style() noexcept;
 
 
 public:
-    explicit CommandInput() noexcept;
+    explicit CommandInput(const ui::LineTextInputStateStyle& style = {}) noexcept;
 };
 
 
@@ -30,7 +30,7 @@ public:
 class CommandList : public ui::Panel
 {
 public:
-    explicit CommandList() noexcept;
+    explicit CommandList(const ui::RoundedRectangleStyle& style = {}) noexcept;
 };
 
 
@@ -40,6 +40,10 @@ class CommandPalette : public ui::Layout
 {
 public:
     explicit CommandPalette() noexcept;
+
+
+protected:
+    void initialize() noexcept override;
 };
 
 

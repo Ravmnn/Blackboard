@@ -32,15 +32,18 @@ class Component : public Updateable, public Drawable, public Activatable, public
 private:
     friend class Context;
     friend class Layout;
+    friend class RadialLayout;
 
     Component* parent_ = nullptr;
     std::vector<std::unique_ptr<Component>> children_;
+    bool initialized_ = false;
     bool removal_requested_ = false;
 
     Vector2 desired_size_ = {};
     std::optional<Rectangle> allocation_; // In the parent's centered coordinate system.
 
     void set_context(Context* context) noexcept;
+    void initialize_once() noexcept;
     void measure(Vector2 available, bool animate) noexcept;
     void allocate(Rectangle slot, Alignment horizontal, Alignment vertical) noexcept;
     [[nodiscard]] Vector2 resolve_size(Rectangle slot) const noexcept;
@@ -64,7 +67,7 @@ public:
     animation::Spring<Vector2> relative_position; // Animated offset when layout is set.
 
 
-    explicit Component(const Vector2& relative_position) noexcept;
+    explicit Component(const Vector2& position) noexcept;
 
     Component& add_child(std::unique_ptr<Component> child) noexcept;
     [[nodiscard]] const auto& children() const noexcept { return children_; }
@@ -101,6 +104,9 @@ public:
 
 
 protected:
+    virtual void initialize() noexcept {} // Called once, before layout and input on the first active update.
+
+
     virtual void begin_stencil() noexcept;
     virtual void end_stencil() noexcept;
 

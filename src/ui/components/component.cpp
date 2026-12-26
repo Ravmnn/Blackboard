@@ -54,13 +54,30 @@ bool Component::accepts_interaction() const noexcept
 
 void Component::update() noexcept
 {
-    if (!active())
+    if (!active() || removal_requested_)
+        return;
+
+    initialize_once();
+
+    if (!active() || removal_requested_)
         return;
 
     if (!context)
         update_geometry();
 
     update_self();
+}
+
+
+
+
+void Component::initialize_once() noexcept
+{
+    if (initialized_)
+        return;
+
+    initialized_ = true;
+    initialize();
 }
 
 
@@ -180,6 +197,13 @@ void Component::measure(Vector2 available, bool animate) noexcept
     if (!participates())
         return;
 
+    if (animate && active())
+    {
+        initialize_once();
+        if (!participates())
+            return;
+    }
+
     allocation_.reset(); // Never measure the result of the previous allocation.
     if (animate && active())
         update_geometry();
@@ -194,8 +218,8 @@ void Component::measure(Vector2 available, bool animate) noexcept
     }
 
     const auto inner = Vector2Max({}, limit - insets);
-    for (const auto& child : children_)
-        child->measure(inner, animate && active());
+    for (size_t index = 0; index < children_.size(); ++index)
+        children_[index]->measure(inner, animate && active()); // Initialization can append children during measurement.
 
     if (!layout)
     {

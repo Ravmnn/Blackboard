@@ -17,7 +17,6 @@ class LineTextInput : public Component, public Clickable, public Focusable
 private:
     static constexpr float CaretWidth = 1;
 
-    LineTextInputStateStyle state_style_;
     Text text_;
     Text placeholder_;
     std::unique_ptr<TextInputCaret> caret_;
@@ -30,11 +29,14 @@ private:
 
 
 public:
-    LineTextInput(const Context& context, Vector2 position, Vector2 size, std::string placeholder = {}) noexcept;
-    LineTextInput(const LineTextInputStateStyle& style, Vector2 position, Vector2 size, std::string placeholder = {}) noexcept;
-    LineTextInput(const TextStyle& style, Vector2 position, Vector2 size, std::string placeholder = {}) noexcept;
+    using StateStyle = std::optional<LineTextInputStyle> LineTextInputStateStyle::*;
 
-    LineTextInput(Vector2 position, Vector2 size, std::string placeholder = {}) noexcept;
+    LineTextInputStateStyle state_style;
+    StateStyle current_style = nullptr; // Null identifies the normal state.
+
+
+    LineTextInput(Vector2 position, Vector2 size, std::string placeholder = {}, const LineTextInputStateStyle& style = {}) noexcept;
+    LineTextInput(Vector2 position, Vector2 size, std::string placeholder, const TextStyle& style) noexcept;
 
 
     [[nodiscard]] const std::string& text() const noexcept { return text_.text(); }
@@ -69,7 +71,7 @@ private:
     [[nodiscard]] Rectangle text_viewport() const noexcept;
     void scroll_to_caret(float caret_x, float line_width, float viewport_width) noexcept;
 
-    [[nodiscard]] const LineTextInputStyle& current_style() const noexcept;
+    [[nodiscard]] const LineTextInputStyle& update_state_style() noexcept;
     void apply_text_style(const TextStyle& style) noexcept;
 
     void update_pointer(bool control, bool shift) noexcept;

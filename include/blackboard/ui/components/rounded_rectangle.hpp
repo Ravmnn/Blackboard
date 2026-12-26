@@ -17,7 +17,12 @@ namespace bb::ui
 class RoundedRectangle : public Shape
 {
 private:
+    friend class Panel;
+
     rendering::RoundedRectangleEffect effect_;
+
+    [[nodiscard]] float corner_radius(Vector2 bounds_size) const noexcept;
+    void update_effect(Vector2 position, Vector2 size) noexcept;
 
 
 public:

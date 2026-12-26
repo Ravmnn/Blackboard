@@ -98,7 +98,7 @@ void App::initialize_app() noexcept
     // ui_context->add_component(std::move(editor_component));
     // ui_context->set_focus_to(editor);
 
-    auto palette = std::make_unique<editor::CommandPalette>();
+    auto palette = ui_context->factory.create_layout<editor::CommandPalette>();
     ui_context->add_component(std::move(palette));
 
 

@@ -11,11 +11,10 @@ using bb::ui::Button;
 
 
 Button::Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style) noexcept :
-    RoundedRectangle(position, size, *style.normal),
-    Clickable(MousePositionProvider::screen())
+    RoundedRectangle(position, size, style.normal),
+    Clickable(MousePositionProvider::screen()),
+    state_style(style)
 {
-    state_style_ = style;
-
     add_mouse_button_event(MainButtonId, mouse_position_provider, this);
 
     main_button().down.subscribe([this](const auto& button) { on_down(button); });
@@ -81,7 +80,7 @@ void Button::update_self() noexcept
         update_state_style(&ButtonStateStyle::focused);
 
     else
-        update_state_style(&ButtonStateStyle::normal);
+        update_state_style(nullptr);
 
     RoundedRectangle::update_self();
 }
@@ -90,7 +89,7 @@ void Button::update_self() noexcept
 void Button::update_inactive() noexcept
 {
     update_state_style(&ButtonStateStyle::disabled);
-    if (!state_style_.disabled)
+    if (!state_style.disabled)
         return;
 
     radius.update();
@@ -100,17 +99,23 @@ void Button::update_inactive() noexcept
 
 void Button::update_state_style(const StateStyle state) noexcept
 {
-    if (state == current_style_)
+    if (state == current_style)
         return;
 
-    current_style_ = state;
-    if (const auto& style = state_style_.*state)
+    current_style = state;
+    const auto* style = &state_style.normal;
+    if (state)
     {
-        radius = style->radius;
-        color = style->color;
-        outline_thickness = style->outline_thickness;
-        outline_color = style->outline_color;
+        const auto& optional_style = state_style.*state;
+        if (!optional_style)
+            return;
+        style = &*optional_style;
     }
+
+    radius = style->radius;
+    color = style->color;
+    outline_thickness = style->outline_thickness;
+    outline_color = style->outline_color;
 }
 
 

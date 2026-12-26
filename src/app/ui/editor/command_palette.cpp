@@ -16,24 +16,22 @@ bb::editor::CommandPalette;
 
 
 
-CommandInput::CommandInput() noexcept
-    : ui::LineTextInput(pill_style(context.style.line_text_input), {}, Size, "Type in command...")
+CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
+    : ui::LineTextInput({}, Size, "Type in command...", style)
 {
     layout = LayoutSpec::centered();
     padding = ui::Insets::symmetric(0, 16);
-
-    
 }
 
 
-bb::ui::LineTextInputStateStyle CommandInput::pill_style(const ui::LineTextInputStateStyle& style) noexcept
+bb::ui::LineTextInputStateStyle CommandInput::set_pill_style() noexcept
 {
-    auto style_ = style;
+    auto& style_ = state_style;
     style_.normal.background.radius = Size.y / 2;
 
     for (auto* state : { &style_.hovered, &style_.pressed, &style_.focused, &style_.disabled })
         if (*state)
-            (*state)->background.radius = 5;
+            (*state)->background.radius = style_.normal.background.radius;
 
     return style_;
 }
@@ -41,8 +39,8 @@ bb::ui::LineTextInputStateStyle CommandInput::pill_style(const ui::LineTextInput
 
 
 
-CommandList::CommandList() noexcept :
-    ui::Panel(Direction::Row, Layout::Metrics::centered())
+CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
+    ui::Panel(Direction::Row, Layout::Metrics::centered(), style)
 {
     layout = LayoutSpec::centered();
     layout->width = LayoutSize::fixed(420);
@@ -56,6 +54,11 @@ CommandPalette::CommandPalette() noexcept :
     ui::Layout(Direction::Column, { .spacing = 10, .horizontal = Alignment::Center })
 {
     layout = LayoutSpec::centered();
-    add_child(std::make_unique<CommandInput>());
-    add_child(std::make_unique<CommandList>());
+}
+
+
+void CommandPalette::initialize() noexcept
+{
+    add_child(context->factory.create_line_text_input<CommandInput>());
+    add_child(context->factory.create_panel<CommandList>());
 }

@@ -5,9 +5,7 @@
 #include <rlgl.h>
 
 #include <blackboard/camera_matrix.hpp>
-#include <blackboard/debug/gl_to_string.hpp>
 #include <blackboard/debug/profiler.hpp>
-#include <blackboard/debug/logger.hpp>
 #include <blackboard/ui/context.hpp>
 #include <blackboard/app/editor/actions/new_stroke.hpp>
 #include <blackboard/app/editor/actions/remove_stroke.hpp>
@@ -22,9 +20,7 @@
 
 using
 bb::math::Segment,
-bb::debug::GlToString,
 bb::debug::Profiler,
-bb::debug::Logger,
 bb::rendering::TextureRenderer,
 bb::ui::Component,
 bb::editor::StrokeMesh,
@@ -87,21 +83,6 @@ Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
     color_menu->hide();
 
     color_menu->color_selected.subscribe([this](const Color& color) { palette.set_current_color(color); });
-
-
-    log_canvas_framebuffer_status();
-}
-
-
-void Editor::log_canvas_framebuffer_status() noexcept
-{
-    const int status = canvas_->frame_buffer().gl_status();
-    const std::string status_string = GlToString::frame_buffer_status(status);
-    const std::string message = std::format("Canvas framebuffer status: {0} ({1:x} = {1})", status_string, status);
-
-    Logger::info(message);
-    Logger::info(std::format("Requested canvas MSAA sample: {}", canvas_->frame_buffer().requested_msaa_samples()));
-    Logger::info(std::format("Actual canvas MSAA sample: {}", canvas_->frame_buffer().actual_msaa_samples()));
 }
 
 

@@ -13,11 +13,10 @@ namespace bb::ui
 
 class TextLink : public Text
 {
-private:
-    TextLinkStateStyle state_style_;
-
-
 public:
+    TextLinkStateStyle state_style;
+
+
     TextLink(const Vector2& position, std::string text, bool selectable = false, const TextLinkStateStyle& style = {}) noexcept;
     TextLink(const Vector2& position, std::string text, bool selectable = false, const TextStyle& style = {}) noexcept;
 

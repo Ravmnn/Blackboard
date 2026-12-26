@@ -20,14 +20,12 @@ public:
     static constexpr int MainButtonId = MOUSE_BUTTON_LEFT;
 
 
-private:
     using StateStyle = std::optional<RoundedRectangleStyle> ButtonStateStyle::*;
 
-    ButtonStateStyle state_style_;
-    StateStyle current_style_ = &ButtonStateStyle::normal;
+    ButtonStateStyle state_style;
+    StateStyle current_style = nullptr; // Null identifies the normal state.
 
 
-public:
     Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style = {}) noexcept;
 
 

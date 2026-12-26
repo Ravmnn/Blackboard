@@ -14,39 +14,25 @@ using bb::rendering::Stencil, bb::ui::LineTextInput, bb::ui::TextInputCaret;
 
 
 
-LineTextInput::LineTextInput(const Context& context, Vector2 position, Vector2 size, std::string placeholder) noexcept
-    : LineTextInput(context.style.line_text_input, position, size, std::move(placeholder))
+LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeholder, const TextStyle& style) noexcept
+    : LineTextInput(position, size, std::move(placeholder), LineTextInputStateStyle{ .normal = { .text = style } })
 {
 }
 
 
-LineTextInput::LineTextInput(const TextStyle& style, Vector2 position, Vector2 size, std::string placeholder) noexcept
-    : LineTextInput(LineTextInputStateStyle{ .normal = { .text = style } }, position, size, std::move(placeholder))
-{
-}
-
-
-LineTextInput::LineTextInput(const LineTextInputStateStyle& style, Vector2 position, Vector2 size,
-    std::string placeholder) noexcept
-    : Component(position),
+LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeholder, const LineTextInputStateStyle& style) noexcept :
+    Component(position),
     Clickable(MousePositionProvider::screen()),
-    state_style_(style),
-    text_(style.normal.text, {}, {}, true),
-    placeholder_(style.normal.text, {}, single_line(std::move(placeholder))),
+
+    text_({}, {}, true, style.normal.text),
+    placeholder_({}, single_line(std::move(placeholder)), false, style.normal.text),
     caret_(std::make_unique<TextInputCaret>()),
-    size_(size)
+    size_(size),
+    state_style(style)
 {
     clip = false;
-    placeholder_.color.a /= 2;
+    apply_text_style(style.normal.text);
 }
-
-
-LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeholder) noexcept
-    : LineTextInput(TextStyle{}, position, size, std::move(placeholder))
-{
-}
-
-
 
 
 void LineTextInput::set_text(std::string text) noexcept
@@ -153,7 +139,7 @@ void LineTextInput::on_pointer_cancelled() noexcept
 void LineTextInput::update_self() noexcept
 {
     Clickable::update();
-    apply_text_style(current_style().text);
+    apply_text_style(update_state_style().text);
     if (!context || !can_receive_input() || !IsWindowFocused())
         return;
 
@@ -357,26 +343,32 @@ void LineTextInput::scroll_to_caret(float caret_x, float line_width, float viewp
 }
 
 
-const bb::ui::LineTextInputStyle& LineTextInput::current_style() const noexcept
+const bb::ui::LineTextInputStyle& LineTextInput::update_state_style() noexcept
 {
     if (!accepts_interaction() || !can_receive_input())
-        return state_style_.disabled ? *state_style_.disabled : state_style_.normal;
-    if (state_style_.pressed && captures_button(MOUSE_BUTTON_LEFT) && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
-        return *state_style_.pressed;
-    if (state_style_.focused && is_focused())
-        return *state_style_.focused;
-    if (state_style_.hovered && is_hover())
-        return *state_style_.hovered;
-    return state_style_.normal;
+        current_style = state_style.disabled ? &LineTextInputStateStyle::disabled : nullptr;
+    else if (state_style.pressed && captures_button(MOUSE_BUTTON_LEFT) && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        current_style = &LineTextInputStateStyle::pressed;
+    else if (state_style.focused && is_focused())
+        current_style = &LineTextInputStateStyle::focused;
+    else if (state_style.hovered && is_hover())
+        current_style = &LineTextInputStateStyle::hovered;
+    else
+        current_style = nullptr;
+
+    return current_style ? *(state_style.*current_style) : state_style.normal;
 }
 
 
 void LineTextInput::apply_text_style(const TextStyle& style) noexcept
 {
     text_.font = placeholder_.font = style.font;
-    text_.font_size = placeholder_.font_size = style.font_size;
-    text_.color = placeholder_.color = style.color;
-    placeholder_.color.a /= 2;
+    text_.font_size.set_value_immediately(style.font_size); // Internal labels are measured and drawn without their own update cycle.
+    placeholder_.font_size.set_value_immediately(style.font_size);
+    text_.color.set_value_immediately(style.color);
+    auto placeholder_color = style.color;
+    placeholder_color.a /= 2;
+    placeholder_.color.set_value_immediately(placeholder_color);
     text_.selection_rectangle()->style = style.selection;
 }
 
@@ -384,7 +376,7 @@ void LineTextInput::apply_text_style(const TextStyle& style) noexcept
 void LineTextInput::draw_self() noexcept
 {
     // Inactive components can still draw without going through update_self().
-    const auto& style = current_style();
+    const auto& style = update_state_style();
     apply_text_style(style.text);
 
     const auto mask = stencil_id();

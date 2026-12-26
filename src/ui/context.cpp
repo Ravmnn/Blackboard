@@ -77,12 +77,16 @@ void Context::update() noexcept
     update_focus();
 
     const Rectangle viewport{0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
-    for (const auto& component : components_)
+    for (size_t index = 0; index < components_.size(); ++index)
     {
+        auto* component = components_[index].get(); // Initialization can append roots without moving the components.
         if (!component->participates())
             continue;
 
         component->measure({viewport.width, viewport.height}, true);
+        if (!component->participates())
+            continue;
+
         if (component->layout)
             component->allocate(viewport, Alignment::Start, Alignment::Start);
         arrange_component(*component);

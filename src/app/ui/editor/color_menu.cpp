@@ -1,6 +1,7 @@
 #include <blackboard/app/ui/editor/color_menu.hpp>
 
 #include <blackboard/ui/context.hpp>
+#include <blackboard/ui/style.hpp>
 #include <blackboard/app/ui/editor/color_menu_button.hpp>
 
 
@@ -21,7 +22,8 @@ ColorMenu::ColorMenu(Component& focus_to_restore) noexcept :
     visible = false;
     relative_position.immediate = true;
 
-    radius_.set_value_immediately(HiddenRadius);
+    radius.set_value_immediately(HiddenRadius);
+    radius.speed = ui::AnimationStyle{}.interpolation_speed;
     set_children_opacity(HiddenOpacity);
 
 
@@ -47,7 +49,7 @@ void ColorMenu::show(const Vector2& position) noexcept
 
     set_absolute_position(position);
 
-    set_radius(ShownRadius);
+    radius = ShownRadius;
     set_children_opacity(ShownOpacity);
     set_children_ignore_input(false);
 
@@ -61,7 +63,7 @@ void ColorMenu::show(const Vector2& position) noexcept
 
 void ColorMenu::hide() noexcept
 {
-    set_radius(HiddenRadius);
+    radius = HiddenRadius;
     set_children_opacity(HiddenOpacity);
     set_children_ignore_input(true);
 
@@ -128,9 +130,9 @@ void ColorMenu::update_self() noexcept
 
 
 
-Vector2 ColorMenu::get_position_for_child(Component& child, const size_t i) noexcept
+Vector2 ColorMenu::get_position_for_child(Component& child, const size_t index, size_t count) noexcept
 {
-    Vector2 position = RadialLayout::get_position_for_child(child, i);
+    Vector2 position = RadialLayout::get_position_for_child(child, index, count);
 
     if (auto* button = dynamic_cast<Button*>(&child); button && button->is_hover())
         position *= 1.1;

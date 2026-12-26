@@ -30,8 +30,13 @@ RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size,
 
 float RoundedRectangle::corner_radius() const noexcept
 {
-    const auto half = half_size();
-    return std::max(0.0f, std::min({radius.current, half.x, half.y}));
+    return corner_radius(box_size());
+}
+
+
+float RoundedRectangle::corner_radius(Vector2 bounds_size) const noexcept
+{
+    return std::max(0.0f, std::min({ radius.current, bounds_size.x / 2, bounds_size.y / 2 }));
 }
 
 
@@ -45,9 +50,15 @@ void RoundedRectangle::update_geometry() noexcept
 
 void RoundedRectangle::update_effect() noexcept
 {
-    effect_.position = absolute_position();
-    effect_.size = box_size();
-    effect_.radius = corner_radius();
+    update_effect(absolute_position(), box_size());
+}
+
+
+void RoundedRectangle::update_effect(Vector2 position, Vector2 size) noexcept
+{
+    effect_.position = position;
+    effect_.size = size;
+    effect_.radius = corner_radius(size);
     effect_.outline_thickness = outline_thickness;
     effect_.color = color;
     effect_.outline_color = outline_color;

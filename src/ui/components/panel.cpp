@@ -1,10 +1,5 @@
 #include <blackboard/ui/components/panel.hpp>
 
-#include <algorithm>
-
-#include <blackboard/draw.hpp>
-#include <blackboard/ui/context.hpp>
-
 
 
 
@@ -14,25 +9,20 @@ using bb::ui::Panel;
 
 
 Panel::Panel(const Direction direction, const Vector2 position, const Vector2 size, const Metrics metrics, const RoundedRectangleStyle& style) noexcept
-    : Layout(direction, position, size, metrics)
-{
-    apply_style(style);
-}
+    : Layout(direction, position, size, metrics), background({}, {}, style)
+{}
 
 
 Panel::Panel(const Direction direction, const Metrics metrics, const RoundedRectangleStyle& style) noexcept
-    : Layout(direction, metrics)
-{
-    apply_style(style);
-}
+    : Layout(direction, metrics), background({}, {}, style)
+{}
 
 
-void Panel::apply_style(const RoundedRectangleStyle& style) noexcept
+void Panel::update_self() noexcept
 {
-    radius = style.radius;
-    color = style.color;
-    outline_thickness = style.outline_thickness;
-    outline_color = style.outline_color;
+    Layout::update_self();
+    background.update_self();
+    background.radius.update();
 }
 
 
@@ -45,14 +35,6 @@ void Panel::draw_self() noexcept
     if (size.x <= 0 || size.y <= 0)
         return;
 
-    effect_.position = absolute_position();
-    effect_.size = size;
-    effect_.radius = std::clamp(radius, 0.0f, std::min(size.x, size.y) / 2);
-    effect_.color = color;
-    effect_.outline_thickness = outline_thickness;
-    effect_.outline_color = outline_color;
-
-    effect_.update();
-
-    Draw::sdf_rounded_rectangle(effect_);
+    background.update_effect(absolute_position(), size);
+    background.draw_both();
 }
