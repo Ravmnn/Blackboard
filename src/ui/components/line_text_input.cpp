@@ -27,7 +27,6 @@ LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeho
     text_({}, {}, true, style.normal.text),
     placeholder_({}, single_line(std::move(placeholder)), false, style.normal.text),
     caret_(std::make_unique<TextInputCaret>()),
-    background_({}, {}, style.normal.background),
     size_(size),
     state_style(style)
 {
@@ -106,8 +105,7 @@ std::optional<Rectangle> LineTextInput::draw_clip_box() const noexcept
 
 bool LineTextInput::is_point_over(const Vector2& point) const noexcept
 {
-    // Keep the hit area stable when hover changes the visual style.
-    return math::Collisions::point_inside_rounded_rectangle(point, absolute_bounding_box(), state_style.normal.background.radius);
+    return math::Collisions::point_inside_rounded_rectangle(point, absolute_bounding_box(), hit_radius_);
 }
 
 
@@ -135,21 +133,6 @@ void LineTextInput::on_unfocus() noexcept
 void LineTextInput::on_pointer_cancelled() noexcept
 {
     dragging_ = false;
-}
-
-
-void LineTextInput::update_geometry() noexcept
-{
-    Component::update_geometry();
-    background_.set_style(update_state_style().background);
-    background_.update();
-}
-
-
-void LineTextInput::update_inactive() noexcept
-{
-    background_.set_style(update_state_style().background);
-    background_.update();
 }
 
 
@@ -387,23 +370,6 @@ void LineTextInput::apply_text_style(const TextStyle& style) noexcept
     placeholder_color.a /= 2;
     placeholder_.color.set_value_immediately(placeholder_color);
     text_.selection_rectangle()->style = style.selection;
-}
-
-
-void LineTextInput::draw_before_content_clip() noexcept
-{
-    background_.set_style(update_state_style().background);
-    const auto mask = stencil_id();
-    if (mask)
-    {
-        Stencil::enable();
-        Stencil::begin_mask(GL_LEQUAL, mask);
-    }
-
-    background_.draw_in(absolute_bounding_box());
-
-    if (mask)
-        Stencil::disable();
 }
 
 

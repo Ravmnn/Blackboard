@@ -1,7 +1,7 @@
 #pragma once
 
-#include <blackboard/ui/components/panel.hpp>
-#include <blackboard/ui/components/line_text_input.hpp>
+#include <blackboard/ui/components/layout_frame.hpp>
+#include <blackboard/ui/components/line_text_input_frame.hpp>
 
 
 
@@ -12,7 +12,7 @@ namespace bb::editor
 
 
 
-class CommandInput : public ui::LineTextInput
+class CommandInput : public ui::LineTextInputFrame
 {
 private:
     static constexpr Vector2 Size{ 420, 40 };
@@ -27,7 +27,7 @@ public:
 
 
 
-class CommandList : public ui::Panel
+class CommandList : public ui::LayoutFrame
 {
 public:
     explicit CommandList(const ui::RoundedRectangleStyle& style = {}) noexcept;

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <blackboard/ui/components/rounded_rectangle.hpp>
 #include <blackboard/ui/components/text.hpp>
 #include <blackboard/ui/components/text_input_caret.hpp>
 
@@ -16,16 +15,16 @@ namespace bb::ui
 class LineTextInput : public Component, public Clickable, public Focusable
 {
 private:
-    friend class ContextComponentFactory;
+    friend class LineTextInputFrame;
 
     static constexpr float CaretWidth = 1;
 
     Text text_;
     Text placeholder_;
     std::unique_ptr<TextInputCaret> caret_;
-    RoundedRectangle background_;
 
     Vector2 size_;
+    float hit_radius_ = 0;
     size_t anchor_position_ = 0;
     size_t caret_position_ = 0;
     float scroll_x_ = 0;
@@ -67,10 +66,7 @@ protected:
     void on_focus() noexcept override;
     void on_unfocus() noexcept override;
     void on_pointer_cancelled() noexcept override;
-    void update_geometry() noexcept override;
-    void update_inactive() noexcept override;
     void update_self() noexcept override;
-    void draw_before_content_clip() noexcept override;
     void draw_self() noexcept override;
 
 

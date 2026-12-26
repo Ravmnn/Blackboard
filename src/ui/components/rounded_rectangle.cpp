@@ -32,12 +32,7 @@ RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size,
 
 float RoundedRectangle::corner_radius() const noexcept
 {
-    return corner_radius(box_size());
-}
-
-
-float RoundedRectangle::corner_radius(Vector2 bounds_size) const noexcept
-{
+    const auto bounds_size = box_size();
     return std::max(0.0f, std::min({ radius.current, bounds_size.x / 2, bounds_size.y / 2 }));
 }
 
@@ -52,29 +47,16 @@ void RoundedRectangle::update_geometry() noexcept
 
 void RoundedRectangle::update_effect() noexcept
 {
-    update_effect(absolute_position(), box_size());
-}
-
-
-void RoundedRectangle::update_effect(Vector2 position, Vector2 size) noexcept
-{
-    update_effect(position, size, corner_radius(size), 2);
-}
-
-
-void RoundedRectangle::update_effect(Vector2 position, Vector2 size, float corner, float antialiasing) noexcept
-{
     if (!effect_)
-        effect_.emplace(); // Embedded rectangles can be constructed before graphics initialization.
+        effect_.emplace(); // Components can be constructed before graphics initialization.
 
     auto& effect = *effect_;
-    effect.position = position;
-    effect.size = size;
-    effect.radius = corner;
+    effect.position = absolute_position();
+    effect.size = box_size();
+    effect.radius = corner_radius();
     effect.outline_thickness = std::max(0.0f, outline_thickness.current);
     effect.color = color;
     effect.outline_color = outline_thickness.current > 0 ? outline_color.current : color.current;
-    effect.antialiasing = antialiasing;
     effect.update();
 }
 
@@ -95,22 +77,6 @@ void RoundedRectangle::set_style(const RoundedRectangleStyle& style) noexcept
     apply(color, style.color);
     apply(outline_thickness, style.outline_thickness);
     apply(outline_color, style.outline_color);
-}
-
-
-void RoundedRectangle::draw_in(Rectangle bounds) noexcept
-{
-    if (bounds.width <= 0 || bounds.height <= 0)
-        return;
-    if (color.current.a == 0 && (outline_thickness.current <= 0 || outline_color.current.a == 0))
-        return;
-
-    const Vector2 dimensions{ bounds.width, bounds.height };
-    const float half_extent = std::min(dimensions.x, dimensions.y) / 2;
-    const float antialiasing = radius.current > 0 ? std::min(1.0f, half_extent / 2) : 0.0f;
-    const float corner = std::min(corner_radius(dimensions), half_extent - antialiasing);
-    update_effect({ bounds.x + dimensions.x / 2, bounds.y + dimensions.y / 2 }, dimensions, corner, antialiasing);
-    draw_both();
 }
 
 
@@ -141,7 +107,12 @@ void RoundedRectangle::draw_both() noexcept
 
 void RoundedRectangle::draw_fill() noexcept
 {
+    // Transparent frames still need a stencil for their children.
+    if (color.current.a == 0)
+        effect_->color.set_value_and_update(WHITE);
     Draw::sdf_rounded_rectangle_fill(*effect_);
+    if (color.current.a == 0)
+        effect_->color.set_value_and_update(color.current);
 }
 
 

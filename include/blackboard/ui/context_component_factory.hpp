@@ -6,10 +6,12 @@
 #include <utility>
 
 #include <blackboard/ui/components/button.hpp>
-#include <blackboard/ui/components/line_text_input.hpp>
-#include <blackboard/ui/components/panel.hpp>
+#include <blackboard/ui/components/layout_frame.hpp>
+#include <blackboard/ui/components/line_text_input_frame.hpp>
 #include <blackboard/ui/components/radial_layout.hpp>
-#include <blackboard/ui/components/text_web_link.hpp>
+#include <blackboard/ui/components/text_frame.hpp>
+#include <blackboard/ui/components/text_link_frame.hpp>
+#include <blackboard/ui/components/text_web_link_frame.hpp>
 #include <blackboard/ui/components/texture.hpp>
 #include <blackboard/ui/components/window_background.hpp>
 
@@ -101,20 +103,20 @@ public:
 
 
 
-    template <typename T = Panel, typename... Args>
-        requires std::derived_from<T, Panel> && std::constructible_from<T, Args..., const RoundedRectangleStyle&>
-    [[nodiscard]] std::unique_ptr<T> create_panel(Args&&... args) const noexcept
+    template <typename T = LayoutFrame, typename... Args>
+        requires std::derived_from<T, LayoutFrame> && std::constructible_from<T, Args..., const RoundedRectangleStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_layout_frame(Args&&... args) const noexcept
     {
-        auto component = std::make_unique<T>(std::forward<Args>(args)..., theme().panel);
-        initialize_panel_animation(*component);
-        return component;
+        auto frame = create_rounded_rectangle<T>(std::forward<Args>(args)..., theme().panel);
+        initialize_component_animation(frame->content);
+        return frame;
     }
 
-    template <typename T = Panel>
-        requires std::same_as<T, Panel>
-    [[nodiscard]] std::unique_ptr<T> create_panel(Layout::Direction direction) const noexcept
+    template <typename T = LayoutFrame>
+        requires std::same_as<T, LayoutFrame>
+    [[nodiscard]] std::unique_ptr<T> create_layout_frame(Layout::Direction direction) const noexcept
     {
-        return create_panel<T>(direction, Layout::Metrics{});
+        return create_layout_frame<T>(direction, Layout::Metrics{});
     }
 
 
@@ -201,9 +203,7 @@ public:
         requires std::derived_from<T, LineTextInput> && std::constructible_from<T, Args..., const LineTextInputStateStyle&>
     [[nodiscard]] std::unique_ptr<T> create_line_text_input(Args&&... args) const noexcept
     {
-        auto component = std::make_unique<T>(std::forward<Args>(args)..., theme().line_text_input);
-        initialize_line_text_input_animation(*component);
-        return component;
+        return create<T>(std::forward<Args>(args)..., theme().line_text_input);
     }
 
     template <typename T = LineTextInput>
@@ -211,6 +211,54 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_line_text_input(Vector2 position, Vector2 size) const noexcept
     {
         return create_line_text_input<T>(position, size, std::string{});
+    }
+
+
+
+
+    template <typename T = LineTextInputFrame, typename... Args>
+        requires std::derived_from<T, LineTextInputFrame> && std::constructible_from<T, Args..., const LineTextInputStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_line_text_input_frame(Args&&... args) const noexcept
+    {
+        auto frame = create_rounded_rectangle<T>(std::forward<Args>(args)..., theme().line_text_input);
+        initialize_component_animation(frame->content);
+        return frame;
+    }
+
+    [[nodiscard]] std::unique_ptr<LineTextInputFrame> create_line_text_input_frame(Vector2 position, Vector2 size) const noexcept
+    {
+        return create_line_text_input_frame(position, size, std::string{});
+    }
+
+
+
+
+    [[nodiscard]] std::unique_ptr<TextFrame> create_text_frame(Vector2 position, Vector2 size, std::string text, bool selectable = false) const noexcept
+    {
+        auto frame = create_rounded_rectangle<TextFrame>(position, size, std::move(text), selectable, theme().text, theme().panel);
+        initialize_text_animation(frame->content);
+        return frame;
+    }
+
+
+
+
+    [[nodiscard]] std::unique_ptr<TextLinkFrame> create_text_link_frame(Vector2 position, Vector2 size, std::string text, bool selectable = false) const noexcept
+    {
+        auto frame = create_rounded_rectangle<TextLinkFrame>(position, size, std::move(text), selectable, theme().text_link, theme().panel);
+        initialize_text_animation(frame->content);
+        return frame;
+    }
+
+
+
+
+    [[nodiscard]] std::unique_ptr<TextWebLinkFrame> create_text_web_link_frame(Vector2 position, Vector2 size, std::string text,
+        std::string url = {}, bool selectable = false) const noexcept
+    {
+        auto frame = create_rounded_rectangle<TextWebLinkFrame>(position, size, std::move(text), std::move(url), selectable, theme().text_web_link, theme().panel);
+        initialize_text_animation(frame->content);
+        return frame;
     }
 
 
@@ -224,10 +272,7 @@ private:
     void initialize_radial_layout_animation(RadialLayout& layout) const noexcept;
     void initialize_shape_animation(Shape& shape) const noexcept;
     void initialize_rounded_rectangle_animation(RoundedRectangle& rectangle) const noexcept;
-    void initialize_panel_animation(Panel& panel) const noexcept;
     void initialize_text_animation(Text& text) const noexcept;
-    void initialize_text_selection_animation(Text& text) const noexcept;
-    void initialize_line_text_input_animation(LineTextInput& input) const noexcept;
 };
 
 

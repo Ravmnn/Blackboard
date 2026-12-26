@@ -17,10 +17,10 @@ bb::editor::CommandPalette;
 
 
 CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
-    : ui::LineTextInput({}, Size, "Type in command...", pill_style(style))
+    : ui::LineTextInputFrame({}, Size, "Type in command...", pill_style(style))
 {
     layout = LayoutSpec::centered();
-    padding = ui::Insets::symmetric(0, 16);
+    content.padding = ui::Insets::symmetric(0, 16);
 }
 
 
@@ -39,7 +39,7 @@ bb::ui::LineTextInputStateStyle CommandInput::pill_style(ui::LineTextInputStateS
 
 
 CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
-    ui::Panel(Direction::Row, Layout::Metrics::centered(), style)
+    ui::LayoutFrame(ui::Layout::Direction::Row, ui::Layout::Metrics::centered(), style)
 {
     layout = LayoutSpec::centered();
     layout->width = LayoutSize::fixed(420);
@@ -58,6 +58,6 @@ CommandPalette::CommandPalette() noexcept :
 
 void CommandPalette::initialize() noexcept
 {
-    add_child(context->factory.create_line_text_input<CommandInput>());
-    add_child(context->factory.create_panel<CommandList>());
+    add_child(context->factory.create_line_text_input_frame<CommandInput>());
+    add_child(context->factory.create_layout_frame<CommandList>());
 }

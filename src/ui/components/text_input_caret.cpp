@@ -117,6 +117,5 @@ void TextInputCaret::draw(Rectangle bounds, Color color) noexcept
     if (elapsed_ >= 0.5f)
         return;
 
-    rectangle_.color.set_value_immediately(color); // Keep the caret synchronized with the glyphs.
-    rectangle_.draw_in(bounds);
+    painter_.draw(bounds, { .color = color });
 }

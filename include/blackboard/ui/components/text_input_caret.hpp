@@ -4,7 +4,7 @@
 
 #include <string>
 
-#include <blackboard/ui/components/rounded_rectangle.hpp>
+#include <blackboard/ui/components/rectangle_painter.hpp>
 
 
 
@@ -21,7 +21,7 @@ private:
     enum class CharacterGroup { Space, Word, Punctuation };
 
     float elapsed_ = 0;
-    RoundedRectangle rectangle_{ {}, {} };
+    RectanglePainter painter_;
 
 
 public:

@@ -44,7 +44,6 @@ private:
 
     void set_context(Context* context) noexcept;
     void initialize_once() noexcept;
-    void draw_content() noexcept;
     void measure(Vector2 available, bool animate) noexcept;
     void allocate(Rectangle slot, Alignment horizontal, Alignment vertical) noexcept;
     [[nodiscard]] Vector2 resolve_size(Rectangle slot) const noexcept;
@@ -105,6 +104,7 @@ public:
 
 
 protected:
+    [[nodiscard]] virtual bool can_remove_child(const Component&) const noexcept { return true; }
     virtual void initialize() noexcept {} // Called once, before layout and input on the first active update.
 
 
@@ -121,7 +121,6 @@ protected:
     virtual void update_self() noexcept;
     virtual void update_inactive() noexcept {} // Advance visuals without processing input.
     [[nodiscard]] virtual std::optional<Rectangle> draw_clip_box() const noexcept { return std::nullopt; }
-    virtual void draw_before_content_clip() noexcept {} // Uses the parent viewport, not the content clip.
     virtual void draw_self() noexcept = 0;
 
 
