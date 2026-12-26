@@ -6,6 +6,7 @@
 
 #include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/context.hpp>
+#include <blackboard/ui/variable_font.hpp>
 
 
 
@@ -20,7 +21,7 @@ Text::Text(const Vector2& position, std::string text, bool selectable, const Tex
     Clickable(MousePositionProvider::screen()),
 
     text_(std::move(text)),
-    font(style.font),
+    variable_font(style.variable_font),
     font_size(style.font_size),
     color(style.color)
 {
@@ -162,7 +163,7 @@ float Text::glyph_advance(Font font, int codepoint) const noexcept
 
 Text::TextLayout Text::layout_text(float width, TextOverflow mode) const noexcept
 {
-    TextLayout layout{.font = font.texture.id ? font : GetFontDefault()};
+    TextLayout layout{.font = variable_font ? variable_font->font_for_size(font_size) : GetFontDefault()};
     double x = 0;
     for (size_t offset = 0; offset < text_.size();)
     {

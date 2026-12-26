@@ -26,11 +26,11 @@ CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
 
 bb::ui::LineTextInputStateStyle CommandInput::pill_style(ui::LineTextInputStateStyle style) noexcept
 {
-    style.normal.background.radius = Size.y / 2;
-
-    for (auto* state : { &style.hovered, &style.pressed, &style.focused, &style.disabled })
-        if (*state)
-            (*state)->background.radius = style.normal.background.radius;
+    ui::Style::for_each_state(style, [](ui::LineTextInputStyle& state)
+    {
+        state.background.radius = Size.y / 2;
+        state.text.font_size = 24;
+    });
 
     return style;
 }

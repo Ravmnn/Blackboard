@@ -64,12 +64,15 @@ struct ButtonStateStyle
 
 
 
+class VariableFont;
+
+
 struct TextStyle
 {
-    Font font = {}; // Empty uses raylib's default font. A custom font is borrowed.
-    float font_size = 25;
+    float font_size = 20;
     Color color = WHITE;
     RoundedRectangleStyle selection{.radius = 2, .color = {48, 106, 190, 255}};
+    const VariableFont* variable_font = nullptr; // Borrowed; null uses raylib's default.
 };
 
 
@@ -122,6 +125,28 @@ struct Style
     TextLinkStateStyle text_web_link;
 
     LineTextInputStateStyle line_text_input;
+
+
+    template <typename StateStyle, typename Update>
+    static constexpr void for_each_state(StateStyle& states, Update&& update)
+    {
+        update(states.normal);
+        // Leave unset states unset so components keep their existing fallback behavior.
+        for (auto* state : { &states.hovered, &states.pressed, &states.focused, &states.disabled })
+            if (*state)
+                update(**state);
+    }
+
+
+    template <typename StateStyle>
+    static constexpr void set_all_states(StateStyle& states, decltype(StateStyle::normal) style)
+    {
+        states.normal = style;
+        states.hovered = style;
+        states.pressed = style;
+        states.focused = style;
+        states.disabled = style;
+    }
 };
 
 

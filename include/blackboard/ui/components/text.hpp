@@ -71,7 +71,7 @@ private:
 
 
 public:
-    Font font; // Borrowed; an empty font falls back to raylib's default.
+    const VariableFont* variable_font;
     animation::ExponentialInterpolation<float> font_size;
     animation::ExponentialInterpolation<Color> color;
     TextOverflow overflow = TextOverflow::None; // Set layout to constrain the naturally sized text box.

@@ -2,6 +2,7 @@
 
 #include <blackboard/app/editor/editor.hpp>
 #include <blackboard/ui/context.hpp>
+#include <blackboard/ui/variable_font.hpp>
 #include <blackboard/rendering/window_renderer.hpp>
 
 
@@ -16,7 +17,7 @@ namespace bb
 class App
 {
 private:
-    inline static Font ui_font_{};
+    inline static ui::VariableFont ui_font_;
 
 
 public:

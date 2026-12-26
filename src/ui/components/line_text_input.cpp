@@ -362,7 +362,7 @@ const bb::ui::LineTextInputStyle& LineTextInput::update_state_style() noexcept
 
 void LineTextInput::apply_text_style(const TextStyle& style) noexcept
 {
-    text_.font = placeholder_.font = style.font;
+    text_.variable_font = placeholder_.variable_font = style.variable_font;
     text_.font_size.set_value_immediately(style.font_size); // Internal labels are measured and drawn without their own update cycle.
     placeholder_.font_size.set_value_immediately(style.font_size);
     text_.color.set_value_immediately(style.color);
