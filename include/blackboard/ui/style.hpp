@@ -67,7 +67,7 @@ struct ButtonStateStyle
 struct TextStyle
 {
     Font font = {}; // Empty uses raylib's default font. A custom font is borrowed.
-    float font_size = 20;
+    float font_size = 25;
     Color color = WHITE;
     RoundedRectangleStyle selection{.radius = 2, .color = {48, 106, 190, 255}};
 };

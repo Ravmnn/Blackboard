@@ -13,7 +13,7 @@ namespace bb::app
 
 struct DefaultUiStyle
 {
-    [[nodiscard]] static constexpr ui::Style make() noexcept
+    [[nodiscard]] static constexpr ui::Style make(const Font& font) noexcept
     {
         constexpr Color surface{ 35, 41, 50, 255 };
         constexpr Color field{ 26, 31, 39, 255 };
@@ -32,9 +32,10 @@ struct DefaultUiStyle
             return ui::RoundedRectangleStyle{ .radius = 6, .color = fill, .outline_thickness = 1, .outline_color = outline };
         };
 
-        const auto text = [](Color color) constexpr
+        const auto text = [font](Color color)
         {
             return ui::TextStyle{
+                .font = font,
                 .color = color,
                 .selection = { .radius = 2, .color = { 54, 83, 121, 255 } }
             };

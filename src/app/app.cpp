@@ -48,6 +48,8 @@ bb::App;
 
 void App::initialize() noexcept
 {
+    (void)AppPaths::resources(); // Verifies if application is running under an AppImage environment.
+
     SetTraceLogLevel(LOG_WARNING);
 
     initialize_logger();
@@ -89,8 +91,10 @@ void App::initialize_app() noexcept
     window_renderer = new WindowRenderer;
     window_renderer->use_buffer_texture = false;
 
+    initialize_font();
+
     ui_context = new Context;
-    ui_context->style = app::DefaultUiStyle::make();
+    ui_context->style = app::DefaultUiStyle::make(ui_font_);
 
     // auto editor_component = std::make_unique<Editor>();
     // editor = editor_component.get();
@@ -103,6 +107,18 @@ void App::initialize_app() noexcept
 
 
     Logger::info("Editor created", true);
+}
+
+void App::initialize_font() noexcept
+{
+    const auto font_path = AppPaths::fonts() / "inter.ttf";
+    ui_font_ = LoadFont(font_path.c_str());
+
+    if (!ui_font_.texture.id || ui_font_.texture.id == GetFontDefault().texture.id)
+    {
+        Logger::warning("Could not load UI font: " + font_path.string());
+        ui_font_ = {};
+    }
 }
 
 
@@ -137,10 +153,20 @@ void App::deinitialize_app() noexcept
     delete window_renderer;
     delete ui_context;
 
+    deinitialize_font();
+
     window_renderer = nullptr;
     ui_context = nullptr;
 
     Logger::info("Editor destroyed", true);
+}
+
+void App::deinitialize_font() noexcept
+{
+    if (ui_font_.texture.id)
+        UnloadFont(ui_font_);
+
+    ui_font_ = {};
 }
 
 

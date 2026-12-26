@@ -15,6 +15,10 @@ namespace bb
 
 class App
 {
+private:
+    inline static Font ui_font_{};
+
+
 public:
     static constexpr std::string Name = "blackboard";
 
@@ -38,9 +42,11 @@ private:
     static void initialize_logger() noexcept;
     static void initialize_window() noexcept;
     static void initialize_app() noexcept;
+    static void initialize_font() noexcept;
     static void initialize_imgui() noexcept;
 
     static void deinitialize_app() noexcept;
+    static void deinitialize_font() noexcept;
     static void deinitialize_imgui() noexcept;
     static void deinitialize_window() noexcept;
     static void deinitialize_logger() noexcept;
