@@ -4,7 +4,7 @@
 
 #include <string>
 
-#include <raylib.h>
+#include <blackboard/ui/components/rounded_rectangle.hpp>
 
 
 
@@ -21,6 +21,7 @@ private:
     enum class CharacterGroup { Space, Word, Punctuation };
 
     float elapsed_ = 0;
+    RoundedRectangle rectangle_{ {}, {} };
 
 
 public:

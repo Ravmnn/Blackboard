@@ -1,5 +1,7 @@
 #include <blackboard/ui/components/window_background.hpp>
 
+#include <blackboard/draw.hpp>
+
 
 
 
@@ -44,5 +46,5 @@ void WindowBackground::draw() noexcept
 
 void WindowBackground::draw_self() noexcept
 {
-    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), color);
+    Draw::rounded_rectangle({ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, 0, color);
 }

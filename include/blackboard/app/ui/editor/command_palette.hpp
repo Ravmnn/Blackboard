@@ -17,7 +17,7 @@ class CommandInput : public ui::LineTextInput
 private:
     static constexpr Vector2 Size{ 420, 40 };
 
-    [[nodiscard]] ui::LineTextInputStateStyle set_pill_style() noexcept;
+    [[nodiscard]] static ui::LineTextInputStateStyle pill_style(ui::LineTextInputStateStyle style) noexcept;
 
 
 public:

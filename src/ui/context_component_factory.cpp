@@ -67,4 +67,20 @@ void ContextComponentFactory::initialize_text_animation(Text& text) const noexce
 
     text.font_size = context.style.animation.create_exponential_interpolation(text.font_size.current);
     text.color = context.style.animation.create_exponential_interpolation(text.color.current);
+    initialize_text_selection_animation(text);
+}
+
+
+void ContextComponentFactory::initialize_text_selection_animation(Text& text) const noexcept
+{
+    if (auto* selection = text.selection_rectangle())
+        initialize_rounded_rectangle_animation(selection->rectangle_);
+}
+
+
+void ContextComponentFactory::initialize_line_text_input_animation(LineTextInput& input) const noexcept
+{
+    initialize_component_animation(input);
+    initialize_rounded_rectangle_animation(input.background_);
+    initialize_text_selection_animation(input.text_);
 }

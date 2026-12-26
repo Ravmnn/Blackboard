@@ -22,7 +22,7 @@ public:
 
 
 protected:
-    void update_self() noexcept override;
+    void update_geometry() noexcept override;
     void draw_self() noexcept override;
 };
 

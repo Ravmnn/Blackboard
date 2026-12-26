@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include <blackboard/draw.hpp>
+#include <blackboard/math/collisions.hpp>
 #include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/context.hpp>
 
@@ -27,6 +27,7 @@ LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeho
     text_({}, {}, true, style.normal.text),
     placeholder_({}, single_line(std::move(placeholder)), false, style.normal.text),
     caret_(std::make_unique<TextInputCaret>()),
+    background_({}, {}, style.normal.background),
     size_(size),
     state_style(style)
 {
@@ -105,7 +106,8 @@ std::optional<Rectangle> LineTextInput::draw_clip_box() const noexcept
 
 bool LineTextInput::is_point_over(const Vector2& point) const noexcept
 {
-    return CheckCollisionPointRec(point, absolute_bounding_box());
+    // Keep the hit area stable when hover changes the visual style.
+    return math::Collisions::point_inside_rounded_rectangle(point, absolute_bounding_box(), state_style.normal.background.radius);
 }
 
 
@@ -133,6 +135,21 @@ void LineTextInput::on_unfocus() noexcept
 void LineTextInput::on_pointer_cancelled() noexcept
 {
     dragging_ = false;
+}
+
+
+void LineTextInput::update_geometry() noexcept
+{
+    Component::update_geometry();
+    background_.set_style(update_state_style().background);
+    background_.update();
+}
+
+
+void LineTextInput::update_inactive() noexcept
+{
+    background_.set_style(update_state_style().background);
+    background_.update();
 }
 
 
@@ -373,6 +390,23 @@ void LineTextInput::apply_text_style(const TextStyle& style) noexcept
 }
 
 
+void LineTextInput::draw_before_content_clip() noexcept
+{
+    background_.set_style(update_state_style().background);
+    const auto mask = stencil_id();
+    if (mask)
+    {
+        Stencil::enable();
+        Stencil::begin_mask(GL_LEQUAL, mask);
+    }
+
+    background_.draw_in(absolute_bounding_box());
+
+    if (mask)
+        Stencil::disable();
+}
+
+
 void LineTextInput::draw_self() noexcept
 {
     // Inactive components can still draw without going through update_self().
@@ -384,17 +418,6 @@ void LineTextInput::draw_self() noexcept
     {
         Stencil::enable();
         Stencil::begin_mask(GL_LEQUAL, mask);
-    }
-
-    const auto bounds = absolute_bounding_box();
-    const auto& background = style.background;
-    if (bounds.width > 0 && bounds.height > 0)
-    {
-        const float radius = std::clamp(background.radius, 0.0f, std::min(bounds.width, bounds.height) / 2);
-        if (background.color.a != 0)
-            Draw::rounded_rectangle(bounds, radius, background.color);
-        if (background.outline_thickness > 0)
-            Draw::rounded_rectangle_outline(bounds, radius, background.outline_thickness, background.outline_color);
     }
 
     if (!text_.has_font_size())

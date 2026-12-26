@@ -1,5 +1,6 @@
 #include <blackboard/ui/components/button.hpp>
 
+#include <blackboard/math/collisions.hpp>
 #include <blackboard/ui/context.hpp>
 
 
@@ -30,20 +31,7 @@ Button::Button(const Vector2& position, const Vector2& size, const ButtonStateSt
 
 bool Button::is_point_over(const Vector2& point) const noexcept
 {
-    const auto box = absolute_bounding_box();
-    if (box.width <= 0 || box.height <= 0)
-        return false;
-
-    const float corner = corner_radius();
-    const Vector2 inner = {
-        std::clamp(point.x, box.x + corner, box.x + box.width - corner),
-        std::clamp(point.y, box.y + corner, box.y + box.height - corner)
-    };
-
-    const float dx = point.x - inner.x;
-    const float dy = point.y - inner.y;
-
-    return dx * dx + dy * dy <= corner * corner;
+    return math::Collisions::point_inside_rounded_rectangle(point, absolute_bounding_box(), corner_radius());
 }
 
 
@@ -81,8 +69,6 @@ void Button::update_self() noexcept
 
     else
         update_state_style(nullptr);
-
-    RoundedRectangle::update_self();
 }
 
 
@@ -92,8 +78,7 @@ void Button::update_inactive() noexcept
     if (!state_style.disabled)
         return;
 
-    radius.update();
-    RoundedRectangle::update_self();
+    update_geometry();
 }
 
 

@@ -62,7 +62,7 @@ void main()
 {
     vec2 half_size = u_size / 2.0;
     float d = sd_rounded_box(vertex_local_position, half_size - u_antialiasing, u_radius);
-    float aa = fwidth(d) * u_antialiasing;
+    float aa = max(fwidth(d) * u_antialiasing, 0.0001);
 
 
     float outer_coverage = 1.0 - smoothstep(0.0, aa, d);

@@ -215,11 +215,12 @@ void Context::draw_component(Component& component, Rectangle viewport, bool scis
 
     if (const auto bounds = component.draw_clip_box())
     {
+        component.draw_before_content_clip();
         const auto clipped = intersect_viewport(*bounds, viewport);
         if (clipped.width > 0 && clipped.height > 0)
         {
             BeginScissorMode((int)clipped.x, (int)clipped.y, (int)clipped.width, (int)clipped.height);
-            component.draw();
+            component.draw_content();
             if (scissor_active)
                 BeginScissorMode((int)viewport.x, (int)viewport.y, (int)viewport.width, (int)viewport.height);
             else

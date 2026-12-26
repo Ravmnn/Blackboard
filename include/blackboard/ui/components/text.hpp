@@ -97,6 +97,7 @@ protected:
     [[nodiscard]] Vector2 measure_content(Vector2 available) const noexcept override;
     [[nodiscard]] std::optional<Rectangle> draw_clip_box() const noexcept override;
 
+    void update_geometry() noexcept override;
     void update_self() noexcept override;
     void on_pointer_cancelled() noexcept override;
     void on_unfocus() noexcept override;

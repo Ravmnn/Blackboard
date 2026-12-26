@@ -88,6 +88,13 @@ void Component::draw() noexcept
     if (!visible)
         return;
 
+    draw_before_content_clip();
+    draw_content();
+}
+
+
+void Component::draw_content() noexcept
+{
     begin_stencil();
     draw_self();
     end_stencil();

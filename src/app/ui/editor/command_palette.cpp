@@ -17,23 +17,22 @@ bb::editor::CommandPalette;
 
 
 CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
-    : ui::LineTextInput({}, Size, "Type in command...", style)
+    : ui::LineTextInput({}, Size, "Type in command...", pill_style(style))
 {
     layout = LayoutSpec::centered();
     padding = ui::Insets::symmetric(0, 16);
 }
 
 
-bb::ui::LineTextInputStateStyle CommandInput::set_pill_style() noexcept
+bb::ui::LineTextInputStateStyle CommandInput::pill_style(ui::LineTextInputStateStyle style) noexcept
 {
-    auto& style_ = state_style;
-    style_.normal.background.radius = Size.y / 2;
+    style.normal.background.radius = Size.y / 2;
 
-    for (auto* state : { &style_.hovered, &style_.pressed, &style_.focused, &style_.disabled })
+    for (auto* state : { &style.hovered, &style.pressed, &style.focused, &style.disabled })
         if (*state)
-            (*state)->background.radius = style_.normal.background.radius;
+            (*state)->background.radius = style.normal.background.radius;
 
-    return style_;
+    return style;
 }
 
 

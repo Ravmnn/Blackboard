@@ -18,11 +18,10 @@ Panel::Panel(const Direction direction, const Metrics metrics, const RoundedRect
 {}
 
 
-void Panel::update_self() noexcept
+void Panel::update_geometry() noexcept
 {
-    Layout::update_self();
-    background.update_self();
-    background.radius.update();
+    Layout::update_geometry();
+    background.update_geometry();
 }
 
 

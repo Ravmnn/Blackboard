@@ -21,9 +21,9 @@ Shape::Shape(const Vector2& position, const Color& color, const float outline_th
 
 
 
-void Shape::update_self() noexcept
+void Shape::update_geometry() noexcept
 {
-    Component::update_self();
+    Component::update_geometry();
 
     color.update();
     outline_thickness.update();

@@ -1,5 +1,7 @@
 #include <blackboard/ui/components/rounded_rectangle.hpp>
 
+#include <algorithm>
+
 #include <rlgl.h>
 
 #include <blackboard/draw.hpp>
@@ -42,7 +44,7 @@ float RoundedRectangle::corner_radius(Vector2 bounds_size) const noexcept
 
 void RoundedRectangle::update_geometry() noexcept
 {
-    Component::update_geometry();
+    Shape::update_geometry();
     size.update();
     radius.update();
 }
@@ -56,17 +58,60 @@ void RoundedRectangle::update_effect() noexcept
 
 void RoundedRectangle::update_effect(Vector2 position, Vector2 size) noexcept
 {
-    effect_.position = position;
-    effect_.size = size;
-    effect_.radius = corner_radius(size);
-    effect_.outline_thickness = outline_thickness;
-    effect_.color = color;
-    effect_.outline_color = outline_color;
-
-    effect_.update();
+    update_effect(position, size, corner_radius(size), 2);
 }
 
 
+void RoundedRectangle::update_effect(Vector2 position, Vector2 size, float corner, float antialiasing) noexcept
+{
+    if (!effect_)
+        effect_.emplace(); // Embedded rectangles can be constructed before graphics initialization.
+
+    auto& effect = *effect_;
+    effect.position = position;
+    effect.size = size;
+    effect.radius = corner;
+    effect.outline_thickness = std::max(0.0f, outline_thickness.current);
+    effect.color = color;
+    effect.outline_color = outline_thickness.current > 0 ? outline_color.current : color.current;
+    effect.antialiasing = antialiasing;
+    effect.update();
+}
+
+
+
+
+void RoundedRectangle::set_style(const RoundedRectangleStyle& style) noexcept
+{
+    const auto apply = [](auto& property, const auto& value) noexcept
+    {
+        if (property.speed > 0)
+            property = value;
+        else
+            property.set_value_immediately(value); // Standalone rectangles may not have animation settings.
+    };
+
+    apply(radius, style.radius);
+    apply(color, style.color);
+    apply(outline_thickness, style.outline_thickness);
+    apply(outline_color, style.outline_color);
+}
+
+
+void RoundedRectangle::draw_in(Rectangle bounds) noexcept
+{
+    if (bounds.width <= 0 || bounds.height <= 0)
+        return;
+    if (color.current.a == 0 && (outline_thickness.current <= 0 || outline_color.current.a == 0))
+        return;
+
+    const Vector2 dimensions{ bounds.width, bounds.height };
+    const float half_extent = std::min(dimensions.x, dimensions.y) / 2;
+    const float antialiasing = radius.current > 0 ? std::min(1.0f, half_extent / 2) : 0.0f;
+    const float corner = std::min(corner_radius(dimensions), half_extent - antialiasing);
+    update_effect({ bounds.x + dimensions.x / 2, bounds.y + dimensions.y / 2 }, dimensions, corner, antialiasing);
+    draw_both();
+}
 
 
 void RoundedRectangle::draw_self() noexcept
@@ -90,17 +135,17 @@ void RoundedRectangle::draw_self() noexcept
 
 void RoundedRectangle::draw_both() noexcept
 {
-    Draw::sdf_rounded_rectangle(effect_);
+    Draw::sdf_rounded_rectangle(*effect_);
 }
 
 
 void RoundedRectangle::draw_fill() noexcept
 {
-    Draw::sdf_rounded_rectangle_fill(effect_);
+    Draw::sdf_rounded_rectangle_fill(*effect_);
 }
 
 
 void RoundedRectangle::draw_outline() noexcept
 {
-    Draw::sdf_rounded_rectangle_outline(effect_);
+    Draw::sdf_rounded_rectangle_outline(*effect_);
 }

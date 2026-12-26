@@ -202,7 +202,7 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_line_text_input(Args&&... args) const noexcept
     {
         auto component = std::make_unique<T>(std::forward<Args>(args)..., theme().line_text_input);
-        initialize_component_animation(*component);
+        initialize_line_text_input_animation(*component);
         return component;
     }
 
@@ -226,6 +226,8 @@ private:
     void initialize_rounded_rectangle_animation(RoundedRectangle& rectangle) const noexcept;
     void initialize_panel_animation(Panel& panel) const noexcept;
     void initialize_text_animation(Text& text) const noexcept;
+    void initialize_text_selection_animation(Text& text) const noexcept;
+    void initialize_line_text_input_animation(LineTextInput& input) const noexcept;
 };
 
 
