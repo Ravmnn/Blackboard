@@ -2,8 +2,6 @@
 
 #include <cmath>
 
-#include <blackboard/ui/context.hpp>
-#include <blackboard/ui/style.hpp>
 #include <blackboard/app/ui/editor/color_menu_button.hpp>
 
 
@@ -17,16 +15,12 @@ bb::editor::ColorMenu;
 
 
 ColorMenu::ColorMenu(Component& focus_to_restore) noexcept :
-    RadialLayout({}, HiddenRadius),
+    Popup(Vector2{}, HiddenRadius),
     focus_to_restore_(focus_to_restore),
     opacity_(HiddenOpacity, OpacityInterpolationSpeed)
 {
     clip = false;
-    visible = false;
-
-
     keybindings.block_parent_scopes = true;
-    keybindings.bind("blackboard.editor.color_menu.close", { KEY_ESCAPE }, [this] { hide(); });
 
     color_selected.subscribe([this](const Color& color) { on_color_selected(color); }, "blackboard.editor.color_menu.color_selected_callback");
 }
@@ -42,47 +36,19 @@ void ColorMenu::initialize() noexcept
 
 
 
-void ColorMenu::toggle(const Vector2& position) noexcept
+void ColorMenu::on_show() noexcept
 {
-    if (!is_shown_)
-        show(position);
-    else
-        hide();
-}
-
-
-void ColorMenu::show(const Vector2& position) noexcept
-{
-    if (is_shown_)
-        return;
-
-    set_absolute_position(position);
-
     radius = ShownRadius;
     opacity_ = ShownOpacity;
     set_children_ignore_input(false);
-
-    visible = true;
-    is_shown_ = true;
-
-    if (context)
-        context->set_focus_to(this);
 }
 
 
-void ColorMenu::hide() noexcept
+void ColorMenu::on_hide() noexcept
 {
     radius = HiddenRadius;
     opacity_ = HiddenOpacity;
     set_children_ignore_input(true);
-
-    is_shown_ = false;
-
-    auto* focus = context ? context->component_with_focus() : nullptr;
-    if (focus && (focus == this || focus->is_child_of(*this)))
-        context->set_focus_to(&focus_to_restore_);
-    else
-        unfocus();
 }
 
 
@@ -99,7 +65,7 @@ void ColorMenu::add_color(const Color& color) noexcept
 {
     auto button = std::make_unique<ColorMenuButton>(color);
     button->set_opacity((uint8_t)std::round(opacity_.current));
-    button->ignore_input = !is_shown_;
+    button->ignore_input = !is_shown();
     add_child(std::move(button));
 }
 
@@ -118,22 +84,14 @@ void ColorMenu::update_geometry() noexcept
 
 void ColorMenu::update_self() noexcept
 {
-    if (!is_shown_)
+    Popup::update_self();
+
+    if (!is_shown())
     {
         if (radius.current == HiddenRadius && opacity_.current == HiddenOpacity)
             visible = false;
 
         return;
-    }
-
-    if (context)
-    {
-        auto* focus = context->component_with_focus();
-        if (!focus || (focus != this && !focus->is_child_of(*this)))
-        {
-            hide();
-            return;
-        }
     }
 
     for_each_children<Button>([this](Button* const child) {
@@ -168,11 +126,7 @@ void ColorMenu::on_color_selected(const Color& /*unused*/) noexcept
 
 
 
-void ColorMenu::on_unfocus() noexcept
+void ColorMenu::set_children_ignore_input(const bool ignore) noexcept
 {
-    auto* focus = context ? context->component_with_focus() : nullptr;
-    if (!is_shown_ || (focus && focus->is_child_of(*this)))
-        return;
-
-    hide();
+    for_each_children<Button>([ignore](Button* const child) { child->ignore_input = ignore; });
 }

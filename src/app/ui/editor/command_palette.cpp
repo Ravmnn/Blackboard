@@ -1,6 +1,5 @@
 #include <blackboard/app/ui/editor/command_palette.hpp>
 
-#include <blackboard/app/ui/default_ui_style.hpp>
 #include <blackboard/ui/context.hpp>
 
 
@@ -51,12 +50,11 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
 
 
 
-CommandPalette::CommandPalette() noexcept :
-    ui::Layout(Direction::Column, ui::Layout::Metrics::centered())
+CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
+    Popup(Direction::Column, Metrics::centered()),
+    focus_to_restore_(focus_to_restore)
 {
-    this->metrics.spacing = 10;
-
-    layout = LayoutSpec::centered();
+    metrics.spacing = 10;
     layout->width = LayoutSize::fill();
     layout->height = LayoutSize::fill();
 }
@@ -66,4 +64,14 @@ void CommandPalette::initialize() noexcept
 {
     add_child(context->factory.create_line_text_input_frame<CommandInput>());
     //add_child(context->factory.create_layout_frame<CommandList>());
+}
+
+
+void CommandPalette::on_focus() noexcept
+{
+    if (!context)
+        return;
+
+    initialize_if_uninitialized();
+    for_each_children<CommandInput>([this](CommandInput* input) { context->set_focus_to(&input->content); });
 }

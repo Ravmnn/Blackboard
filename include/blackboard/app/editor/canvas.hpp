@@ -1,6 +1,5 @@
 #pragma once
 
-#include <blackboard/math/rect.hpp>
 #include <blackboard/mouse_position_provider.hpp>
 #include <blackboard/rendering/texture_renderer.hpp>
 #include <blackboard/ui/scrollable.hpp>
@@ -44,13 +43,9 @@ public:
     [[nodiscard]] Vector2 map_point_using_interpolated_camera(const Vector2& point) const noexcept { return GetScreenToWorld2D(point, camera.camera()); }
 
 
-    [[nodiscard]] Rectangle bounding_box() const noexcept override {
-        return math::Rect::from_position_and_size(absolute_position(), resolution());
-    }
-
-
 protected:
     void initialize() noexcept override;
+    [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return resolution(); }
 
 
 private:

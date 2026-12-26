@@ -29,6 +29,7 @@ Canvas::Canvas() noexcept :
 {
     clip = false;
     block_input = false;
+    layout = ui::LayoutSpec{ .width = ui::LayoutSize::fill(), .height = ui::LayoutSize::fill() };
 
     camera.bounds_expansion = { 100, 100 };
 

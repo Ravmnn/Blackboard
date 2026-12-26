@@ -52,6 +52,7 @@ Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
     selection_environment(*this)
 {
     clip = false;
+    layout = ui::LayoutSpec{ .width = ui::LayoutSize::fill(), .height = ui::LayoutSize::fill() };
 
     stroke_renderer.effect.smoothness = 0.2;
     stroke_renderer.effect.smoothness_thickness_influence = 25;
@@ -77,6 +78,7 @@ void Editor::initialize() noexcept
 
 void Editor::initialize_keybindings() noexcept
 {
+    keybindings.bind("blackboard.editor.command_palette.toggle", { KEY_ESCAPE }, [this] { command_palette->toggle(); });
     keybindings.bind("blackboard.editor.undo", { .key = KEY_Z, .ctrl = true }, [this] { undo(); });
     keybindings.bind("blackboard.editor.redo", { .key = KEY_Z, .ctrl = true, .shift = true }, [this] { redo(); });
     keybindings.bind("blackboard.editor.redo_alternate", { .key = KEY_Y, .ctrl = true }, [this] { redo(); });
@@ -107,7 +109,6 @@ void Editor::initialize_color_menu() noexcept
         { 253, 224, 71, 255 }, { 234, 88, 12, 255 }, { 251, 146, 60, 255 },
         { 120, 53, 15, 255 }, { 161, 98, 7, 255 }, { 214, 188, 150, 255 }
     });
-    color_menu->hide();
 
     color_menu->color_selected.subscribe([this](const Color& color) { palette.set_current_color(color); }, "editor.color_selected_callback");
 }
@@ -115,7 +116,9 @@ void Editor::initialize_color_menu() noexcept
 
 void Editor::initialize_command_palette() noexcept
 {
-
+    auto panel = context->factory.create_layout<CommandPalette>(*this);
+    command_palette = panel.get();
+    add_child(std::move(panel));
 }
 
 

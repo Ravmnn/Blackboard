@@ -2,6 +2,7 @@
 
 #include <blackboard/ui/components/layout_frame.hpp>
 #include <blackboard/ui/components/line_text_input_frame.hpp>
+#include <blackboard/ui/components/popup.hpp>
 
 
 
@@ -36,14 +37,21 @@ public:
 
 
 
-class CommandPalette : public ui::Layout
+class CommandPalette : public ui::Popup<ui::Layout>
 {
+private:
+    Component& focus_to_restore_;
+
+
 public:
-    explicit CommandPalette() noexcept;
+    explicit CommandPalette(Component& focus_to_restore) noexcept;
 
 
 protected:
     void initialize() noexcept override;
+
+    void on_focus() noexcept override;
+    Component* focus_after_hide() noexcept override { return &focus_to_restore_; }
 };
 
 

@@ -95,8 +95,6 @@ public:
     [[nodiscard]] const Document& document() const noexcept { return document_; }
     [[nodiscard]] const EditorEnvironment& current_environment() const noexcept { return *current_environment_; }
 
-    [[nodiscard]] Rectangle bounding_box() const noexcept override { return {}; }
-
     [[nodiscard]] bool is_point_over(const Vector2& /* unused */) const noexcept override { return true; }
 
     void set_current_environment(EditorEnvironment& environment) noexcept;
