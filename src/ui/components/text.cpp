@@ -29,6 +29,10 @@ Text::Text(const Vector2& position, std::string text, bool selectable, const Tex
 
     if (selectable)
         selection_rectangle_ = std::make_unique<TextSelectionRectangle>(style.selection);
+
+    const auto can_handle_shortcut = [this] { return has_keyboard_focus() && can_receive_input() && has_font_size(); };
+    keybindings.bind("text.select_all", { .key = KEY_A, .shortcut_modifier = true }, [this] { select_all(); }, false, can_handle_shortcut);
+    keybindings.bind("text.copy", { .key = KEY_C, .shortcut_modifier = true }, [this] { copy_selection(); }, false, can_handle_shortcut);
 }
 
 
@@ -295,7 +299,6 @@ void Text::update_self() noexcept
         return;
 
     update_pointer_selection();
-    update_keyboard_selection();
 }
 
 
@@ -312,7 +315,7 @@ void Text::update_pointer_selection() noexcept
 
         selecting_ = true;
         selection_end_ = hit_test(mouse_position_provider.mouse_position());
-        if (!IsKeyDown(KEY_LEFT_SHIFT) && !IsKeyDown(KEY_RIGHT_SHIFT))
+        if (!is_shift_down())
             selection_anchor_ = selection_end_;
         return;
     }
@@ -326,24 +329,18 @@ void Text::update_pointer_selection() noexcept
 }
 
 
-void Text::update_keyboard_selection() noexcept
+void Text::select_all() noexcept
 {
-    if (!context || !context->has_keyboard_focus(*this) || !IsWindowFocused())
-        return;
+    selection_anchor_ = 0;
+    selection_end_ = text_.size();
+    selecting_ = false;
+}
 
-    const bool shortcut = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) ||
-        IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER);
-    if (!shortcut)
-        return;
 
-    if (IsKeyPressed(KEY_A))
-    {
-        selection_anchor_ = 0;
-        selection_end_ = text_.size();
-        selecting_ = false;
-    }
-    if (IsKeyPressed(KEY_C) && !selected_text().empty())
-        SetClipboardText(std::string(selected_text()).c_str());
+void Text::copy_selection() const noexcept
+{
+    if (const auto selection = selected_text(); !selection.empty())
+        SetClipboardText(std::string(selection).c_str());
 }
 
 

@@ -114,7 +114,8 @@ private:
 
     [[nodiscard]] size_t hit_test(Vector2 point) const noexcept;
     void update_pointer_selection() noexcept;
-    void update_keyboard_selection() noexcept;
+    void select_all() noexcept;
+    void copy_selection() const noexcept;
     void draw_selection(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept;
     void draw_line(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept;
     void draw_dots(const TextLayout& layout, Vector2 position) const noexcept;

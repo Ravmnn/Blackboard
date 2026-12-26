@@ -15,11 +15,11 @@ bb::editor::Editor;
 Tool::Tool(EditorEnvironment& environment) noexcept :
     environment(environment)
 {
-    got_active.subscribe([this]() { on_got_active(); }, "editor::Tool::got_active_callback");
-    got_inactive.subscribe([this]() { on_got_inactive(); }, "editor::Tool::got_inactive_callback");
+    got_active.subscribe([this]() { on_got_active(); }, "blackboard.editor.tool.got_active_callback");
+    got_inactive.subscribe([this]() { on_got_inactive(); }, "blackboard.editor.tool.got_inactive_callback");
 
-    changed_in.subscribe([this]() { on_changed_in(); }, "editor::Tool::changed_in_callback");
-    changed_out.subscribe([this]() { on_changed_out(); }, "editor::Tool::changed_out_callback");
+    changed_in.subscribe([this]() { on_changed_in(); }, "blackboard.editor.tool.changed_in_callback");
+    changed_out.subscribe([this]() { on_changed_out(); }, "blackboard.editor.tool.changed_out_callback");
 }
 
 

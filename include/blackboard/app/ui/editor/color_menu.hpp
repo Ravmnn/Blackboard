@@ -47,6 +47,8 @@ public:
 
 
 protected:
+    void initialize() noexcept override;
+
     void update_geometry() noexcept override;
     void update_self() noexcept override;
 

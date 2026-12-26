@@ -65,6 +65,8 @@ protected:
 
     void on_focus() noexcept override;
     void on_unfocus() noexcept override;
+    void on_key_pressed(KeyboardKey key) noexcept override;
+    void on_key_repeated(KeyboardKey key) noexcept override;
     void on_pointer_cancelled() noexcept override;
     void update_self() noexcept override;
     void draw_self() noexcept override;
@@ -77,16 +79,19 @@ private:
     [[nodiscard]] const LineTextInputStyle& update_state_style() noexcept;
     void apply_text_style(const LineTextInputStyle& style) noexcept;
 
-    void update_pointer(bool control, bool shift) noexcept;
-    void update_keyboard(bool control, bool shift) noexcept;
-    void update_keyboard_commands(bool shortcut, bool control, bool shift) noexcept;
+    void update_pointer() noexcept;
+    void update_keyboard() noexcept;
+    void initialize_keybindings();
+    void reserve_printable_key(KeyboardKey key) noexcept;
+    void select_all() noexcept;
+    void copy_selection(bool cut) noexcept;
+    void paste() noexcept;
     void move_caret(TextInputCaret::Direction direction, bool by_word, bool extend_selection) noexcept;
     void erase(TextInputCaret::Direction direction, bool by_word) noexcept;
     void replace_selection(std::string_view replacement) noexcept;
 
     [[nodiscard]] static std::string single_line(std::string text) noexcept;
     [[nodiscard]] static bool is_text_codepoint(int codepoint) noexcept;
-    [[nodiscard]] static bool key_pressed(int key) noexcept;
 };
 
 

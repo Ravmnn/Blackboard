@@ -11,9 +11,9 @@ using bb::ui::Clickable;
 Clickable::Clickable(const MousePositionProvider& mouse_position_provider) noexcept
     : mouse_position_provider(mouse_position_provider)
 {
-    entered.subscribe([this]() { on_entered(); }, "bb::Clickable::entered_callback");
-    leaved.subscribe([this]() { on_leaved(); }, "bb::Clickable::leaved_callback");
-    hover.subscribe([this]() { on_hover(); }, "bb::Clickable::hover_callback");
+    entered.subscribe([this]() { on_entered(); }, "clickable.entered_callback");
+    leaved.subscribe([this]() { on_leaved(); }, "clickable.leaved_callback");
+    hover.subscribe([this]() { on_hover(); }, "clickable.hover_callback");
 }
 
 

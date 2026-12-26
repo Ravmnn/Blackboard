@@ -23,7 +23,7 @@ SelectionBody::SelectionBody(Selection& selection) noexcept :
 
     selection(selection)
 {
-    selection.changed_in.subscribe([this]() noexcept { on_selection_changed_in(); }, "editor::SelectionBody::selection_changed_in_callback");
+    selection.changed_in.subscribe([this]() noexcept { on_selection_changed_in(); }, "blackboard.editor.tool.selection_body.selection_changed_in_callback");
 }
 
 

@@ -21,7 +21,7 @@ EraserBody::EraserBody(Eraser& eraser) noexcept :
     trail.fraction_decay = 0.3;
     sync_trail_color = false;
 
-    eraser.changed_in.subscribe([this]() noexcept { on_eraser_changed_in(); }, "editor::EraserBody::eraser_changed_in_callback");
+    eraser.changed_in.subscribe([this]() noexcept { on_eraser_changed_in(); }, "blackboard.editor.tool.eraser_body.eraser_changed_in_callback");
 }
 
 

@@ -24,6 +24,7 @@ private:
 public:
     Style style; // Used when constructing components with this context.
     ContextComponentFactory factory;
+    Keybindings keybindings; // Global fallback, also available without a focused component.
 
 
     Context() : factory(*this) {}
@@ -43,6 +44,7 @@ public:
     [[nodiscard]] const auto& components() const noexcept { return components_; }
     [[nodiscard]] const auto& components_with_mouse_input() const noexcept { return components_with_mouse_input_; }
     [[nodiscard]] Component* component_with_focus() noexcept { return component_with_focus_; }
+    [[nodiscard]] bool has_input_focus(const Component& component) const noexcept;
     [[nodiscard]] bool has_keyboard_focus(const Component& component) const noexcept;
 
     void set_focus_to(Component* component) noexcept;
@@ -50,8 +52,10 @@ public:
 
 private:
     void update_focus() noexcept;
+    void route_keyboard_input() noexcept;
+    void dispatch_keybinding(KeyChord chord, bool repeated) noexcept;
     void arrange_component(Component& component) noexcept;
-    void route_mouse_input(Component& component, Rectangle viewport, bool pointer_available) noexcept;
+    void route_mouse_input(Component& component, Rectangle viewport, bool window_focused) noexcept;
     void update_component(Component& component) noexcept;
     void draw_component(Component& component, Rectangle viewport, bool scissor_active) noexcept;
     void remove_requested_components(std::vector<std::unique_ptr<Component>>& components) noexcept;

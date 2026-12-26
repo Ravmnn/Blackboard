@@ -43,7 +43,6 @@ public:
     explicit LazyCursor(float laziness) noexcept;
 
 
-    void initialize() noexcept override;
     void update() noexcept override;
 
 
@@ -62,6 +61,7 @@ public:
 
 
 private:
+    void initialize_impl() noexcept override;
     void update_position() noexcept;
     void update_smooth_velocity() noexcept;
 

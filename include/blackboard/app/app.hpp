@@ -18,6 +18,7 @@ class App
 {
 private:
     inline static ui::VariableFont ui_font_;
+    inline static bool exit_requested_ = false;
 
 
 public:
@@ -36,13 +37,14 @@ public:
     static void draw() noexcept;
 
 
-    [[nodiscard]] static bool is_open()  noexcept { return !WindowShouldClose(); }
+    [[nodiscard]] static bool is_open() noexcept { return !exit_requested_ && !WindowShouldClose(); }
 
 
 private:
     static void initialize_logger() noexcept;
     static void initialize_window() noexcept;
     static void initialize_app() noexcept;
+    static void initialize_keybindings() noexcept;
     static void initialize_font() noexcept;
     static void initialize_imgui() noexcept;
 
@@ -52,8 +54,6 @@ private:
     static void deinitialize_window() noexcept;
     static void deinitialize_logger() noexcept;
 
-
-    static void update_keybindings() noexcept;
 
     static void draw_imgui() noexcept;
 };

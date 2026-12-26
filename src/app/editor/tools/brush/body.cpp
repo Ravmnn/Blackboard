@@ -16,7 +16,7 @@ BrushBody::BrushBody(Brush& brush) noexcept :
 
     brush(brush)
 {
-    brush.changed_in.subscribe([this]() noexcept { on_brush_changed_in(); }, "editor::BrushBody::brush_changed_in_callback");
+    brush.changed_in.subscribe([this]() noexcept { on_brush_changed_in(); }, "blackboard.editor.tool.brush_body.brush_changed_in_callback");
 }
 
 

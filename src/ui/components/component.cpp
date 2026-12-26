@@ -57,7 +57,7 @@ void Component::update() noexcept
     if (!active() || removal_requested_)
         return;
 
-    initialize_once();
+    initialize_if_uninitialized();
 
     if (!active() || removal_requested_)
         return;
@@ -71,12 +71,12 @@ void Component::update() noexcept
 
 
 
-void Component::initialize_once() noexcept
+void Component::initialize_impl() noexcept
 {
-    if (initialized_)
+    if (initialized())
         return;
 
-    initialized_ = true;
+    Initializable::initialize_impl(); // Mark first so a reentrant update cannot initialize again.
     initialize();
 }
 
@@ -199,7 +199,7 @@ void Component::measure(Vector2 available, bool animate) noexcept
 
     if (animate && active())
     {
-        initialize_once();
+        initialize_if_uninitialized();
         if (!participates())
             return;
     }

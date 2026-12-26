@@ -19,10 +19,10 @@ MouseLateModeIndicator::MouseLateModeIndicator(const MousePositionProvider& mous
     mouse_provider(mouse_provider),
     buttons(buttons)
 {
-    buttons.press.subscribe([this](const MouseButtonEvent& button) { on_button_press(button); }, "editor::MouseLateModeIndicator::press_callback");
-    buttons.release.subscribe([this](const MouseButtonEvent& button) { on_button_release(button); }, "editor::MouseLateModeIndicator::release_callback");
-    buttons.late_release.subscribe([this](const MouseButtonEvent& button) { on_button_release(button); }, "editor::MouseLateModeIndicator::late_release_callback");
-    buttons.drag_start.subscribe([this](const MouseButtonEvent& button) { on_button_drag_start(button); }, "editor::MouseLateModeIndicator::drag_start_callback");
+    buttons.press.subscribe([this](const MouseButtonEvent& button) { on_button_press(button); }, "blackboard.editor.mouse_late_mode_indicator.press_callback");
+    buttons.release.subscribe([this](const MouseButtonEvent& button) { on_button_release(button); }, "blackboard.editor.mouse_late_mode_indicator.release_callback");
+    buttons.late_release.subscribe([this](const MouseButtonEvent& button) { on_button_release(button); }, "blackboard.editor.mouse_late_mode_indicator.late_release_callback");
+    buttons.drag_start.subscribe([this](const MouseButtonEvent& button) { on_button_drag_start(button); }, "blackboard.editor.mouse_late_mode_indicator.drag_start_callback");
 }
 
 

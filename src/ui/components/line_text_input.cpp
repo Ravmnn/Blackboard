@@ -32,6 +32,7 @@ LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeho
 {
     clip = false;
     apply_text_style(style.normal);
+    initialize_keybindings();
 }
 
 
@@ -140,29 +141,27 @@ void LineTextInput::update_self() noexcept
 {
     Clickable::update();
     apply_text_style(update_state_style());
-    if (!context || !can_receive_input() || !IsWindowFocused())
+    if (!context || !can_receive_input())
         return;
 
-    const bool control = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
-    const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
-    if (is_focused())
+    if (context->has_input_focus(*this))
         caret_->update();
 
-    update_pointer(control, shift);
-    if (context->has_keyboard_focus(*this))
-        update_keyboard(control, shift);
+    update_pointer();
+    if (has_keyboard_focus())
+        update_keyboard();
 
     text_.selection_rectangle()->update();
 }
 
 
-void LineTextInput::update_pointer(bool control, bool shift) noexcept
+void LineTextInput::update_pointer() noexcept
 {
     const bool pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     if (!captures_button(MOUSE_BUTTON_LEFT))
     {
         dragging_ = false;
-        if (pressed && !context->disable_mouse_input && context->component_with_focus() == this)
+        if (pressed && !context->disable_mouse_input && context->has_input_focus(*this))
             context->set_focus_to(nullptr);
         return;
     }
@@ -187,16 +186,13 @@ void LineTextInput::update_pointer(bool control, bool shift) noexcept
     scroll_to_caret(layout.x_at_offset(caret_position_), layout.natural_width, viewport.width);
     const auto point = mouse_position_provider.mouse_position();
     const size_t position = layout.hit_test(layout.lines.front(), point.x - viewport.x + scroll_x_);
-    set_caret_position(caret_->place(text(), position, control), !pressed || shift);
+    set_caret_position(caret_->place(text(), position, is_ctrl_down()), !pressed || is_shift_down());
 }
 
 
-void LineTextInput::update_keyboard(bool control, bool shift) noexcept
+void LineTextInput::update_keyboard() noexcept
 {
-    const bool super = IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER);
-    const bool alt = IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT);
-    const bool shortcut = super || (control && !alt); // Leave AltGr available for text entry.
-    update_keyboard_commands(shortcut, control, shift);
+    const bool shortcut = is_shortcut_down();
 
     std::string typed;
     // Drain the queue even on shortcut frames, without inserting shortcut characters.
@@ -215,47 +211,90 @@ void LineTextInput::update_keyboard(bool control, bool shift) noexcept
 }
 
 
-void LineTextInput::update_keyboard_commands(bool shortcut, bool control, bool shift) noexcept
+void LineTextInput::initialize_keybindings()
 {
     using Direction = TextInputCaret::Direction;
 
-    if (shortcut && IsKeyPressed(KEY_A))
+    const auto can_handle_key = [this] { return has_keyboard_focus() && can_receive_input(); };
+    const auto bind_shortcut = [&](const char* id, KeyboardKey key, Keybindings::Action action)
     {
-        set_caret_position(0);
-        set_caret_position(text().size(), true);
-    }
-    else if (shortcut && (IsKeyPressed(KEY_C) || IsKeyPressed(KEY_X)))
+        keybindings.bind(id, { .key = key, .shortcut_modifier = true }, std::move(action), false, can_handle_key);
+    };
+    const auto bind_editing_key = [&](const char* id, KeyboardKey key, Keybindings::Action action)
     {
-        const auto selection = selected_text();
-        if (selection.empty())
-            return;
+        keybindings.bind(id, { .key = key, .any_modifiers = true }, std::move(action), true, can_handle_key);
+    };
 
-        SetClipboardText(std::string(selection).c_str());
-        if (IsKeyPressed(KEY_X))
-            replace_selection({});
-    }
-    else if (shortcut && IsKeyPressed(KEY_V))
-    {
-        const char* value = GetClipboardText();
-        if (!value)
-            return;
+    bind_shortcut("text_input.select_all", KEY_A, [this] { select_all(); });
+    bind_shortcut("text_input.copy", KEY_C, [this] { copy_selection(false); });
+    bind_shortcut("text_input.cut", KEY_X, [this] { copy_selection(true); });
+    bind_shortcut("text_input.paste", KEY_V, [this] { paste(); });
+    bind_shortcut("text_input.undo", KEY_Z, [] {}); // Never apply document undo/redo while editing text.
+    bind_shortcut("text_input.redo", KEY_Y, [] {});
 
-        const auto pasted = single_line(value);
-        if (!pasted.empty())
-            replace_selection(pasted);
-    }
-    else if (key_pressed(KEY_LEFT))
-        move_caret(Direction::Left, control, shift);
-    else if (key_pressed(KEY_RIGHT))
-        move_caret(Direction::Right, control, shift);
-    else if (key_pressed(KEY_HOME))
-        set_caret_position(0, shift);
-    else if (key_pressed(KEY_END))
-        set_caret_position(text().size(), shift);
-    else if (key_pressed(KEY_BACKSPACE))
-        erase(Direction::Left, control);
-    else if (key_pressed(KEY_DELETE))
-        erase(Direction::Right, control);
+    bind_editing_key("text_input.move_left", KEY_LEFT, [this] { move_caret(Direction::Left, is_ctrl_down(), is_shift_down()); });
+    bind_editing_key("text_input.move_right", KEY_RIGHT, [this] { move_caret(Direction::Right, is_ctrl_down(), is_shift_down()); });
+    bind_editing_key("text_input.move_home", KEY_HOME, [this] { set_caret_position(0, is_shift_down()); });
+    bind_editing_key("text_input.move_end", KEY_END, [this] { set_caret_position(text().size(), is_shift_down()); });
+    bind_editing_key("text_input.backspace", KEY_BACKSPACE, [this] { erase(Direction::Left, is_ctrl_down()); });
+    bind_editing_key("text_input.delete", KEY_DELETE, [this] { erase(Direction::Right, is_ctrl_down()); });
+}
+
+
+
+
+void LineTextInput::on_key_pressed(KeyboardKey key) noexcept
+{
+    reserve_printable_key(key);
+}
+
+
+void LineTextInput::on_key_repeated(KeyboardKey key) noexcept
+{
+    reserve_printable_key(key);
+}
+
+
+void LineTextInput::reserve_printable_key(KeyboardKey key) noexcept
+{
+    // Printable input (including AltGr) belongs to the character queue.
+    const bool printable = (key >= KEY_SPACE && key <= KEY_GRAVE) ||
+        (key >= KEY_KP_0 && key <= KEY_KP_EQUAL && key != KEY_KP_ENTER);
+    if (printable && can_receive_input() && !is_shortcut_down())
+        consume_key();
+}
+
+
+
+
+void LineTextInput::select_all() noexcept
+{
+    set_caret_position(0);
+    set_caret_position(text().size(), true);
+}
+
+
+void LineTextInput::copy_selection(bool cut) noexcept
+{
+    const auto selection = selected_text();
+    if (selection.empty())
+        return;
+
+    SetClipboardText(std::string(selection).c_str());
+    if (cut)
+        replace_selection({});
+}
+
+
+void LineTextInput::paste() noexcept
+{
+    const char* value = GetClipboardText();
+    if (!value)
+        return;
+
+    const auto pasted = single_line(value);
+    if (!pasted.empty())
+        replace_selection(pasted);
 }
 
 
@@ -324,12 +363,6 @@ bool LineTextInput::is_text_codepoint(int codepoint) noexcept
     return codepoint >= ' ' && (codepoint < 0x7f || codepoint > 0x9f) &&
         codepoint != 0x2028 && codepoint != 0x2029 &&
         (codepoint < 0xd800 || codepoint > 0xdfff) && codepoint <= 0x10ffff;
-}
-
-
-bool LineTextInput::key_pressed(int key) noexcept
-{
-    return IsKeyPressed(key) || IsKeyPressedRepeat(key);
 }
 
 
@@ -410,7 +443,7 @@ void LineTextInput::draw_self() noexcept
         label.draw_line(layout, layout.lines.front(), { origin.x, label_y }, anchor_position_, caret_position_);
     }
 
-    if (is_focused() && accepts_interaction() && can_receive_input() && IsWindowFocused())
+    if (context && context->has_input_focus(*this) && can_receive_input())
         caret_->draw({ origin.x + caret_x, origin.y, CaretWidth, text_.font_size }, text_.color);
 
     if (mask)

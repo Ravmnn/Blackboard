@@ -16,11 +16,11 @@ LazyCursor::LazyCursor(const float laziness) noexcept
 
 
 
-void LazyCursor::initialize() noexcept
+void LazyCursor::initialize_impl() noexcept
 {
     last_position_ = current_position_ = target_position;
 
-    Initializable::initialize();
+    Initializable::initialize_impl();
 }
 
 

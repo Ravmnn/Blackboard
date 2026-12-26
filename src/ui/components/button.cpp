@@ -18,12 +18,12 @@ Button::Button(const Vector2& position, const Vector2& size, const ButtonStateSt
 {
     add_mouse_button_event(MainButtonId, mouse_position_provider, this);
 
-    main_button().down.subscribe([this](const auto& button) { on_down(button); });
-    main_button().press.subscribe([this](const auto& button) { on_press(button); });
-    main_button().release.subscribe([this](const auto& button) { on_release(button); });
-    main_button().click.subscribe([this](const auto& button) { on_click(button); });
-    main_button().drag_start.subscribe([this](const auto& button) { on_drag_start(button); });
-    main_button().drag_end.subscribe([this](const auto& button) { on_drag_end(button); });
+    main_button().down.subscribe([this](const auto& button) { on_down(button); }, "button.down_callback");
+    main_button().press.subscribe([this](const auto& button) { on_press(button); }, "button.press_callback");
+    main_button().release.subscribe([this](const auto& button) { on_release(button); }, "button.release_callback");
+    main_button().click.subscribe([this](const auto& button) { on_click(button); }, "button.click_callback");
+    main_button().drag_start.subscribe([this](const auto& button) { on_drag_start(button); }, "button.drag_start_callback");
+    main_button().drag_end.subscribe([this](const auto& button) { on_drag_end(button); }, "button.drag_end_callback");
 }
 
 

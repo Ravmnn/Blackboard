@@ -16,7 +16,7 @@ private:
 
 
 public:
-    virtual void initialize() noexcept { initialized_ = true; }
+    void initialize() noexcept { initialize_impl(); }
 
     void initialize_if_uninitialized() noexcept
     {
@@ -26,6 +26,10 @@ public:
 
 
     [[nodiscard]] bool initialized() const noexcept { return initialized_; }
+
+
+protected:
+    virtual void initialize_impl() noexcept { initialized_ = true; }
 };
 
 

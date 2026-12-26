@@ -6,8 +6,10 @@
 #include <blackboard/drawable.hpp>
 #include <blackboard/bounds.hpp>
 #include <blackboard/activatable.hpp>
+#include <blackboard/initializable.hpp>
 #include <blackboard/animation/interpolation.hpp>
 #include <blackboard/animation/spring.hpp>
+#include <blackboard/ui/keybindings.hpp>
 #include <blackboard/ui/layout_spec.hpp>
 
 
@@ -27,23 +29,23 @@ template <typename T>
 concept ComponentDerived = std::derived_from<T, Component>;
 
 
-class Component : public Updateable, public Drawable, public Activatable, public Bounds
+class Component : public Updateable, public Drawable, public Activatable, public Bounds, public Initializable
 {
 private:
     friend class Context;
+    friend class Focusable;
     friend class Layout;
     friend class RadialLayout;
 
     Component* parent_ = nullptr;
     std::vector<std::unique_ptr<Component>> children_;
-    bool initialized_ = false;
     bool removal_requested_ = false;
 
     Vector2 desired_size_ = {};
     std::optional<Rectangle> allocation_; // In the parent's centered coordinate system.
 
     void set_context(Context* context) noexcept;
-    void initialize_once() noexcept;
+    void initialize_impl() noexcept final;
     void measure(Vector2 available, bool animate) noexcept;
     void allocate(Rectangle slot, Alignment horizontal, Alignment vertical) noexcept;
     [[nodiscard]] Vector2 resolve_size(Rectangle slot) const noexcept;
@@ -57,6 +59,8 @@ protected:
 
 
 public:
+    Keybindings keybindings; // Applies to this component and its focused descendants.
+
     bool visible = true;
     bool clip = true; // Shape stencil.
     bool clip_children = false; // Shared viewport for child drawing and hit testing.

@@ -127,6 +127,7 @@ private:
     void initialize() noexcept override;
     void initialize_color_menu() noexcept;
     void initialize_command_palette() noexcept;
+    void initialize_keybindings() noexcept;
 
 
     void on_pointer_cancelled() noexcept override;
@@ -137,7 +138,6 @@ private:
     void update_tool_changed_event() noexcept;
     void update_vanish_animations() noexcept;
     void update_effects() noexcept;
-    void update_keybindings() noexcept;
 
 
     void cache_stroke_mesh(const DocumentStroke& entry) noexcept;

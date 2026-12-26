@@ -33,9 +33,15 @@ void Context::remove_component(Component& component) noexcept
 
 
 
+bool Context::has_input_focus(const Component& component) const noexcept
+{
+    return component_with_focus_ == &component && component.accepts_interaction() && IsWindowFocused();
+}
+
+
 bool Context::has_keyboard_focus(const Component& component) const noexcept
 {
-    return !disable_keyboard_input && component_with_focus_ == &component && component.accepts_interaction();
+    return !disable_keyboard_input && has_input_focus(component);
 }
 
 
@@ -92,9 +98,11 @@ void Context::update() noexcept
         arrange_component(*component);
     }
 
-    const bool pointer_available = IsWindowFocused() && !disable_mouse_input;
+    route_keyboard_input();
+
+    const bool window_focused = IsWindowFocused();
     for (size_t i = components_.size(); i > 0; --i)
-        route_mouse_input(*components_[i - 1], viewport, pointer_available);
+        route_mouse_input(*components_[i - 1], viewport, window_focused);
 
     for (size_t i = components_.size(); i > 0; --i)
         update_component(*components_[i - 1]);
@@ -104,6 +112,58 @@ void Context::update() noexcept
     remove_requested_components(components_);
 
     Profiler::end();
+}
+
+
+void Context::route_keyboard_input() noexcept
+{
+    auto* target = component_with_focus_;
+    auto* focusable = target ? target->as<Focusable>() : nullptr;
+    if (focusable)
+        focusable->reset_keyboard_events();
+
+    if (disable_keyboard_input || !IsWindowFocused() || (target && !target->accepts_interaction()))
+        return;
+
+    // Poll without draining raylib's character queue or replaying input after a focus transfer.
+    for (int id = 1; id <= KEY_KB_MENU; ++id)
+    {
+        const auto key = (KeyboardKey)id;
+        const bool pressed = IsKeyPressed(key);
+        const bool repeated = IsKeyPressedRepeat(key);
+        const bool down = focusable && IsKeyDown(key);
+        const bool released = focusable && IsKeyReleased(key);
+        if (!pressed && !repeated && !down && !released)
+            continue;
+
+        if (focusable)
+        {
+            focusable->route_key(key, pressed, repeated, down, released);
+            if (!focusable->has_keyboard_focus())
+                return;
+            if (focusable->key_consumed_)
+                continue;
+        }
+
+        if (!pressed && !repeated)
+            continue;
+
+        dispatch_keybinding(KeyChord::current(key), !pressed);
+        if (component_with_focus_ != target || disable_keyboard_input || (focusable && !focusable->has_keyboard_focus()))
+            return;
+    }
+}
+
+
+void Context::dispatch_keybinding(KeyChord chord, bool repeated) noexcept
+{
+    for (auto* scope = component_with_focus_; scope; scope = scope->parent_)
+    {
+        if (scope->keybindings.dispatch(chord, repeated) || scope->keybindings.block_parent_scopes)
+            return;
+    }
+
+    (void)keybindings.dispatch(chord, repeated);
 }
 
 
@@ -118,11 +178,11 @@ void Context::arrange_component(Component& component) noexcept
 }
 
 
-void Context::route_mouse_input(Component& component, Rectangle viewport, bool pointer_available) noexcept
+void Context::route_mouse_input(Component& component, Rectangle viewport, bool window_focused) noexcept
 {
     const auto clipped = child_viewport(component, viewport);
     for (size_t i = component.children_.size(); i > 0; --i)
-        route_mouse_input(*component.children_[i - 1], clipped, pointer_available);
+        route_mouse_input(*component.children_[i - 1], clipped, window_focused);
 
     auto* clickable = component.as<Clickable>();
     if (!clickable)
@@ -136,13 +196,14 @@ void Context::route_mouse_input(Component& component, Rectangle viewport, bool p
         pointer.x >= viewport.x && pointer.x < viewport.x + viewport.width &&
         pointer.y >= viewport.y && pointer.y < viewport.y + viewport.height;
 
+    const bool pointer_available = window_focused && !disable_mouse_input;
     clickable->caught_mouse_input = eligible && pointer_available && !blocked && inside_viewport && clickable->is_mouse_over();
 
     if (clickable->caught_mouse_input)
         components_with_mouse_input_.push_back(&component);
 
     // Existing gestures keep their owner across overlays, including ImGui.
-    clickable->route_buttons(eligible && IsWindowFocused());
+    clickable->route_buttons(eligible && window_focused);
 }
 
 

@@ -78,6 +78,7 @@ void App::initialize_window() noexcept
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_MAXIMIZED | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(GetMonitorWidth(monitor), GetMonitorHeight(monitor), "Blackboard");
+    SetExitKey(KEY_NULL); // Let inner scopes handle Escape before the application exits.
     PollInputEvents();
     SetTargetFPS(0);
 
@@ -95,6 +96,8 @@ void App::initialize_app() noexcept
     initialize_font();
 
     ui_context = new Context;
+    exit_requested_ = false;
+    initialize_keybindings();
     ui_context->style = app::DefaultUiStyle::make(&ui_font_);
 
     auto editor_component = std::make_unique<Editor>();
@@ -106,6 +109,18 @@ void App::initialize_app() noexcept
 
     Logger::info("Editor created", true);
 }
+
+
+void App::initialize_keybindings() noexcept
+{
+    auto& bindings = ui_context->keybindings;
+    bindings.bind("blackboard.app.exit", { KEY_ESCAPE }, [] { exit_requested_ = true; });
+    bindings.bind("blackboard.debug.profiler", { KEY_F1 }, [] { ProfilerImGui::is_open = !ProfilerImGui::is_open; });
+    bindings.bind("blackboard.debug.logger", { KEY_F2 }, [] { LoggerImGui::is_open = !LoggerImGui::is_open; });
+    bindings.bind("blackboard.debug.system_info", { KEY_F3 }, [] { SystemInfoImGui::is_open = !SystemInfoImGui::is_open; });
+    bindings.bind("blackboard.debug.inspector", { KEY_F4 }, [] { InspectorImGui::is_open = !InspectorImGui::is_open; });
+}
+
 
 void App::initialize_font() noexcept
 {
@@ -202,25 +217,14 @@ void App::update() noexcept
     Profiler::begin("app::update");
 
 
-    update_keybindings();
-
     rlDisableBackfaceCulling(); // IMGUI enables this every frame, so it also has to be disabled every frame
 
     ui_context->disable_mouse_input = ImGui::GetIO().WantCaptureMouse;
-    ui_context->disable_keyboard_input = ImGui::GetIO().WantCaptureKeyboard || !IsWindowFocused();
+    ui_context->disable_keyboard_input = ImGui::GetIO().WantCaptureKeyboard;
     ui_context->update();
 
 
     Profiler::end();
-}
-
-
-void App::update_keybindings() noexcept
-{
-    if (IsKeyPressed(KEY_F1)) ProfilerImGui::is_open = !ProfilerImGui::is_open;
-    if (IsKeyPressed(KEY_F2)) LoggerImGui::is_open = !LoggerImGui::is_open;
-    if (IsKeyPressed(KEY_F3)) SystemInfoImGui::is_open = !SystemInfoImGui::is_open;
-    if (IsKeyPressed(KEY_F4)) InspectorImGui::is_open = !InspectorImGui::is_open;
 }
 
 

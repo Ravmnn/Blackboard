@@ -59,8 +59,8 @@ Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
 
     set_current_environment(draw_environment);
 
-    environment_changed.subscribe([this]() noexcept { on_environment_changed(); }, "editor::Editor::environment_changed_callback");
-    tool_changed.subscribe([this]() noexcept { on_tool_changed(); }, "editor::Editor::tool_changed_callback");
+    environment_changed.subscribe([this]() noexcept { on_environment_changed(); }, "blackboard.editor.environment_changed_callback");
+    tool_changed.subscribe([this]() noexcept { on_tool_changed(); }, "blackboard.editor.tool_changed_callback");
 
 
     add_child(std::move(canvas));
@@ -69,9 +69,24 @@ Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
 
 void Editor::initialize() noexcept
 {
+    initialize_keybindings();
     initialize_color_menu();
     initialize_command_palette();
 }
+
+
+void Editor::initialize_keybindings() noexcept
+{
+    keybindings.bind("blackboard.editor.undo", { .key = KEY_Z, .ctrl = true }, [this] { undo(); });
+    keybindings.bind("blackboard.editor.redo", { .key = KEY_Z, .ctrl = true, .shift = true }, [this] { redo(); });
+    keybindings.bind("blackboard.editor.redo_alternate", { .key = KEY_Y, .ctrl = true }, [this] { redo(); });
+
+    keybindings.bind("blackboard.debug.points", { KEY_ONE }, [this] { stroke_debug_renderer.draw_points = !stroke_debug_renderer.draw_points; });
+    keybindings.bind("blackboard.debug.samples", { KEY_TWO }, [this] { stroke_debug_renderer.draw_samples = !stroke_debug_renderer.draw_samples; });
+    keybindings.bind("blackboard.debug.edges", { KEY_THREE }, [this] { stroke_debug_renderer.draw_edges = !stroke_debug_renderer.draw_edges; });
+    keybindings.bind("blackboard.debug.wire_mode", { KEY_FOUR }, [this] { wire_mode = !wire_mode; });
+}
+
 
 void Editor::initialize_color_menu() noexcept
 {
@@ -94,8 +109,9 @@ void Editor::initialize_color_menu() noexcept
     });
     color_menu->hide();
 
-    color_menu->color_selected.subscribe([this](const Color& color) { palette.set_current_color(color); });
+    color_menu->color_selected.subscribe([this](const Color& color) { palette.set_current_color(color); }, "editor.color_selected_callback");
 }
+
 
 void Editor::initialize_command_palette() noexcept
 {
@@ -123,7 +139,6 @@ void Editor::update() noexcept
     update_tool_changed_event();
     update_vanish_animations();
     update_effects();
-    update_keybindings();
 
     stroke_renderer.view_area = canvas_->camera.bounding_box();
     stroke_renderer.update();
@@ -181,22 +196,6 @@ void Editor::update_effects() noexcept
 
     stroke_renderer.effect.update();
 }
-
-
-void Editor::update_keybindings() noexcept
-{
-    if (!context->has_keyboard_focus(*this))
-        return;
-
-    if (IsKeyPressed(KEY_ONE)) stroke_debug_renderer.draw_points = !stroke_debug_renderer.draw_points;
-    if (IsKeyPressed(KEY_TWO)) stroke_debug_renderer.draw_samples = !stroke_debug_renderer.draw_samples;
-    if (IsKeyPressed(KEY_THREE)) stroke_debug_renderer.draw_edges = !stroke_debug_renderer.draw_edges;
-    if (IsKeyPressed(KEY_FOUR)) wire_mode = !wire_mode;
-}
-
-
-
-
 
 
 

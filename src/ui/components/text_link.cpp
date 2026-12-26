@@ -22,7 +22,7 @@ TextLink::TextLink(const Vector2& position, std::string text, bool selectable, c
     : Text(position, std::move(text), selectable, style.normal), state_style(style)
 {
     auto& button = add_mouse_button_event(MOUSE_BUTTON_LEFT, mouse_position_provider, this);
-    button.click.subscribe([this](const auto& event) { on_click(event); });
+    button.click.subscribe([this](const auto& event) { on_click(event); }, "text_link.click_callback");
 }
 
 

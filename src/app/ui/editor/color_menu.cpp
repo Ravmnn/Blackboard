@@ -23,10 +23,20 @@ ColorMenu::ColorMenu(Component& focus_to_restore) noexcept :
 {
     clip = false;
     visible = false;
+
+
+    keybindings.block_parent_scopes = true;
+    keybindings.bind("blackboard.editor.color_menu.close", { KEY_ESCAPE }, [this] { hide(); });
+
+    color_selected.subscribe([this](const Color& color) { on_color_selected(color); }, "blackboard.editor.color_menu.color_selected_callback");
+}
+
+
+void ColorMenu::initialize() noexcept
+{
+    ui::RadialLayout::initialize();
+
     relative_position.immediate = true;
-
-
-    color_selected.subscribe([this](const Color& color) { on_color_selected(color); });
 }
 
 
@@ -119,15 +129,7 @@ void ColorMenu::update_self() noexcept
     if (context)
     {
         auto* focus = context->component_with_focus();
-        if (focus && (focus == this || focus->is_child_of(*this)))
-        {
-            if (context->has_keyboard_focus(*focus) && IsKeyPressed(KEY_ESCAPE))
-            {
-                hide();
-                return;
-            }
-        }
-        else
+        if (!focus || (focus != this && !focus->is_child_of(*this)))
         {
             hide();
             return;
