@@ -31,6 +31,6 @@ install_data(
 
 
 install_subdir(
-    'resources',
-    install_dir: join_paths(get_option('datadir'), 'Blackboard')
+    '../resources/fonts',
+    install_dir: join_paths(get_option('datadir'), 'blackboard')
 )

@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
-rm AppDir -rf
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-DESTDIR=$PWD/AppDir meson install -C build_release
+command -v meson > /dev/null
+command -v linuxdeploy > /dev/null
+
+rm -rf -- AppDir
+
+DESTDIR="$PWD/AppDir" meson install -C build_release
 
 linuxdeploy --appdir AppDir --output appimage
