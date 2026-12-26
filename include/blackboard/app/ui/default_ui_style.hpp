@@ -21,15 +21,16 @@ struct DefaultUiStyle
         constexpr Color hovered{ 55, 65, 80, 255 };
         constexpr Color pressed{ 40, 49, 62, 255 };
         constexpr Color border{ 77, 89, 106, 255 };
-        constexpr Color foreground{ 230, 236, 244, 255 };
+        constexpr Color foreground{ 210, 216, 244, 255 };
         constexpr Color muted{ 143, 155, 172, 255 };
         constexpr Color accent{ 143, 188, 241, 255 };
         constexpr Color accent_hovered{ 181, 211, 250, 255 };
         constexpr Color accent_pressed{ 116, 161, 220, 255 };
 
+
         const auto rectangle = [](Color fill, Color outline) constexpr
         {
-            return ui::RoundedRectangleStyle{ .radius = 6, .color = fill, .outline_thickness = 1, .outline_color = outline };
+            return ui::RoundedRectangleStyle{ .radius = 10, .color = fill, .outline_thickness = 1, .outline_color = outline };
         };
 
         const auto text = [variable_font](Color color)
@@ -40,6 +41,7 @@ struct DefaultUiStyle
                 .variable_font = variable_font
             };
         };
+
 
         return {
             .panel = rectangle(surface, border),

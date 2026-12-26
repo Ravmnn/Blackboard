@@ -30,7 +30,7 @@ void ContextComponentFactory::initialize_component_animation(Component& componen
 void ContextComponentFactory::initialize_radial_layout_animation(RadialLayout& layout) const noexcept
 {
     initialize_component_animation(layout);
-    layout.radius = context.style.animation.create_exponential_interpolation(layout.radius.current);
+    layout.radius = context.style.animation.create_spring(layout.radius.current);
 }
 
 

@@ -1,5 +1,6 @@
 #include <blackboard/app/ui/editor/color_menu_button.hpp>
 
+#include <cmath>
 
 
 
@@ -20,10 +21,24 @@ ColorMenuButton::ColorMenuButton(const Color& color) noexcept
 {
     clip = false;
 
-    relative_position.speed = size.speed = SpringSpeed;
-    relative_position.damping = size.damping = SpringDamping;
+    size.speed = SpringSpeed;
+    size.damping = SpringDamping;
+}
 
-    this->color.speed = ColorInterpolationSpeed;
+
+
+
+void ColorMenuButton::set_opacity(const uint8_t opacity) noexcept
+{
+    set_both_opacity(opacity);
+    color.current.a = outline_color.current.a = opacity;
+}
+
+
+float ColorMenuButton::radial_scale() const noexcept
+{
+    const float expansion = (size.current.x - DefaultSize.x) / (DefaultHoveredSize.x - DefaultSize.x);
+    return std::lerp(1.0f, 1.1f, expansion);
 }
 
 

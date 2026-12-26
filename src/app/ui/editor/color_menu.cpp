@@ -1,5 +1,7 @@
 #include <blackboard/app/ui/editor/color_menu.hpp>
 
+#include <cmath>
+
 #include <blackboard/ui/context.hpp>
 #include <blackboard/ui/style.hpp>
 #include <blackboard/app/ui/editor/color_menu_button.hpp>
@@ -8,7 +10,6 @@
 
 
 using
-bb::ui::Clickable,
 bb::ui::Button,
 bb::editor::ColorMenu;
 
@@ -16,15 +17,13 @@ bb::editor::ColorMenu;
 
 
 ColorMenu::ColorMenu(Component& focus_to_restore) noexcept :
-    RadialLayout({}, 0), focus_to_restore_(focus_to_restore)
+    RadialLayout({}, HiddenRadius),
+    focus_to_restore_(focus_to_restore),
+    opacity_(HiddenOpacity, OpacityInterpolationSpeed)
 {
     clip = false;
     visible = false;
     relative_position.immediate = true;
-
-    radius.set_value_immediately(HiddenRadius);
-    radius.speed = ui::AnimationStyle{}.interpolation_speed;
-    set_children_opacity(HiddenOpacity);
 
 
     color_selected.subscribe([this](const Color& color) { on_color_selected(color); });
@@ -50,7 +49,7 @@ void ColorMenu::show(const Vector2& position) noexcept
     set_absolute_position(position);
 
     radius = ShownRadius;
-    set_children_opacity(ShownOpacity);
+    opacity_ = ShownOpacity;
     set_children_ignore_input(false);
 
     visible = true;
@@ -64,7 +63,7 @@ void ColorMenu::show(const Vector2& position) noexcept
 void ColorMenu::hide() noexcept
 {
     radius = HiddenRadius;
-    set_children_opacity(HiddenOpacity);
+    opacity_ = HiddenOpacity;
     set_children_ignore_input(true);
 
     is_shown_ = false;
@@ -88,18 +87,34 @@ void ColorMenu::add_colors(const std::initializer_list<Color>& colors) noexcept
 
 void ColorMenu::add_color(const Color& color) noexcept
 {
-    add_child(std::make_unique<ColorMenuButton>(color));
+    auto button = std::make_unique<ColorMenuButton>(color);
+    button->set_opacity((uint8_t)std::round(opacity_.current));
+    button->ignore_input = !is_shown_;
+    add_child(std::move(button));
 }
 
 
 
 
+void ColorMenu::update_geometry() noexcept
+{
+    RadialLayout::update_geometry();
+
+    opacity_.update(); // Interpolate in float so small steps aren't lost to rounding every frame.
+    const auto opacity = (uint8_t)std::round(opacity_.current);
+    for_each_children<ColorMenuButton>([opacity](ColorMenuButton* button) { button->set_opacity(opacity); });
+}
+
+
 void ColorMenu::update_self() noexcept
 {
-    RadialLayout::update_self();
-
     if (!is_shown_)
+    {
+        if (radius.current == HiddenRadius && opacity_.current == HiddenOpacity)
+            visible = false;
+
         return;
+    }
 
     if (context)
     {
@@ -134,8 +149,8 @@ Vector2 ColorMenu::get_position_for_child(Component& child, const size_t index, 
 {
     Vector2 position = RadialLayout::get_position_for_child(child, index, count);
 
-    if (auto* button = dynamic_cast<Button*>(&child); button && button->is_hover())
-        position *= 1.1;
+    if (const auto* button = dynamic_cast<ColorMenuButton*>(&child))
+        position *= button->radial_scale();
 
     return position;
 }

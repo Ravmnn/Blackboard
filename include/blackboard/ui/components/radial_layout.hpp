@@ -14,7 +14,7 @@ namespace bb::ui
 class RadialLayout : public Component
 {
 public:
-    animation::ExponentialInterpolation<float> radius;
+    animation::Spring<float> radius;
 
 
     RadialLayout(const Vector2& position, float radius) noexcept;

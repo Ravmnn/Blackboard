@@ -97,14 +97,11 @@ void App::initialize_app() noexcept
     ui_context = new Context;
     ui_context->style = app::DefaultUiStyle::make(&ui_font_);
 
-    // auto editor_component = std::make_unique<Editor>();
-    // editor = editor_component.get();
+    auto editor_component = std::make_unique<Editor>();
+    editor = editor_component.get();
 
-    // ui_context->add_component(std::move(editor_component));
-    // ui_context->set_focus_to(editor);
-
-    auto palette = ui_context->factory.create_layout<editor::CommandPalette>();
-    ui_context->add_component(std::move(palette));
+    ui_context->add_component(std::move(editor_component));
+    ui_context->set_focus_to(editor);
 
 
     Logger::info("Editor created", true);

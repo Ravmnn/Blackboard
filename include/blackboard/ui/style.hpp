@@ -18,8 +18,8 @@ namespace bb::ui
 
 struct AnimationStyle
 {
-    float spring_speed = 12.0f;
-    float spring_damping = 0.6f;
+    float spring_speed = 20.0f;
+    float spring_damping = 0.5f;
     float interpolation_speed = 5.0f;
 
 
@@ -92,6 +92,7 @@ struct LineTextInputStyle
 {
     RoundedRectangleStyle background{ .color = BLANK };
     TextStyle text;
+    std::optional<TextStyle> placeholder; // Defaults to the input text style at half opacity.
 };
 
 

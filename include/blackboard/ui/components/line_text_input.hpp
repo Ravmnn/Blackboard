@@ -75,7 +75,7 @@ private:
     void scroll_to_caret(float caret_x, float line_width, float viewport_width) noexcept;
 
     [[nodiscard]] const LineTextInputStyle& update_state_style() noexcept;
-    void apply_text_style(const TextStyle& style) noexcept;
+    void apply_text_style(const LineTextInputStyle& style) noexcept;
 
     void update_pointer(bool control, bool shift) noexcept;
     void update_keyboard(bool control, bool shift) noexcept;

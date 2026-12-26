@@ -19,7 +19,7 @@ public:
 
     struct Metrics
     {
-        Vector2 padding = {};
+        Vector2 padding = {}; // Symmetric insets added to Component::padding.
         float spacing = 0;
         Alignment horizontal = Alignment::Start;
         Alignment vertical = Alignment::Start;
@@ -47,11 +47,13 @@ private:
 
     Direction direction_;
     Vector2 size_;
-    Metrics metrics_;
     float scale_ = 1;
 
 
 public:
+    Metrics metrics; // Read on each layout pass.
+
+
     Layout(Direction direction, Vector2 position, Vector2 size, Metrics metrics) noexcept;
     explicit Layout(Direction direction) noexcept;
     Layout(Direction direction, Metrics metrics) noexcept;
@@ -62,7 +64,7 @@ public:
 
 private:
     [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size_; }
-    [[nodiscard]] Insets content_padding() const noexcept override { return padding.scaled(scale_); }
+    [[nodiscard]] Insets content_padding() const noexcept override;
     [[nodiscard]] Vector2 measure_content(Vector2 available) const noexcept override;
     void arrange() noexcept override;
     void draw_self() noexcept override {}

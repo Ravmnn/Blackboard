@@ -9,15 +9,15 @@
 
 using
 bb::ui::Layout,
+bb::ui::Insets,
 bb::ui::LayoutSize;
 
 
 
 
 Layout::Layout(Direction direction, Vector2 position, Vector2 size, Metrics metrics) noexcept :
-    Component(position), direction_(direction), size_(Vector2Max({}, size)), metrics_(metrics)
+    Component(position), direction_(direction), size_(Vector2Max({}, size)), metrics(metrics)
 {
-    padding = {metrics.padding.x, metrics.padding.y, metrics.padding.x, metrics.padding.y};
     clip = false;
     clip_children = true;
 }
@@ -48,9 +48,20 @@ void Layout::set_scale(float scale) noexcept
 }
 
 
+Insets Layout::content_padding() const noexcept
+{
+    return Insets{
+        padding.left + metrics.padding.x,
+        padding.top + metrics.padding.y,
+        padding.right + metrics.padding.x,
+        padding.bottom + metrics.padding.y
+    }.scaled(scale_);
+}
+
+
 float Layout::spacing() const noexcept
 {
-    return std::max(0.0f, metrics_.spacing) * scale_;
+    return std::max(0.0f, metrics.spacing) * scale_;
 }
 
 
@@ -98,7 +109,7 @@ void Layout::arrange() noexcept
 
     for (const auto& child : children())
         if (child->participates())
-            child->allocate(content, metrics_.horizontal, metrics_.vertical);
+            child->allocate(content, metrics.horizontal, metrics.vertical);
 }
 
 
@@ -143,7 +154,7 @@ void Layout::arrange_linear(Rectangle content) noexcept
     const float available = row ? content.width : content.height;
     const float gap = spacing();
     const float length = size_linear_children(content);
-    const auto alignment = row ? metrics_.horizontal : metrics_.vertical;
+    const auto alignment = row ? metrics.horizontal : metrics.vertical;
     float cursor = aligned_offset(alignment, available - length);
 
     for (const auto& child : children())
@@ -159,13 +170,13 @@ float Layout::place_linear_child(Component& child, Rectangle content, float offs
     auto& box = *child.allocation_;
     if (direction_ == Direction::Row)
     {
-        const auto alignment = rules.vertical.value_or(metrics_.vertical);
+        const auto alignment = rules.vertical.value_or(metrics.vertical);
         box.x += offset;
         box.y += aligned_offset(alignment, content.height - margin.y - box.height);
         return margin.x + box.width;
     }
 
-    const auto alignment = rules.horizontal.value_or(metrics_.horizontal);
+    const auto alignment = rules.horizontal.value_or(metrics.horizontal);
     box.x += aligned_offset(alignment, content.width - margin.x - box.width);
     box.y += offset;
     return margin.y + box.height;

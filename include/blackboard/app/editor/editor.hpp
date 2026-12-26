@@ -27,6 +27,7 @@ namespace bb::editor
 
 
 class ColorMenu;
+class CommandPalette;
 
 
 class Editor final : public ui::Component, public ui::Clickable, public ui::Focusable
@@ -48,6 +49,7 @@ private:
 
 public:
     ColorMenu* color_menu = nullptr;
+    CommandPalette* command_palette = nullptr;
 
 
     StrokeMeshDebugRenderer stroke_debug_renderer;
@@ -121,6 +123,11 @@ public:
 
 private:
     explicit Editor(std::unique_ptr<Canvas> canvas) noexcept;
+
+    void initialize() noexcept override;
+    void initialize_color_menu() noexcept;
+    void initialize_command_palette() noexcept;
+
 
     void on_pointer_cancelled() noexcept override;
 

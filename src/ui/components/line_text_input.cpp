@@ -31,7 +31,7 @@ LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeho
     state_style(style)
 {
     clip = false;
-    apply_text_style(style.normal.text);
+    apply_text_style(style.normal);
 }
 
 
@@ -139,7 +139,7 @@ void LineTextInput::on_pointer_cancelled() noexcept
 void LineTextInput::update_self() noexcept
 {
     Clickable::update();
-    apply_text_style(update_state_style().text);
+    apply_text_style(update_state_style());
     if (!context || !can_receive_input() || !IsWindowFocused())
         return;
 
@@ -360,16 +360,20 @@ const bb::ui::LineTextInputStyle& LineTextInput::update_state_style() noexcept
 }
 
 
-void LineTextInput::apply_text_style(const TextStyle& style) noexcept
+void LineTextInput::apply_text_style(const LineTextInputStyle& style) noexcept
 {
-    text_.variable_font = placeholder_.variable_font = style.variable_font;
-    text_.font_size.set_value_immediately(style.font_size); // Internal labels are measured and drawn without their own update cycle.
-    placeholder_.font_size.set_value_immediately(style.font_size);
-    text_.color.set_value_immediately(style.color);
-    auto placeholder_color = style.color;
-    placeholder_color.a /= 2;
-    placeholder_.color.set_value_immediately(placeholder_color);
-    text_.selection_rectangle()->style = style.selection;
+    text_.variable_font = style.text.variable_font;
+    text_.font_size.set_value_immediately(style.text.font_size); // Internal labels are measured and drawn without their own update cycle.
+    text_.color.set_value_immediately(style.text.color);
+    text_.selection_rectangle()->style = style.text.selection;
+
+    auto placeholder_style = style.placeholder.value_or(style.text);
+    if (!style.placeholder)
+        placeholder_style.color.a /= 2;
+
+    placeholder_.variable_font = placeholder_style.variable_font;
+    placeholder_.font_size.set_value_immediately(placeholder_style.font_size);
+    placeholder_.color.set_value_immediately(placeholder_style.color);
 }
 
 
@@ -377,7 +381,7 @@ void LineTextInput::draw_self() noexcept
 {
     // Inactive components can still draw without going through update_self().
     const auto& style = update_state_style();
-    apply_text_style(style.text);
+    apply_text_style(style);
 
     const auto mask = stencil_id();
     if (mask)
@@ -394,14 +398,17 @@ void LineTextInput::draw_self() noexcept
     }
 
     const auto viewport = text_viewport();
-    auto& label = text().empty() ? placeholder_ : text_;
+    auto& label = text().empty() && placeholder_.has_font_size() ? placeholder_ : text_;
     const auto layout = label.layout_text(viewport.width, TextOverflow::None);
     const float caret_x = layout.x_at_offset(caret_position_);
     scroll_to_caret(caret_x, layout.natural_width, viewport.width);
     const Vector2 origin{ viewport.x - scroll_x_, viewport.y + std::max(0.0f, viewport.height - text_.font_size) / 2 };
 
     if (layout.can_draw())
-        label.draw_line(layout, layout.lines.front(), origin, anchor_position_, caret_position_);
+    {
+        const float label_y = viewport.y + std::max(0.0f, viewport.height - label.font_size) / 2;
+        label.draw_line(layout, layout.lines.front(), { origin.x, label_y }, anchor_position_, caret_position_);
+    }
 
     if (is_focused() && accepts_interaction() && can_receive_input() && IsWindowFocused())
         caret_->draw({ origin.x + caret_x, origin.y, CaretWidth, text_.font_size }, text_.color);

@@ -20,6 +20,8 @@ CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
     : ui::LineTextInputFrame({}, Size, "Type in command...", pill_style(style))
 {
     layout = LayoutSpec::centered();
+    layout->width = LayoutSize::percent( 0.4);
+
     content.padding = ui::Insets::symmetric(0, 16);
 }
 
@@ -29,7 +31,7 @@ bb::ui::LineTextInputStateStyle CommandInput::pill_style(ui::LineTextInputStateS
     ui::Style::for_each_state(style, [](ui::LineTextInputStyle& state)
     {
         state.background.radius = Size.y / 2;
-        state.text.font_size = 24;
+        state.text.font_size = 22;
     });
 
     return style;
@@ -42,22 +44,26 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
     ui::LayoutFrame(ui::Layout::Direction::Row, ui::Layout::Metrics::centered(), style)
 {
     layout = LayoutSpec::centered();
-    layout->width = LayoutSize::fixed(420);
-    layout->height = LayoutSize::fixed(240);
+    layout->width = LayoutSize::percent(0.6);
+    layout->height = LayoutSize::percent(0.5);
 }
 
 
 
 
 CommandPalette::CommandPalette() noexcept :
-    ui::Layout(Direction::Column, { .spacing = 10, .horizontal = Alignment::Center })
+    ui::Layout(Direction::Column, ui::Layout::Metrics::centered())
 {
+    this->metrics.spacing = 10;
+
     layout = LayoutSpec::centered();
+    layout->width = LayoutSize::fill();
+    layout->height = LayoutSize::fill();
 }
 
 
 void CommandPalette::initialize() noexcept
 {
     add_child(context->factory.create_line_text_input_frame<CommandInput>());
-    add_child(context->factory.create_layout_frame<CommandList>());
+    //add_child(context->factory.create_layout_frame<CommandList>());
 }

@@ -11,9 +11,6 @@ namespace bb::editor
 
 
 
-class ColorMenu;
-
-
 class ColorMenuButton final : public ui::Button
 {
 public:
@@ -26,10 +23,11 @@ public:
     static constexpr float SpringSpeed = 16;
     static constexpr float SpringDamping = 0.5;
 
-    static constexpr float ColorInterpolationSpeed = 10;
-
-
     explicit ColorMenuButton(const Color& color) noexcept;
+
+
+    void set_opacity(uint8_t opacity) noexcept;
+    [[nodiscard]] float radial_scale() const noexcept;
 
 
 protected:

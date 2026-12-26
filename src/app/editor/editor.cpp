@@ -11,9 +11,10 @@
 #include <blackboard/app/editor/actions/remove_stroke.hpp>
 #include <blackboard/app/editor/actions/remove_strokes.hpp>
 #include <blackboard/app/editor/actions/stroke_set_color.hpp>
-#include <blackboard/app/ui/editor/color_menu.hpp>
 #include <blackboard/app/editor/stroke/stroke_cleaner.hpp>
 #include <blackboard/app/editor/stroke/stroke_mesh_collider.hpp>
+#include <blackboard/app/ui/editor/color_menu.hpp>
+#include <blackboard/app/ui/editor/command_palette.hpp>
 
 
 
@@ -63,10 +64,21 @@ Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
 
 
     add_child(std::move(canvas));
+}
 
-    auto menu = std::make_unique<ColorMenu>(*this);
+
+void Editor::initialize() noexcept
+{
+    initialize_color_menu();
+    initialize_command_palette();
+}
+
+void Editor::initialize_color_menu() noexcept
+{
+    auto menu = context->factory.create_radial_layout<ColorMenu>(*this);
     color_menu = menu.get();
     add_child(std::move(menu));
+
     color_menu->add_colors({
         DefaultPaletteColor,
         { 255, 255, 255, 255 }, { 0, 0, 0, 255 }, { 50, 50, 50, 255 },
@@ -83,6 +95,11 @@ Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
     color_menu->hide();
 
     color_menu->color_selected.subscribe([this](const Color& color) { palette.set_current_color(color); });
+}
+
+void Editor::initialize_command_palette() noexcept
+{
+
 }
 
 

@@ -16,8 +16,12 @@ namespace bb::editor
 class ColorMenu : public ui::RadialLayout, public ui::Focusable
 {
 private:
+    static constexpr float OpacityInterpolationSpeed = 10;
+
+
     bool is_shown_ = false;
     Component& focus_to_restore_;
+    animation::ExponentialInterpolation<float> opacity_;
 
 
 public:
@@ -43,6 +47,7 @@ public:
 
 
 protected:
+    void update_geometry() noexcept override;
     void update_self() noexcept override;
 
 
@@ -51,10 +56,6 @@ protected:
 
     void on_color_selected(const Color& color) noexcept;
 
-
-    void set_children_opacity(const uint8_t opacity) noexcept {
-        for_each_children<ui::Shape>([opacity](ui::Shape* const child) { child->set_both_opacity(opacity); });
-    }
 
     void set_children_ignore_input(const bool ignore) noexcept {
         for_each_children<ui::Button>([ignore](ui::Button* const child) { child->ignore_input = ignore; });
