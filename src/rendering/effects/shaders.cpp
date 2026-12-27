@@ -60,6 +60,15 @@ float sd_rounded_box(vec2 p, vec2 half_size, float radius)
 
 void main()
 {
+    if (u_radius == 0.0 && u_outline_thickness == 0.0)
+    {
+        if (u_outline_only >= 1 || u_color.a <= 0.001)
+            discard;
+
+        out_color = u_color; // The quad already defines coverage; fading its edges creates seams between adjacent fills.
+        return;
+    }
+
     vec2 half_size = u_size / 2.0;
     float d = sd_rounded_box(vertex_local_position, half_size - u_antialiasing, u_radius);
     float aa = max(fwidth(d) * u_antialiasing, 0.0001);

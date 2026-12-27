@@ -130,6 +130,18 @@ struct Style
     TextStyle button_text{ .color = BLACK };
 
 
+    template <typename StyleType, typename Update>
+    static constexpr StyleType override(StyleType style, Update&& update)
+    {
+        if constexpr (requires { style.normal; style.hovered; style.pressed; style.focused; style.disabled; })
+            for_each_state(style, update);
+        else
+            update(style);
+
+        return style;
+    }
+
+
     template <typename StateStyle, typename Update>
     static constexpr void for_each_state(StateStyle& states, Update&& update)
     {

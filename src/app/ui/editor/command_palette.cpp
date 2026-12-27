@@ -21,7 +21,12 @@ bb::editor::CommandPalette;
 
 
 CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
-    : ui::LineTextInputFrame({}, Size, "Type in command...", pill_style(style))
+    : ui::LineTextInputFrame({}, Size, "Type in command...",
+        ui::Style::override(style, [](ui::LineTextInputStyle& state)
+        {
+            state.background.radius = Size.y / 2;
+            state.text.font_size = 22;
+        }))
 {
     layout = LayoutSpec::centered();
     layout->width = LayoutSize::percent(0.4);
@@ -30,23 +35,13 @@ CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
 }
 
 
-bb::ui::LineTextInputStateStyle CommandInput::pill_style(ui::LineTextInputStateStyle style) noexcept
-{
-    ui::Style::for_each_state(style, [](ui::LineTextInputStyle& state)
-    {
-        state.background.radius = Size.y / 2;
-        state.text.font_size = 22;
-    });
-
-    return style;
-}
-
-
 
 
 CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
-    ui::LayoutFrame(ui::Layout::Direction::Column, { .padding = { 8, 8 }, .spacing = 4 }, style)
+    ui::LayoutFrame(ui::Layout::Direction::Column, { }, style)
 {
+    padding = ui::Insets::symmetric(8, 6); // Keep the row viewport inside the panel's antialiased edge, even while resizing.
+
     layout = LayoutSpec::centered();
     layout->width = LayoutSize::percent(0.5);
     layout->animate_size = true;
@@ -124,6 +119,8 @@ CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
     metrics.spacing = 10;
     layout->width = LayoutSize::fill();
     layout->height = LayoutSize::fill();
+    layout->animate_size = true;
+    layout->animate_position = true;
 }
 
 
