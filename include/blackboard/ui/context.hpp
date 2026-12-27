@@ -56,7 +56,7 @@ private:
     void dispatch_keybinding(KeyChord chord, bool repeated) noexcept;
     void arrange_component(Component& component) noexcept;
     void route_mouse_input(Component& component, Rectangle viewport, bool window_focused) noexcept;
-    void update_component(Component& component) noexcept;
+    void update_component(Component& component, bool exiting = false) noexcept;
     void draw_component(Component& component, Rectangle viewport, bool scissor_active) noexcept;
     void remove_requested_components(std::vector<std::unique_ptr<Component>>& components) noexcept;
 

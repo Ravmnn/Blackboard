@@ -20,6 +20,7 @@ ColorMenu::ColorMenu(Component& focus_to_restore) noexcept :
     opacity_(HiddenOpacity, OpacityInterpolationSpeed)
 {
     clip = false;
+    register_animation(opacity_);
     keybindings.block_parent_scopes = true;
 
     color_selected.subscribe([this](const Color& color) { on_color_selected(color); }, "blackboard.editor.color_menu.color_selected_callback");
@@ -40,7 +41,6 @@ void ColorMenu::on_show() noexcept
 {
     radius = ShownRadius;
     opacity_ = ShownOpacity;
-    set_children_ignore_input(false);
 }
 
 
@@ -48,7 +48,6 @@ void ColorMenu::on_hide() noexcept
 {
     radius = HiddenRadius;
     opacity_ = HiddenOpacity;
-    set_children_ignore_input(true);
 }
 
 
@@ -65,7 +64,6 @@ void ColorMenu::add_color(const Color& color) noexcept
 {
     auto button = std::make_unique<ColorMenuButton>(color);
     button->set_opacity((uint8_t)std::round(opacity_.current));
-    button->ignore_input = !is_shown();
     add_child(std::move(button));
 }
 
@@ -76,7 +74,6 @@ void ColorMenu::update_geometry() noexcept
 {
     RadialLayout::update_geometry();
 
-    opacity_.update(); // Interpolate in float so small steps aren't lost to rounding every frame.
     const auto opacity = (uint8_t)std::round(opacity_.current);
     for_each_children<ColorMenuButton>([opacity](ColorMenuButton* button) { button->set_opacity(opacity); });
 }
@@ -87,12 +84,7 @@ void ColorMenu::update_self() noexcept
     Popup::update_self();
 
     if (!is_shown())
-    {
-        if (radius.current == HiddenRadius && opacity_.current == HiddenOpacity)
-            visible = false;
-
         return;
-    }
 
     for_each_children<Button>([this](Button* const child) {
         if (!child->is_clicked())
@@ -121,12 +113,4 @@ Vector2 ColorMenu::get_position_for_child(Component& child, const size_t index, 
 void ColorMenu::on_color_selected(const Color& /*unused*/) noexcept
 {
     hide();
-}
-
-
-
-
-void ColorMenu::set_children_ignore_input(const bool ignore) noexcept
-{
-    for_each_children<Button>([ignore](Button* const child) { child->ignore_input = ignore; });
 }

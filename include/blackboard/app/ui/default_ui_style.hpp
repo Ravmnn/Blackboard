@@ -44,6 +44,12 @@ struct DefaultUiStyle
 
 
         return {
+            .animation = {
+                .spring_speed = 24,
+                .spring_damping = 0.5
+            },
+
+
             .panel = rectangle(surface, border),
 
 

@@ -17,6 +17,11 @@ namespace bb::animation
 class Interpolate
 {
 public:
+    static bool equal(float a, float b) noexcept { return a == b; }
+    static bool equal(Vector2 a, Vector2 b) noexcept { return a.x == b.x && a.y == b.y; }
+    static bool equal(Color a, Color b) noexcept { return ColorIsEqual(a, b); }
+
+
     static float exponential(const float start, const float target, const float smoothing, const float speed = 1) noexcept
     {
         constexpr float Epsilon = 0.001f;

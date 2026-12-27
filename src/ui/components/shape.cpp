@@ -16,16 +16,8 @@ Shape::Shape(const Vector2& position, const Color& color, const float outline_th
     color(color),
     outline_thickness(outline_thickness),
     outline_color(outline_color)
-{}
-
-
-
-
-void Shape::update_geometry() noexcept
 {
-    Component::update_geometry();
-
-    color.update();
-    outline_thickness.update();
-    outline_color.update();
+    register_animation(this->color);
+    register_animation(this->outline_thickness);
+    register_animation(this->outline_color);
 }

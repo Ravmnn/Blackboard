@@ -92,6 +92,7 @@ public:
 
     [[nodiscard]] Canvas& canvas() noexcept { return *canvas_; }
     [[nodiscard]] const Canvas& canvas() const noexcept { return *canvas_; }
+    [[nodiscard]] bool has_input_focus() const noexcept;
     [[nodiscard]] const Document& document() const noexcept { return document_; }
     [[nodiscard]] const EditorEnvironment& current_environment() const noexcept { return *current_environment_; }
 

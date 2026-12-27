@@ -38,6 +38,7 @@ public:
     explicit Tool(EditorEnvironment& environment) noexcept;
 
 
+    void enable() noexcept override;
     void update() noexcept override;
 
 

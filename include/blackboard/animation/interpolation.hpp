@@ -19,7 +19,7 @@ public:
     using Animateable<T>::operator=;
 
 
-    float speed, smoothing;
+    float speed = 0, smoothing = 0.005f;
 
 
     ExponentialInterpolation() = default;
@@ -32,7 +32,21 @@ public:
     }
 
 
-    void update() noexcept override { this->current = Interpolate::exponential(this->current, this->target, smoothing, speed); }
+    [[nodiscard]] bool is_animating() const noexcept override
+    {
+        return !this->immediate && speed > 0 && smoothing < 1 && !Interpolate::equal(this->current, this->target);
+    }
+
+
+    void update() noexcept override
+    {
+        const auto next = Interpolate::exponential(this->current, this->target, smoothing, speed);
+        // Rounding can leave a color one channel step away from its target forever.
+        if (is_animating() && GetFrameTime() > 0 && Interpolate::equal(this->current, next))
+            this->current = this->target;
+        else
+            this->current = next;
+    }
 };
 
 
@@ -45,7 +59,7 @@ public:
     using Animateable<T>::operator=;
 
 
-    float t;
+    float t = 0;
 
 
     LinearInterpolation() = default;
@@ -53,7 +67,17 @@ public:
         t(t) {}
 
 
-    void update() noexcept override { this->current = Interpolate::linear(this->current, this->target, t); }
+    [[nodiscard]] bool is_animating() const noexcept override
+    {
+        return !this->immediate && t > 0 && !Interpolate::equal(this->current, this->target);
+    }
+
+
+    void update() noexcept override
+    {
+        const auto next = Interpolate::linear(this->current, this->target, t);
+        this->current = is_animating() && Interpolate::equal(this->current, next) ? this->target : next;
+    }
 };
 
 

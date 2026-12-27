@@ -22,7 +22,6 @@ public:
 
 protected:
     [[nodiscard]] Vector2 intrinsic_size() const noexcept override;
-    void update_geometry() noexcept override;
     void arrange() noexcept override;
 
     void draw_self() noexcept override {}

@@ -150,6 +150,12 @@ void Editor::update() noexcept
 }
 
 
+bool Editor::has_input_focus() const noexcept
+{
+    return is_focused() && context && context->has_input_focus(*this);
+}
+
+
 void Editor::update_focus() noexcept
 {
     if (is_pressed() && caught_mouse_input)

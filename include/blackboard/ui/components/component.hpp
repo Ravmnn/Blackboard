@@ -40,6 +40,8 @@ private:
     Component* parent_ = nullptr;
     std::vector<std::unique_ptr<Component>> children_;
     bool removal_requested_ = false;
+    bool exiting_ = false;
+    std::vector<animation::Animation*> animations_;
 
     Vector2 desired_size_ = {};
     std::optional<Rectangle> allocation_; // In the parent's centered coordinate system.
@@ -52,10 +54,17 @@ private:
     [[nodiscard]] static float aligned_offset(Alignment alignment, float space) noexcept;
     [[nodiscard]] const LayoutSpec& spec() const noexcept;
     [[nodiscard]] bool participates() const noexcept { return visible && !removal_requested_; }
+    [[nodiscard]] bool has_running_animations() const noexcept;
 
 
 protected:
     ui::Context* context = nullptr;
+
+    // Register member properties once. Geometry updates advance them even during a visual-only exit.
+    void register_animation(animation::Animation& property) { animations_.push_back(&property); }
+    void begin_exit() noexcept { exiting_ = true; }
+    void finish_exit_if_idle() noexcept;
+    void cancel_exit() noexcept { exiting_ = false; }
 
 
 public:
@@ -75,6 +84,50 @@ public:
 
     Component& add_child(std::unique_ptr<Component> child) noexcept;
     [[nodiscard]] const auto& children() const noexcept { return children_; }
+
+
+    // These lookups inspect direct children in insertion order.
+    template <ComponentDerived T>
+    [[nodiscard]] T* get_child() noexcept
+    {
+        for (const auto& child : children_)
+            if (auto* match = dynamic_cast<T*>(child.get()))
+                return match;
+        return nullptr;
+    }
+
+    template <ComponentDerived T>
+    [[nodiscard]] const T* get_child() const noexcept
+    {
+        for (const auto& child : children_)
+            if (const auto* match = dynamic_cast<const T*>(child.get()))
+                return match;
+        return nullptr;
+    }
+
+    template <ComponentDerived T>
+    [[nodiscard]] std::vector<T*> get_children()
+    {
+        std::vector<T*> matches;
+        for (const auto& child : children_)
+            if (auto* match = dynamic_cast<T*>(child.get()))
+                matches.push_back(match);
+        return matches;
+    }
+
+    template <ComponentDerived T>
+    [[nodiscard]] std::vector<const T*> get_children() const
+    {
+        std::vector<const T*> matches;
+        for (const auto& child : children_)
+            if (const auto* match = dynamic_cast<const T*>(child.get()))
+                matches.push_back(match);
+        return matches;
+    }
+
+
+
+
     [[nodiscard]] const Component* parent() const noexcept { return parent_; }
     [[nodiscard]] bool accepts_interaction() const noexcept;
 

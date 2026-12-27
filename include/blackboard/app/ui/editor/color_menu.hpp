@@ -58,9 +58,6 @@ protected:
 
 
     void on_color_selected(const Color& color) noexcept;
-
-
-    void set_children_ignore_input(bool ignore) noexcept;
 };
 
 

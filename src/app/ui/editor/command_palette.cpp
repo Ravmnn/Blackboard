@@ -50,10 +50,16 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
 
 
 
+
+
+
+
 CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
     Popup(Direction::Column, Metrics::centered()),
     focus_to_restore_(focus_to_restore)
 {
+    metrics.vertical = Alignment::Start;
+
     metrics.spacing = 10;
     layout->width = LayoutSize::fill();
     layout->height = LayoutSize::fill();
@@ -64,14 +70,22 @@ void CommandPalette::initialize() noexcept
 {
     add_child(context->factory.create_line_text_input_frame<CommandInput>());
     //add_child(context->factory.create_layout_frame<CommandList>());
+
+    input = get_child<CommandInput>();
+    input->relative_position.set_value_immediately(HiddenInputPosition);
+
+    list = get_child<CommandList>();
 }
 
 
-void CommandPalette::on_focus() noexcept
+void CommandPalette::on_show() noexcept
 {
-    if (!context)
-        return;
+    input->relative_position = ShownInputPosition;
+    context->set_focus_to(&input->content);
+}
 
-    initialize_if_uninitialized();
-    for_each_children<CommandInput>([this](CommandInput* input) { context->set_focus_to(&input->content); });
+
+void CommandPalette::on_hide() noexcept
+{
+    input->relative_position = HiddenInputPosition;
 }

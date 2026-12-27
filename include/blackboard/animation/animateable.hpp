@@ -11,8 +11,15 @@ namespace bb::animation
 
 
 
+class Animation : public Updateable
+{
+public:
+    [[nodiscard]] virtual bool is_animating() const noexcept = 0;
+};
+
+
 template <typename T>
-class Animateable : public Updateable
+class Animateable : public Animation
 {
 public:
     T current = {}, target = {};

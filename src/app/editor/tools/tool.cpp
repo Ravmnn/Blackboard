@@ -1,5 +1,6 @@
 #include <blackboard/app/editor/tools/tool.hpp>
 
+#include <blackboard/app/editor/editor.hpp>
 #include <blackboard/app/editor/editor_environment.hpp>
 
 
@@ -23,6 +24,13 @@ Tool::Tool(EditorEnvironment& environment) noexcept :
 }
 
 
+
+
+void Tool::enable() noexcept
+{
+    if (editor().has_input_focus())
+        Activatable::enable();
+}
 
 
 void Tool::update() noexcept

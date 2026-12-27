@@ -25,6 +25,8 @@ RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size,
     size(size),
     radius(style.radius)
 {
+    register_animation(this->size);
+    register_animation(radius);
 }
 
 
@@ -34,14 +36,6 @@ float RoundedRectangle::corner_radius() const noexcept
 {
     const auto bounds_size = box_size();
     return std::max(0.0f, std::min({ radius.current, bounds_size.x / 2, bounds_size.y / 2 }));
-}
-
-
-void RoundedRectangle::update_geometry() noexcept
-{
-    Shape::update_geometry();
-    size.update();
-    radius.update();
 }
 
 

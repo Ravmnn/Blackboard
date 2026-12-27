@@ -65,11 +65,17 @@ public:
         if (is_shown_)
             return;
 
+        this->cancel_exit();
         this->visible = true;
         is_shown_ = true;
-        on_show();
-
         if (this->context)
+            this->initialize_if_uninitialized();
+
+        on_show();
+        if (!is_shown_)
+            return;
+
+        if (this->context && !contains_focus())
             this->context->set_focus_to(this);
 
         shown.trigger();
@@ -82,7 +88,10 @@ public:
             return;
 
         is_shown_ = false;
+        this->begin_exit();
         on_hide();
+        if (is_shown_)
+            return;
 
         if (auto* context = this->context; context && contains_focus())
         {
@@ -93,12 +102,13 @@ public:
         }
 
         hidden.trigger();
+        this->finish_exit_if_idle(); // Focus and hidden callbacks can also start animations or reopen the popup.
     }
 
 
 protected:
     virtual void on_show() noexcept {}
-    virtual void on_hide() noexcept { this->visible = false; } // Override to defer visibility changes for a closing animation.
+    virtual void on_hide() noexcept {} // Set exit targets here; the subtree remains drawable until they settle.
     virtual Component* focus_after_hide() noexcept { return nullptr; }
 
 

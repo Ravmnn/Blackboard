@@ -18,6 +18,7 @@ Component::Component(const Vector2& relative_position) noexcept :
     relative_position(relative_position, 0, 0)
 {
     this->relative_position.immediate = true;
+    register_animation(this->relative_position);
 
     enable();
 }
@@ -43,7 +44,7 @@ void Component::set_context(Context* context) noexcept
 bool Component::accepts_interaction() const noexcept
 {
     for (const auto* node = this; node; node = node->parent_)
-        if (!node->visible || !node->active() || node->removal_requested_)
+        if (!node->participates() || !node->active() || node->exiting_)
             return false;
 
     return true;
@@ -64,6 +65,12 @@ void Component::update() noexcept
 
     if (!context)
         update_geometry();
+
+    if (exiting_)
+    {
+        finish_exit_if_idle();
+        return;
+    }
 
     update_self();
 }
@@ -117,7 +124,35 @@ void Component::end_stencil() noexcept
 
 void Component::update_geometry() noexcept
 {
-    relative_position.update();
+    for (auto* property : animations_)
+        property->update();
+}
+
+
+bool Component::has_running_animations() const noexcept
+{
+    if (!active() || !participates())
+        return false;
+
+    for (const auto* property : animations_)
+        if (property->is_animating())
+            return true;
+
+    for (const auto& child : children_)
+        if (child->has_running_animations())
+            return true;
+
+    return false;
+}
+
+
+void Component::finish_exit_if_idle() noexcept
+{
+    if (exiting_ && !has_running_animations())
+    {
+        visible = false;
+        exiting_ = false;
+    }
 }
 
 

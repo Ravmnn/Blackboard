@@ -21,7 +21,7 @@ RoundedRectangleEffect::RoundedRectangleEffect() noexcept :
     color(shader(), "u_color", WHITE),
     outline_color(shader(), "u_outline_color", WHITE),
     outline_thickness(shader(), "u_outline_thickness", 0),
-    antialiasing(shader(), "u_antialiasing", 2),
+    antialiasing(shader(), "u_antialiasing", 2.5),
     outline_only(shader(), "u_outline_only", 0),
     fill_only(shader(), "u_fill_only", 0)
 {}

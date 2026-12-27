@@ -43,6 +43,20 @@ public:
     }
 
 
+    [[nodiscard]] bool is_animating() const noexcept override
+    {
+        if (this->immediate || speed <= 0)
+            return false;
+
+        const auto destination = constrained(this->target);
+        if (this->current != destination)
+            return true;
+
+        // An underdamped spring can cross its target before coming to rest.
+        return destination == this->target && magnitude(velocity) > 0.01f;
+    }
+
+
     void update() noexcept override
     {
         const float dt = GetFrameTime();
@@ -72,34 +86,36 @@ public:
 protected:
     void clamp_current() noexcept
     {
-        apply_min_max();
+        this->current = constrained(this->current);
 
         constexpr float Epsilon = 0.01f;
 
-        if (this->immediate || distance_of_current_to_target() <= Epsilon)
+        if (this->immediate || magnitude(this->target - this->current) <= Epsilon)
             this->current = this->target;
     }
 
 
-    void apply_min_max() noexcept
+    [[nodiscard]] T constrained(T value) const noexcept
     {
-        if (min.has_value()) this->current = std::max(this->current, *min);
-        if (max.has_value()) this->current = std::min(this->current, *max);
+        if (min) value = std::max(value, *min);
+        if (max) value = std::min(value, *max);
+        return value;
     }
 
 
-    [[nodiscard]] float distance_of_current_to_target() const noexcept { return std::abs(this->target - this->current); }
+    [[nodiscard]] static float magnitude(T value) noexcept { return std::abs(value); }
 };
 
 
-template<> inline void Spring<Vector2>::apply_min_max() noexcept
+template<> inline Vector2 Spring<Vector2>::constrained(Vector2 value) const noexcept
 {
-    if (min.has_value()) current = Vector2Max(current, *min);
-    if (max.has_value()) current = Vector2Min(current, *max);
+    if (min) value = Vector2Max(value, *min);
+    if (max) value = Vector2Min(value, *max);
+    return value;
 }
 
 
-template<> inline float Spring<Vector2>::distance_of_current_to_target() const noexcept { return std::abs(Vector2Length(target - current)); }
+template<> inline float Spring<Vector2>::magnitude(Vector2 value) noexcept { return Vector2Length(value); }
 
 
 

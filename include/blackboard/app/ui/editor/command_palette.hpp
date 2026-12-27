@@ -40,17 +40,26 @@ public:
 class CommandPalette : public ui::Popup<ui::Layout>
 {
 private:
+    static constexpr Vector2 HiddenInputPosition{ 0, -100 };
+    static constexpr Vector2 ShownInputPosition{ 0, 10 };
+
     Component& focus_to_restore_;
 
 
 public:
+    CommandInput* input = nullptr;
+    CommandList* list = nullptr;
+
+
     explicit CommandPalette(Component& focus_to_restore) noexcept;
 
 
 protected:
     void initialize() noexcept override;
 
-    void on_focus() noexcept override;
+    void on_show() noexcept override;
+    void on_hide() noexcept override;
+
     Component* focus_after_hide() noexcept override { return &focus_to_restore_; }
 };
 

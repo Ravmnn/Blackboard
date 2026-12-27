@@ -207,10 +207,11 @@ void Context::route_mouse_input(Component& component, Rectangle viewport, bool w
 }
 
 
-void Context::update_component(Component& component) noexcept
+void Context::update_component(Component& component, bool exiting) noexcept
 {
+    exiting = exiting || component.exiting_;
     for (size_t i = component.children_.size(); i > 0; --i)
-        update_component(*component.children_[i - 1]);
+        update_component(*component.children_[i - 1], exiting);
 
     if (auto* clickable = component.as<Clickable>(); clickable && (!component.accepts_interaction() || !clickable->can_receive_input()))
     {
@@ -218,9 +219,11 @@ void Context::update_component(Component& component) noexcept
         clickable->route_buttons(false);
     }
 
-    if (component.accepts_interaction())
+    if (component.exiting_)
+        component.finish_exit_if_idle();
+    else if (component.accepts_interaction())
         component.update();
-    else if (component.participates())
+    else if (!exiting && component.participates())
         component.update_inactive();
 
     if (auto* clickable = component.as<Clickable>())

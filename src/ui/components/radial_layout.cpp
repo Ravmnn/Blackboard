@@ -15,6 +15,7 @@ RadialLayout::RadialLayout(const Vector2& position, float radius) noexcept
     : Component(position), radius(radius)
 {
     clip = false;
+    register_animation(this->radius);
 }
 
 
@@ -24,13 +25,6 @@ Vector2 RadialLayout::intrinsic_size() const noexcept
 {
     const float diameter = std::max(0.0f, radius.current) * 2;
     return { diameter, diameter };
-}
-
-
-void RadialLayout::update_geometry() noexcept
-{
-    Component::update_geometry();
-    radius.update();
 }
 
 

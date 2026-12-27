@@ -44,7 +44,6 @@ public:
 protected:
     [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size.current; }
     [[nodiscard]] float corner_radius() const noexcept;
-    void update_geometry() noexcept override;
     void update_effect() noexcept;
 
     void draw_self() noexcept override;

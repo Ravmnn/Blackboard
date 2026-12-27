@@ -26,6 +26,8 @@ Text::Text(const Vector2& position, std::string text, bool selectable, const Tex
     color(style.color)
 {
     clip = false; // Text reads its ancestors' stencil without adding a mask of its own.
+    register_animation(font_size);
+    register_animation(color);
 
     if (selectable)
         selection_rectangle_ = std::make_unique<TextSelectionRectangle>(style.selection);
@@ -277,14 +279,6 @@ size_t Text::hit_test(Vector2 point) const noexcept
     const float row = std::floor((point.y - bounds.y) / font_size);
     const auto& line = layout.lines[(size_t)std::clamp(row, 0.0f, (float)(layout.lines.size() - 1))];
     return layout.hit_test(line, point.x - bounds.x);
-}
-
-
-void Text::update_geometry() noexcept
-{
-    Component::update_geometry();
-    font_size.update();
-    color.update();
 }
 
 
