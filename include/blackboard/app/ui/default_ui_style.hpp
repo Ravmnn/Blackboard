@@ -43,11 +43,14 @@ struct DefaultUiStyle
         };
 
 
+        constexpr ui::AnimationStyle animation_style = {
+            .spring_speed = 24,
+            .spring_damping = 0.5
+        };
+
         return {
-            .animation = {
-                .spring_speed = 24,
-                .spring_damping = 0.5
-            },
+            .animation = animation_style,
+            .layout_animation = animation_style,
 
 
             .panel = rectangle(surface, border),

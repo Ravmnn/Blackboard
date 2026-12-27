@@ -111,6 +111,7 @@ struct LineTextInputStateStyle
 struct Style
 {
     AnimationStyle animation;
+    AnimationStyle layout_animation;
 
     RoundedRectangleStyle panel;
 

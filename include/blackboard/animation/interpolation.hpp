@@ -28,7 +28,7 @@ public:
 
     ExponentialInterpolation(const T& current) noexcept : ExponentialInterpolation(current, 0)
     {
-        this->immediate = false;
+        this->immediate = true;
     }
 
 

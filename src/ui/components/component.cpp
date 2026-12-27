@@ -222,7 +222,7 @@ Rectangle Component::content_box() const noexcept
 
 const LayoutSpec& Component::spec() const noexcept
 {
-    static constexpr LayoutSpec Default{};
+    static const LayoutSpec Default{};
     return layout ? *layout : Default;
 }
 
@@ -306,6 +306,37 @@ void Component::allocate(Rectangle slot, Alignment horizontal, Alignment vertica
         slot.y + aligned_offset(rules.vertical.value_or(vertical), slot.height - size.y),
         size.x, size.y
     };
+}
+
+
+void Component::animate_allocation() noexcept
+{
+    if (!layout)
+        return;
+
+    auto& springs = layout->animation;
+    if (!allocation_)
+    {
+        springs.initialized_ = false;
+        return;
+    }
+
+    // Advance only after layout has set the targets, not during the geometry measurement pass.
+    const auto advance = [&springs](animation::Spring<Vector2>& spring, Vector2 target, bool animate)
+    {
+        if (springs.initialized_ && animate && !spring.immediate && spring.speed > 0)
+            spring.set_target_and_update(target);
+        else
+            spring.set_value_immediately(target);
+
+        return spring.current;
+    };
+
+    auto& box = *allocation_;
+    const auto position = advance(springs.position, { box.x, box.y }, layout->animate_position);
+    const auto size = Vector2Max({}, advance(springs.size, { box.width, box.height }, layout->animate_size));
+    box = { position.x, position.y, size.x, size.y };
+    springs.initialized_ = true;
 }
 
 

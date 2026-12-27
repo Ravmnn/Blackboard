@@ -24,6 +24,14 @@ const bb::ui::Style& ContextComponentFactory::theme() const noexcept
 void ContextComponentFactory::initialize_component_animation(Component& component) const noexcept
 {
     component.relative_position = context.style.animation.create_spring(component.relative_position.current);
+
+    if (!component.layout)
+        return;
+
+    const auto& layout_animation = context.style.layout_animation;
+    auto& animation = component.layout->animation;
+    for (auto* spring : { &animation.position, &animation.size })
+        *spring = layout_animation.create_spring(spring->target);
 }
 
 

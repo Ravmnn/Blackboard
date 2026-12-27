@@ -2,12 +2,15 @@
 
 #include <algorithm>
 
+#include <blackboard/ui/style.hpp>
+
 
 
 
 using
 bb::ui::Insets,
-bb::ui::LayoutSize;
+bb::ui::LayoutSize,
+bb::ui::LayoutSpec;
 
 
 
@@ -56,4 +59,14 @@ float LayoutSize::resolve(float preferred, float available) const noexcept
         return clamp(available * value);
 
     return preferred;
+}
+
+
+
+
+LayoutSpec::Animation::Animation() noexcept :
+    position({}),
+    size({})
+{
+    size.min = Vector2{};
 }

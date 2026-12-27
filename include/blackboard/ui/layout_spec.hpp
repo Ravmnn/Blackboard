@@ -6,6 +6,8 @@
 
 #include <raylib.h>
 
+#include <blackboard/animation/spring.hpp>
+
 
 
 
@@ -69,11 +71,31 @@ struct LayoutSize
 
 struct LayoutSpec
 {
+    class Animation
+    {
+    private:
+        friend class Component;
+
+        bool initialized_ = false;
+
+
+    public:
+        animation::Spring<Vector2> position; // Allocated top-left before the relative offset.
+        animation::Spring<Vector2> size;
+
+
+        Animation() noexcept;
+    };
+
+
     LayoutSize width;
     LayoutSize height;
     Insets margin;
     std::optional<Alignment> horizontal;
     std::optional<Alignment> vertical;
+    bool animate_position = false; // Animate changes to the position assigned by layout.
+    bool animate_size = false; // Animate changes to the size assigned by layout.
+    Animation animation;
 
 
     [[nodiscard]] static LayoutSpec aligned(Alignment horizontal, Alignment vertical) noexcept {

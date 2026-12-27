@@ -114,7 +114,7 @@ void App::initialize_app() noexcept
 void App::initialize_keybindings() noexcept
 {
     auto& bindings = ui_context->keybindings;
-    bindings.bind("blackboard.app.exit", { KEY_ESCAPE }, [] { exit_requested_ = true; });
+    bindings.bind("blackboard.app.exit", { KEY_ESCAPE }, &App::request_exit);
     bindings.bind("blackboard.debug.profiler", { KEY_F1 }, [] { ProfilerImGui::is_open = !ProfilerImGui::is_open; });
     bindings.bind("blackboard.debug.logger", { KEY_F2 }, [] { LoggerImGui::is_open = !LoggerImGui::is_open; });
     bindings.bind("blackboard.debug.system_info", { KEY_F3 }, [] { SystemInfoImGui::is_open = !SystemInfoImGui::is_open; });

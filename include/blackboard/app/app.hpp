@@ -38,6 +38,7 @@ public:
 
 
     [[nodiscard]] static bool is_open() noexcept { return !exit_requested_ && !WindowShouldClose(); }
+    static void request_exit() noexcept { exit_requested_ = true; }
 
 
 private:

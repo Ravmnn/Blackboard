@@ -50,6 +50,7 @@ private:
     void initialize_impl() noexcept final;
     void measure(Vector2 available, bool animate) noexcept;
     void allocate(Rectangle slot, Alignment horizontal, Alignment vertical) noexcept;
+    void animate_allocation() noexcept;
     [[nodiscard]] Vector2 resolve_size(Rectangle slot) const noexcept;
     [[nodiscard]] static float aligned_offset(Alignment alignment, float space) noexcept;
     [[nodiscard]] const LayoutSpec& spec() const noexcept;

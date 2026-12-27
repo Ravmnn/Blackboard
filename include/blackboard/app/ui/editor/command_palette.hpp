@@ -1,5 +1,9 @@
 #pragma once
 
+#include <string>
+#include <string_view>
+
+#include <blackboard/app/ui/editor/command_entry.hpp>
 #include <blackboard/ui/components/layout_frame.hpp>
 #include <blackboard/ui/components/line_text_input_frame.hpp>
 #include <blackboard/ui/components/popup.hpp>
@@ -30,8 +34,29 @@ public:
 
 class CommandList : public ui::LayoutFrame
 {
+private:
+    std::string query_;
+    ui::Text* empty_message_ = nullptr;
+
+
 public:
+    Event<> command_selected;
+
+
     explicit CommandList(const ui::RoundedRectangleStyle& style = {}) noexcept;
+
+
+    void add_command(std::string name, CommandEntry::Action action) noexcept;
+    void filter(std::string_view query) noexcept;
+    void execute_first_match() noexcept;
+
+
+protected:
+    void initialize() noexcept override;
+
+
+private:
+    void update_matches() noexcept;
 };
 
 

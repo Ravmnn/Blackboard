@@ -38,8 +38,12 @@ LineTextInput::LineTextInput(Vector2 position, Vector2 size, std::string placeho
 
 void LineTextInput::set_text(std::string text) noexcept
 {
-    text_.set_text(single_line(std::move(text)));
+    text = single_line(std::move(text));
+    const bool changed = text != this->text();
+    text_.set_text(std::move(text));
     set_caret_position(this->text().size());
+    if (changed)
+        text_changed.trigger(this->text());
 }
 
 
@@ -337,9 +341,12 @@ void LineTextInput::erase(TextInputCaret::Direction direction, bool by_word) noe
 void LineTextInput::replace_selection(std::string_view replacement) noexcept
 {
     const auto [first, last] = std::minmax(anchor_position_, caret_position_);
+    const bool changed = std::string_view(text()).substr(first, last - first) != replacement;
     text_.text_.replace(first, last - first, replacement);
     caret_position_ = anchor_position_ = first + replacement.size();
     caret_->reset();
+    if (changed)
+        text_changed.trigger(text());
 }
 
 

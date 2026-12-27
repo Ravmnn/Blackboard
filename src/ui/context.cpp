@@ -172,6 +172,8 @@ void Context::arrange_component(Component& component) noexcept
     if (!component.participates())
         return;
 
+    // The parent has finalized the target; descendants must use the displayed box.
+    component.animate_allocation();
     component.arrange();
     for (const auto& child : component.children_)
         arrange_component(*child);

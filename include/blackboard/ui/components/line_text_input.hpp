@@ -38,6 +38,7 @@ public:
     LineTextInputStateStyle state_style;
     StateStyle current_style = nullptr; // Null identifies the normal state.
 
+    Event<std::string> text_changed; // Delivers a snapshot after the text and caret are updated.
     Event<std::string> submitted; // Delivers a snapshot of the current text.
     bool clear_on_submit = false;
 

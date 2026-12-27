@@ -39,7 +39,7 @@ public:
 
     Spring(const T& current) noexcept : Spring(current, 0, 0)
     {
-        this->immediate = false;
+        this->immediate = true;
     }
 
 
