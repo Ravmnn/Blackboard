@@ -24,7 +24,7 @@ public:
 
 
     void set_both_color(const Color& color) noexcept { this->color = outline_color = color; }
-    void set_both_opacity(const uint8_t opacity) noexcept { color.target.a = outline_color.target.a = opacity; }
+    void set_opacity(const uint8_t opacity) noexcept { color.target.a = outline_color.target.a = opacity; }
 };
 
 

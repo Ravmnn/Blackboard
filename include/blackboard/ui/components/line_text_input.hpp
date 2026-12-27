@@ -1,5 +1,6 @@
 #pragma once
 
+#include <blackboard/event.hpp>
 #include <blackboard/ui/components/text.hpp>
 #include <blackboard/ui/components/text_input_caret.hpp>
 
@@ -36,6 +37,9 @@ public:
 
     LineTextInputStateStyle state_style;
     StateStyle current_style = nullptr; // Null identifies the normal state.
+
+    Event<std::string> submitted; // Delivers a snapshot of the current text.
+    bool clear_on_submit = false;
 
 
     LineTextInput(Vector2 position, Vector2 size, std::string placeholder = {}, const LineTextInputStateStyle& style = {}) noexcept;
@@ -82,6 +86,7 @@ private:
     void update_pointer() noexcept;
     void update_keyboard() noexcept;
     void initialize_keybindings();
+    void submit() noexcept;
     void reserve_printable_key(KeyboardKey key) noexcept;
     void select_all() noexcept;
     void copy_selection(bool cut) noexcept;

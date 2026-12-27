@@ -30,7 +30,7 @@ ColorMenuButton::ColorMenuButton(const Color& color) noexcept
 
 void ColorMenuButton::set_opacity(const uint8_t opacity) noexcept
 {
-    set_both_opacity(opacity);
+    Shape::set_opacity(opacity);
     color.current.a = outline_color.current.a = opacity;
 }
 

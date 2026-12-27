@@ -42,6 +42,8 @@ class CommandPalette : public ui::Popup<ui::Layout>
 private:
     static constexpr Vector2 HiddenInputPosition{ 0, -100 };
     static constexpr Vector2 ShownInputPosition{ 0, 10 };
+    static constexpr Vector2 HiddenListPosition{ 0, 0 };
+    static constexpr Vector2 ShownListPosition{ 0, 20 };
 
     Component& focus_to_restore_;
 

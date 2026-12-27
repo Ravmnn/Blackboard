@@ -238,8 +238,21 @@ void LineTextInput::initialize_keybindings()
     bind_editing_key("text_input.move_end", KEY_END, [this] { set_caret_position(text().size(), is_shift_down()); });
     bind_editing_key("text_input.backspace", KEY_BACKSPACE, [this] { erase(Direction::Left, is_ctrl_down()); });
     bind_editing_key("text_input.delete", KEY_DELETE, [this] { erase(Direction::Right, is_ctrl_down()); });
+
+    keybindings.bind("text_input.submit", { KEY_ENTER }, [this] { submit(); }, false, can_handle_key);
+    keybindings.bind("text_input.submit_keypad", { KEY_KP_ENTER }, [this] { submit(); }, false, can_handle_key);
 }
 
+
+void LineTextInput::submit() noexcept
+{
+    update_keyboard(); // Keyboard bindings run before the component drains the character queue.
+    std::string submitted_text = text();
+    if (clear_on_submit)
+        set_text({});
+
+    submitted.trigger(std::move(submitted_text));
+}
 
 
 

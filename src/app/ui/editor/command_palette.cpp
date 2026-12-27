@@ -21,6 +21,7 @@ CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
     layout = LayoutSpec::centered();
     layout->width = LayoutSize::percent( 0.4);
 
+    content.clear_on_submit = true;
     content.padding = ui::Insets::symmetric(0, 16);
 }
 
@@ -43,8 +44,8 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
     ui::LayoutFrame(ui::Layout::Direction::Row, ui::Layout::Metrics::centered(), style)
 {
     layout = LayoutSpec::centered();
-    layout->width = LayoutSize::percent(0.6);
-    layout->height = LayoutSize::percent(0.5);
+    layout->width = LayoutSize::percent(0.5);
+    layout->height = LayoutSize::percent(0.4);
 }
 
 
@@ -69,18 +70,23 @@ CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
 void CommandPalette::initialize() noexcept
 {
     add_child(context->factory.create_line_text_input_frame<CommandInput>());
-    //add_child(context->factory.create_layout_frame<CommandList>());
+    add_child(context->factory.create_layout_frame<CommandList>());
 
     input = get_child<CommandInput>();
     input->relative_position.set_value_immediately(HiddenInputPosition);
+    input->content.submitted.subscribe([this](const std::string&) { hide(); });
 
     list = get_child<CommandList>();
+    list->relative_position.set_value_immediately(HiddenListPosition);
 }
 
 
 void CommandPalette::on_show() noexcept
 {
     input->relative_position = ShownInputPosition;
+    list->relative_position = ShownListPosition;
+    list->set_opacity(255);
+
     context->set_focus_to(&input->content);
 }
 
@@ -88,4 +94,6 @@ void CommandPalette::on_show() noexcept
 void CommandPalette::on_hide() noexcept
 {
     input->relative_position = HiddenInputPosition;
+    list->relative_position = HiddenListPosition;
+    list->set_opacity(0);
 }
