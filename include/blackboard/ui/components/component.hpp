@@ -52,7 +52,7 @@ private:
     void allocate(Rectangle slot, Alignment horizontal, Alignment vertical) noexcept;
     void animate_allocation(bool advance_animations) noexcept;
     [[nodiscard]] Vector2 resolve_size(Rectangle slot) const noexcept;
-    [[nodiscard]] static float aligned_offset(Alignment alignment, float space) noexcept;
+    [[nodiscard]] static float aligned_offset(Alignment alignment, float space, bool clamp = true) noexcept;
     [[nodiscard]] const LayoutSpec& spec() const noexcept;
     [[nodiscard]] bool participates() const noexcept { return visible && !removal_requested_; }
     [[nodiscard]] bool has_running_animations() const noexcept;

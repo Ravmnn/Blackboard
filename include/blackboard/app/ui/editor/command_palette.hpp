@@ -1,11 +1,8 @@
 #pragma once
 
-#include <string>
-#include <string_view>
-
-#include <blackboard/app/ui/editor/command_entry.hpp>
-#include <blackboard/ui/components/layout_frame.hpp>
-#include <blackboard/ui/components/line_text_input_frame.hpp>
+#include <blackboard/app/ui/editor/command_input.hpp>
+#include <blackboard/app/ui/editor/command_list.hpp>
+#include <blackboard/ui/components/layout.hpp>
 #include <blackboard/ui/components/popup.hpp>
 
 
@@ -13,51 +10,6 @@
 
 namespace bb::editor
 {
-
-
-
-
-class CommandInput : public ui::LineTextInputFrame
-{
-private:
-    static constexpr Vector2 Size{ 420, 40 };
-
-
-public:
-    explicit CommandInput(const ui::LineTextInputStateStyle& style = {}) noexcept;
-};
-
-
-
-
-class CommandList : public ui::LayoutFrame
-{
-private:
-    std::string query_;
-    ui::Text* empty_message_ = nullptr;
-
-
-public:
-    Event<> command_selected;
-
-
-    explicit CommandList(const ui::RoundedRectangleStyle& style = {}) noexcept;
-
-
-    void add_command(std::string name, CommandEntry::Action action) noexcept;
-    void filter(std::string_view query) noexcept;
-    void move_selection(bool backwards) noexcept;
-    void execute_selection() noexcept;
-
-
-protected:
-    void initialize() noexcept override;
-
-
-private:
-    void update_matches() noexcept;
-    void select_entry(const CommandEntry* selected) noexcept;
-};
 
 
 

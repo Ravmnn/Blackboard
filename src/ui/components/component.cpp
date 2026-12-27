@@ -287,9 +287,9 @@ Vector2 Component::resolve_size(Rectangle slot) const noexcept
 }
 
 
-float Component::aligned_offset(Alignment alignment, float space) noexcept
+float Component::aligned_offset(Alignment alignment, float space, bool clamp) noexcept
 {
-    if (alignment == Alignment::Start || space <= 0)
+    if (alignment == Alignment::Start || (clamp && space <= 0))
         return 0;
 
     return alignment == Alignment::Center ? space / 2 : space;
@@ -302,8 +302,8 @@ void Component::allocate(Rectangle slot, Alignment horizontal, Alignment vertica
     slot = rules.margin.scaled(1).inset(slot);
     const auto size = resolve_size(slot);
     allocation_ = {
-        slot.x + aligned_offset(rules.horizontal.value_or(horizontal), slot.width - size.x),
-        slot.y + aligned_offset(rules.vertical.value_or(vertical), slot.height - size.y),
+        slot.x + aligned_offset(rules.horizontal.value_or(horizontal), slot.width - size.x, rules.clamp_alignment),
+        slot.y + aligned_offset(rules.vertical.value_or(vertical), slot.height - size.y, rules.clamp_alignment),
         size.x, size.y
     };
 }

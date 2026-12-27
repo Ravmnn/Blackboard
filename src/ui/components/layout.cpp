@@ -172,12 +172,12 @@ float Layout::place_linear_child(Component& child, Rectangle content, float offs
     {
         const auto alignment = rules.vertical.value_or(metrics.vertical);
         box.x += offset;
-        box.y += aligned_offset(alignment, content.height - margin.y - box.height);
+        box.y += aligned_offset(alignment, content.height - margin.y - box.height, rules.clamp_alignment);
         return margin.x + box.width;
     }
 
     const auto alignment = rules.horizontal.value_or(metrics.horizontal);
-    box.x += aligned_offset(alignment, content.width - margin.x - box.width);
+    box.x += aligned_offset(alignment, content.width - margin.x - box.width, rules.clamp_alignment);
     box.y += offset;
     return margin.y + box.height;
 }
