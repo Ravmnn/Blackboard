@@ -19,6 +19,7 @@ private:
     std::vector<std::unique_ptr<Component>> components_;
     std::vector<Component*> components_with_mouse_input_;
     Component* component_with_focus_ = nullptr;
+    bool layout_refresh_requested_ = false;
 
 
 public:
@@ -36,6 +37,7 @@ public:
 
     void update() noexcept override;
     void draw() noexcept override;
+    void request_layout_refresh() noexcept { layout_refresh_requested_ = true; }
 
 
     void add_component(std::unique_ptr<Component> component) noexcept;
@@ -54,7 +56,8 @@ private:
     void update_focus() noexcept;
     void route_keyboard_input() noexcept;
     void dispatch_keybinding(KeyChord chord, bool repeated) noexcept;
-    void arrange_component(Component& component) noexcept;
+    void layout_components(Rectangle viewport, bool advance_animations) noexcept;
+    void arrange_component(Component& component, bool advance_animations) noexcept;
     void route_mouse_input(Component& component, Rectangle viewport, bool window_focused) noexcept;
     void update_component(Component& component, bool exiting = false) noexcept;
     void draw_component(Component& component, Rectangle viewport, bool scissor_active) noexcept;

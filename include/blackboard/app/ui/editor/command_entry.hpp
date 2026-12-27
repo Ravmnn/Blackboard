@@ -22,7 +22,9 @@ public:
 
 
 private:
+    Color selected_color_;
     Action action_;
+    bool selected_ = false;
 
 
 public:
@@ -31,10 +33,14 @@ public:
 
 
     [[nodiscard]] bool matches(std::string_view query) const noexcept;
+    [[nodiscard]] bool is_selected() const noexcept { return selected_; }
+    void set_selected(bool selected) noexcept { selected_ = selected; }
     void execute() noexcept;
 
 
 protected:
+    void update_self() noexcept override;
+    void on_press(const MouseButtonEvent& /*unused*/) noexcept override {} // Keep keyboard focus in the input.
     void on_click(const MouseButtonEvent& /*unused*/) noexcept override { execute(); }
 };
 

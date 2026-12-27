@@ -165,7 +165,8 @@ void LineTextInput::update_pointer() noexcept
     if (!captures_button(MOUSE_BUTTON_LEFT))
     {
         dragging_ = false;
-        if (pressed && !context->disable_mouse_input && context->has_input_focus(*this))
+        if (pressed && !context->disable_mouse_input && context->has_input_focus(*this)
+            && !(keep_focus_on_outside_press && keep_focus_on_outside_press()))
             context->set_focus_to(nullptr);
         return;
     }

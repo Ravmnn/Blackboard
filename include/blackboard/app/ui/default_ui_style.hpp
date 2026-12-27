@@ -46,7 +46,7 @@ struct DefaultUiStyle
         return {
             .animation = {
                 .spring_speed = 24,
-                .spring_damping = 0.5
+                .spring_damping = 0.55
             },
 
             .layout_animation = {

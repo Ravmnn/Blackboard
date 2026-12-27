@@ -309,7 +309,7 @@ void Component::allocate(Rectangle slot, Alignment horizontal, Alignment vertica
 }
 
 
-void Component::animate_allocation() noexcept
+void Component::animate_allocation(bool advance_animations) noexcept
 {
     if (!layout)
         return;
@@ -322,10 +322,14 @@ void Component::animate_allocation() noexcept
     }
 
     // Advance only after layout has set the targets, not during the geometry measurement pass.
-    const auto advance = [&springs](animation::Spring<Vector2>& spring, Vector2 target, bool animate)
+    const auto apply = [&springs, advance_animations](animation::Spring<Vector2>& spring, Vector2 target, bool animate)
     {
         if (springs.initialized_ && animate && !spring.immediate && spring.speed > 0)
-            spring.set_target_and_update(target);
+        {
+            spring.target = target;
+            if (advance_animations)
+                spring.update();
+        }
         else
             spring.set_value_immediately(target);
 
@@ -333,8 +337,8 @@ void Component::animate_allocation() noexcept
     };
 
     auto& box = *allocation_;
-    const auto position = advance(springs.position, { box.x, box.y }, layout->animate_position);
-    const auto size = Vector2Max({}, advance(springs.size, { box.width, box.height }, layout->animate_size));
+    const auto position = apply(springs.position, { box.x, box.y }, layout->animate_position);
+    const auto size = Vector2Max({}, apply(springs.size, { box.width, box.height }, layout->animate_size));
     box = { position.x, position.y, size.x, size.y };
     springs.initialized_ = true;
 }

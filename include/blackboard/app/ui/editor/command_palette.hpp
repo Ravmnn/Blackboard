@@ -46,7 +46,8 @@ public:
 
     void add_command(std::string name, CommandEntry::Action action) noexcept;
     void filter(std::string_view query) noexcept;
-    void execute_first_match() noexcept;
+    void move_selection(bool backwards) noexcept;
+    void execute_selection() noexcept;
 
 
 protected:
@@ -55,6 +56,7 @@ protected:
 
 private:
     void update_matches() noexcept;
+    void select_entry(const CommandEntry* selected) noexcept;
 };
 
 
@@ -86,6 +88,10 @@ protected:
     void on_hide() noexcept override;
 
     Component* focus_after_hide() noexcept override { return &focus_to_restore_; }
+
+
+private:
+    void register_default_commands() noexcept;
 };
 
 

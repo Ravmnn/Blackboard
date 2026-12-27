@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include <blackboard/event.hpp>
 #include <blackboard/ui/components/text.hpp>
 #include <blackboard/ui/components/text_input_caret.hpp>
@@ -40,6 +42,7 @@ public:
 
     Event<std::string> text_changed; // Delivers a snapshot after the text and caret are updated.
     Event<std::string> submitted; // Delivers a snapshot of the current text.
+    std::function<bool()> keep_focus_on_outside_press; // Allows a companion control to handle the press without taking focus.
     bool clear_on_submit = false;
 
 

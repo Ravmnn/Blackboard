@@ -1,10 +1,10 @@
 #include <blackboard/app/ui/editor/command_palette.hpp>
 
+#include <algorithm>
 #include <utility>
 
 #include <raylib.h>
 
-#include <blackboard/app/app.hpp>
 #include <blackboard/ui/context.hpp>
 
 
@@ -52,8 +52,10 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
 void CommandList::initialize() noexcept
 {
     auto message = context->factory.create_text(Vector2{}, "No matching commands");
+    message->padding = ui::Insets::symmetric(3);
     message->layout = LayoutSpec::centered();
     message->overflow = ui::TextOverflow::EllipseEnd;
+
     empty_message_ = message.get();
     content.add_child(std::move(message));
     update_matches();
@@ -84,23 +86,70 @@ void CommandList::filter(std::string_view query) noexcept
 
 void CommandList::update_matches() noexcept
 {
-    bool has_match = false;
+    bool layout_changed = false;
+    CommandEntry* first_match = nullptr;
     for (const auto& child : content.children())
         if (auto* entry = child->as<CommandEntry>())
         {
-            entry->visible = entry->matches(query_);
-            has_match |= entry->visible;
+            const bool matches = entry->matches(query_);
+            layout_changed |= entry->visible != matches;
+            entry->visible = matches;
+            if (!first_match && entry->accepts_interaction())
+                first_match = entry;
+
+            entry->set_selected(entry == first_match);
         }
 
     if (empty_message_)
-        empty_message_->visible = !has_match;
+    {
+        const bool show_message = first_match == nullptr;
+        layout_changed |= empty_message_->visible != show_message;
+        empty_message_->visible = show_message;
+    }
+
+    if (layout_changed && context)
+        context->request_layout_refresh();
 }
 
 
-void CommandList::execute_first_match() noexcept
+void CommandList::move_selection(bool backwards) noexcept
+{
+    CommandEntry* first_match = nullptr;
+    CommandEntry* previous_match = nullptr;
+    for (const auto& child : content.children())
+    {
+        auto* entry = child->as<CommandEntry>();
+        if (!entry || !entry->accepts_interaction())
+            continue;
+
+        if (!first_match)
+            first_match = entry;
+
+        if (previous_match && (backwards ? entry->is_selected() : previous_match->is_selected()))
+        {
+            select_entry(backwards ? previous_match : entry);
+            return;
+        }
+
+        previous_match = entry;
+    }
+
+    select_entry(backwards ? previous_match : first_match); // Wrap at the ends of the filtered list.
+}
+
+
+void CommandList::select_entry(const CommandEntry* selected) noexcept
 {
     for (const auto& child : content.children())
-        if (auto* entry = child->as<CommandEntry>(); entry && entry->accepts_interaction())
+        if (auto* entry = child->as<CommandEntry>())
+            entry->set_selected(entry == selected);
+}
+
+
+void CommandList::execute_selection() noexcept
+{
+    for (const auto& child : content.children())
+        if (auto* entry = child->as<CommandEntry>(); entry && entry->is_selected() && entry->accepts_interaction())
         {
             entry->execute();
             return;
@@ -135,26 +184,35 @@ void CommandPalette::initialize() noexcept
     list = get_child<CommandList>();
     list->relative_position.set_value_immediately(HiddenListPosition);
     list->command_selected.subscribe([this] { hide(); });
-    list->add_command("Toggle Fullscreen", &ToggleFullscreen);
-    list->add_command("Minimize Window", &MinimizeWindow);
-    list->add_command("Exit Application", &App::request_exit);
+    register_default_commands();
 
     input->content.text_changed.subscribe([this](const std::string& query) { list->filter(query); });
-    input->content.submitted.subscribe([this](const std::string& query)
+    input->content.submitted.subscribe([this](const std::string&) { list->execute_selection(); });
+    input->keybindings.bind("blackboard.command_palette.previous", { KEY_UP }, [this] { list->move_selection(true); }, true);
+    input->keybindings.bind("blackboard.command_palette.next", { KEY_DOWN }, [this] { list->move_selection(false); }, true);
+
+    input->content.keep_focus_on_outside_press = [this]
     {
-        if (!query.empty())
-            list->execute_first_match();
-    });
+        return std::ranges::any_of(context->components_with_mouse_input(), [this](Component* component)
+        {
+            const auto* entry = component->as<CommandEntry>();
+            return entry && entry->is_child_of(*list) && entry->captures_button(CommandEntry::MainButtonId);
+        });
+    };
 }
 
 
 void CommandPalette::on_show() noexcept
 {
-    input->content.set_text({});
     input->relative_position = ShownInputPosition;
     list->relative_position = ShownListPosition;
     list->set_opacity(255);
     list->content.visible = true;
+
+    if (input->content.text().empty())
+        list->filter({});
+    else
+        input->content.set_text({});
 
     context->set_focus_to(&input->content);
 }

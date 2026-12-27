@@ -83,20 +83,8 @@ void Context::update() noexcept
     update_focus();
 
     const Rectangle viewport{0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
-    for (size_t index = 0; index < components_.size(); ++index)
-    {
-        auto* component = components_[index].get(); // Initialization can append roots without moving the components.
-        if (!component->participates())
-            continue;
-
-        component->measure({viewport.width, viewport.height}, true);
-        if (!component->participates())
-            continue;
-
-        if (component->layout)
-            component->allocate(viewport, Alignment::Start, Alignment::Start);
-        arrange_component(*component);
-    }
+    layout_refresh_requested_ = false;
+    layout_components(viewport, true);
 
     route_keyboard_input();
 
@@ -110,6 +98,12 @@ void Context::update() noexcept
     update_focus();
     std::erase_if(components_with_mouse_input_, [](const auto* component) { return !component->accepts_interaction(); });
     remove_requested_components(components_);
+
+    if (layout_refresh_requested_)
+    {
+        layout_refresh_requested_ = false;
+        layout_components(viewport, false); // Reflect input-driven changes before drawing, without advancing animations twice.
+    }
 
     Profiler::end();
 }
@@ -167,16 +161,35 @@ void Context::dispatch_keybinding(KeyChord chord, bool repeated) noexcept
 }
 
 
-void Context::arrange_component(Component& component) noexcept
+void Context::layout_components(Rectangle viewport, bool advance_animations) noexcept
+{
+    for (size_t index = 0; index < components_.size(); ++index)
+    {
+        auto* component = components_[index].get(); // Initialization can append roots without moving the components.
+        if (!component->participates())
+            continue;
+
+        component->measure({ viewport.width, viewport.height }, advance_animations);
+        if (!component->participates())
+            continue;
+
+        if (component->layout)
+            component->allocate(viewport, Alignment::Start, Alignment::Start);
+        arrange_component(*component, advance_animations);
+    }
+}
+
+
+void Context::arrange_component(Component& component, bool advance_animations) noexcept
 {
     if (!component.participates())
         return;
 
     // The parent has finalized the target; descendants must use the displayed box.
-    component.animate_allocation();
+    component.animate_allocation(advance_animations);
     component.arrange();
     for (const auto& child : component.children_)
-        arrange_component(*child);
+        arrange_component(*child, advance_animations);
 }
 
 
