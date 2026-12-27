@@ -70,7 +70,7 @@ void CommandList::add_command(std::string name, CommandEntry::Action action) noe
     if (!action)
         return;
 
-    auto entry = context->factory.create_button<CommandEntry>(std::move(name), [this, action = std::move(action)]
+    auto entry = context->factory.create_text_button<CommandEntry>(std::move(name), [this, action = std::move(action)]
     {
         command_selected.trigger(); // Close the palette before the action can change window focus.
         action();

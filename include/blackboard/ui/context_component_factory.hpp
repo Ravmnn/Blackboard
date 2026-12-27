@@ -9,6 +9,7 @@
 #include <blackboard/ui/components/layout_frame.hpp>
 #include <blackboard/ui/components/line_text_input_frame.hpp>
 #include <blackboard/ui/components/radial_layout.hpp>
+#include <blackboard/ui/components/text_button.hpp>
 #include <blackboard/ui/components/text_frame.hpp>
 #include <blackboard/ui/components/text_link_frame.hpp>
 #include <blackboard/ui/components/text_web_link_frame.hpp>
@@ -129,6 +130,23 @@ public:
         auto button = std::make_unique<T>(std::forward<Args>(args)..., theme().button);
         initialize_rounded_rectangle_animation(*button);
         return button;
+    }
+
+
+
+
+    template <typename T = TextButton, typename... Args>
+        requires std::derived_from<T, TextButton> && std::constructible_from<T, Args..., const TextStyle&, const ButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_text_button(Args&&... args) const noexcept
+    {
+        auto button = create_button<T>(std::forward<Args>(args)..., theme().button_text);
+        initialize_text_animation(button->TextButton::text);
+        return button;
+    }
+
+    [[nodiscard]] std::unique_ptr<TextButton> create_text_button(const Vector2& position, const Vector2& size, std::string text) const noexcept
+    {
+        return create_text_button<TextButton>(position, size, std::move(text));
     }
 
 

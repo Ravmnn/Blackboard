@@ -127,6 +127,7 @@ struct Style
     TextLinkStateStyle text_web_link;
 
     LineTextInputStateStyle line_text_input;
+    TextStyle button_text{ .color = BLACK };
 
 
     template <typename StateStyle, typename Update>

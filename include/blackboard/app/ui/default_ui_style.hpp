@@ -43,14 +43,16 @@ struct DefaultUiStyle
         };
 
 
-        constexpr ui::AnimationStyle animation_style = {
-            .spring_speed = 24,
-            .spring_damping = 0.5
-        };
-
         return {
-            .animation = animation_style,
-            .layout_animation = animation_style,
+            .animation = {
+                .spring_speed = 24,
+                .spring_damping = 0.5
+            },
+
+            .layout_animation = {
+                .spring_speed = 24,
+                .spring_damping = 0.7
+            },
 
 
             .panel = rectangle(surface, border),
@@ -90,7 +92,9 @@ struct DefaultUiStyle
                 .pressed = ui::LineTextInputStyle{ rectangle(pressed, accent_pressed), text(foreground) },
                 .focused = ui::LineTextInputStyle{ rectangle(field, accent), text(foreground) },
                 .disabled = ui::LineTextInputStyle{ rectangle(surface, raised), text(muted) }
-            }
+            },
+
+            .button_text = text(foreground)
         };
     }
 };
