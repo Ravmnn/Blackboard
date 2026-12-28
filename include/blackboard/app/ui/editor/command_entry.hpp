@@ -22,7 +22,8 @@ public:
 
 
 private:
-    Color selected_color_;
+    ui::TextStyle text_style_;
+
     Action action_;
     bool selected_ = false;
 

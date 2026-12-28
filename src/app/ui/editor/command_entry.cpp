@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <utility>
 
+#include <blackboard/app/ui/default_ui_style.hpp>
+
 
 
 
@@ -25,14 +27,12 @@ CommandEntry::CommandEntry(std::string name, Action action, const ui::TextStyle&
             state.outline_thickness = 0;
         })),
 
-    selected_color_(state_style.normal.color),
+    text_style_(text_style),
     action_(std::move(action))
 {
-    selected_color_.a = 20;
-
     for (auto* state : { &state_style.hovered, &state_style.pressed })
         if (*state)
-            (*state)->color.a = 10;
+            (*state)->color.a = 5;
 
     layout = ui::LayoutSpec{ .width = ui::LayoutSize::fill(), .height = ui::LayoutSize::fixed(28) };
     padding = ui::Insets::symmetric(0, 12);
@@ -52,12 +52,15 @@ bool CommandEntry::matches(std::string_view query) const noexcept
 }
 
 
+
+
 void CommandEntry::update_self() noexcept
 {
     TextButton::update_self();
 
     const auto style = current_style ? (state_style.*current_style).value_or(state_style.normal) : state_style.normal;
-    color = selected_ ? selected_color_ : style.color;
+    color = selected_ ? state_style.hovered->color : style.color;
+    text.color = selected_ ? app::DefaultUiStyle::accent : text_style_.color;
 }
 
 

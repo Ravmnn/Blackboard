@@ -49,8 +49,6 @@ bb::App;
 
 void App::initialize() noexcept
 {
-    (void)AppPaths::resources(); // Verifies if application is running under an AppImage environment.
-
     SetTraceLogLevel(LOG_WARNING);
 
     initialize_logger();

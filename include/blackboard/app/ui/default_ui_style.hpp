@@ -13,36 +13,38 @@ namespace bb::app
 
 struct DefaultUiStyle
 {
+    static constexpr Color surface{ 35, 41, 50, 255 };
+    static constexpr Color field{ 26, 31, 39, 255 };
+    static constexpr Color raised{ 46, 54, 66, 255 };
+    static constexpr Color hovered{ 55, 65, 80, 255 };
+    static constexpr Color pressed{ 40, 49, 62, 255 };
+    static constexpr Color border{ 77, 89, 106, 255 };
+    static constexpr Color foreground{ 210, 216, 244, 255 };
+    static constexpr Color muted{ 143, 155, 172, 255 };
+    static constexpr Color accent{ 143, 188, 241, 255 };
+    static constexpr Color accent_hovered{ 181, 211, 250, 255 };
+    static constexpr Color accent_pressed{ 116, 161, 220, 255 };
+
+
+    static constexpr auto rectangle = [](Color fill, Color outline) constexpr
+    {
+        return ui::RoundedRectangleStyle{ .radius = 10, .color = fill, .outline_thickness = 1, .outline_color = outline };
+    };
+
+    static constexpr auto text = [](Color color, const ui::VariableFont* variable_font)
+    {
+        return ui::TextStyle{
+            .color = color,
+            .selection = { .radius = 2, .color = { 54, 83, 121, 255 } },
+            .variable_font = variable_font
+        };
+    };
+
+
+
+
     [[nodiscard]] static constexpr ui::Style make(const ui::VariableFont* variable_font) noexcept
     {
-        constexpr Color surface{ 35, 41, 50, 255 };
-        constexpr Color field{ 26, 31, 39, 255 };
-        constexpr Color raised{ 46, 54, 66, 255 };
-        constexpr Color hovered{ 55, 65, 80, 255 };
-        constexpr Color pressed{ 40, 49, 62, 255 };
-        constexpr Color border{ 77, 89, 106, 255 };
-        constexpr Color foreground{ 210, 216, 244, 255 };
-        constexpr Color muted{ 143, 155, 172, 255 };
-        constexpr Color accent{ 143, 188, 241, 255 };
-        constexpr Color accent_hovered{ 181, 211, 250, 255 };
-        constexpr Color accent_pressed{ 116, 161, 220, 255 };
-
-
-        const auto rectangle = [](Color fill, Color outline) constexpr
-        {
-            return ui::RoundedRectangleStyle{ .radius = 10, .color = fill, .outline_thickness = 1, .outline_color = outline };
-        };
-
-        const auto text = [variable_font](Color color)
-        {
-            return ui::TextStyle{
-                .color = color,
-                .selection = { .radius = 2, .color = { 54, 83, 121, 255 } },
-                .variable_font = variable_font
-            };
-        };
-
-
         return {
             .animation = {
                 .spring_speed = 24,
@@ -67,34 +69,34 @@ struct DefaultUiStyle
             },
 
 
-            .text = text(foreground),
+            .text = text(foreground, variable_font),
 
             .text_link = {
-                .normal = text(foreground),
-                .hovered = text(accent_hovered),
-                .pressed = text(accent_pressed),
-                .focused = text(accent),
-                .disabled = text(muted)
+                .normal = text(foreground, variable_font),
+                .hovered = text(accent_hovered, variable_font),
+                .pressed = text(accent_pressed, variable_font),
+                .focused = text(accent, variable_font),
+                .disabled = text(muted, variable_font)
             },
 
             .text_web_link = {
-                .normal = text(accent),
-                .hovered = text(accent_hovered),
-                .pressed = text(accent_pressed),
-                .focused = text(accent_hovered),
-                .disabled = text(muted)
+                .normal = text(accent, variable_font),
+                .hovered = text(accent_hovered, variable_font),
+                .pressed = text(accent_pressed, variable_font),
+                .focused = text(accent_hovered, variable_font),
+                .disabled = text(muted, variable_font)
             },
 
 
             .line_text_input = {
-                .normal = ui::LineTextInputStyle{ rectangle(field, border), text(foreground) },
-                .hovered = ui::LineTextInputStyle{ rectangle(surface, border), text(foreground) },
-                .pressed = ui::LineTextInputStyle{ rectangle(pressed, accent_pressed), text(foreground) },
-                .focused = ui::LineTextInputStyle{ rectangle(field, accent), text(foreground) },
-                .disabled = ui::LineTextInputStyle{ rectangle(surface, raised), text(muted) }
+                .normal = ui::LineTextInputStyle{ rectangle(field, border), text(foreground, variable_font) },
+                .hovered = ui::LineTextInputStyle{ rectangle(surface, border), text(foreground, variable_font) },
+                .pressed = ui::LineTextInputStyle{ rectangle(pressed, accent_pressed), text(foreground, variable_font) },
+                .focused = ui::LineTextInputStyle{ rectangle(field, accent), text(foreground, variable_font) },
+                .disabled = ui::LineTextInputStyle{ rectangle(surface, raised), text(muted, variable_font) }
             },
 
-            .button_text = text(foreground)
+            .button_text = text(foreground, variable_font)
         };
     }
 };

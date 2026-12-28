@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdio>
 #include <cstdlib>
 
 #include <filesystem>
@@ -28,10 +27,7 @@ public:
         const char* app_dir = std::getenv("APPDIR");
 
         if (app_dir == nullptr || app_dir[0] == '\0')
-        {
-            std::fputs("Error: APPDIR is not set; run Blackboard as an AppImage.\n", stderr);
-            std::exit(EXIT_FAILURE);
-        }
+            return "./resources"; // Path of resources folder when in a development environment.
 
         return std::filesystem::path(app_dir) / "usr/share" / App::Name;
     }
