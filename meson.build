@@ -21,8 +21,12 @@ raylib_dep = subproject('raylib').get_variable('raylib_dep')
 imgui_dep = subproject('imgui').get_variable('imgui_dep')
 platform_folders_dep = subproject('platform_folders').get_variable('platform_folders_dep')
 hwinfo_dep = subproject('hwinfo').get_variable('hwinfo_dep')
+portable_file_dialogs_dep = subproject('portable_file_dialogs').get_variable('portable_file_dialogs_dep')
 
-global_deps = [math_lib, project_dep, raylib_dep, imgui_dep, platform_folders_dep, hwinfo_dep]
+global_deps = [
+    math_lib, project_dep, raylib_dep, imgui_dep, platform_folders_dep, hwinfo_dep,
+    portable_file_dialogs_dep
+]
 
 
 
