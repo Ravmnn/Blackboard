@@ -32,7 +32,6 @@ struct Action
 class Actions
 {
 private:
-    [[maybe_unused]] editor::Editor& editor_;
     std::vector<Action> actions_;
 
 

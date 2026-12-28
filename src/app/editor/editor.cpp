@@ -271,7 +271,8 @@ void Editor::draw_strokes() noexcept
 void Editor::draw_cached_and_brush_strokes() noexcept
 {
     for (const auto& entry : document_.strokes())
-        stroke_renderer.draw_stroke_mesh_gl(*stroke_meshes_.at(entry.id));
+        if (!entry.stroke.points.empty())
+            stroke_renderer.draw_stroke_mesh_gl(*stroke_meshes_.at(entry.id));
 
     if (!draw_environment.brush.draw_finished())
         if (auto brush_stroke = brush_stroke_mesh())
@@ -285,7 +286,8 @@ void Editor::draw_debug_strokes() noexcept
         return;
 
     for (const auto& entry : document_.strokes())
-        stroke_debug_renderer.draw(stroke_mesh(entry.id));
+        if (!entry.stroke.points.empty())
+            stroke_debug_renderer.draw(stroke_mesh(entry.id));
 
     const auto brush_mesh = stroke_mesh_generator.generate_mesh(draw_environment.brush.stroke());
 
@@ -331,6 +333,9 @@ StrokeMesh* Editor::get_stroke_under_point(const Vector2& point) noexcept
 {
     for (const auto& entry : document_.strokes())
     {
+        if (entry.stroke.points.empty())
+            continue;
+
         auto& mesh = stroke_mesh(entry.id);
         if (StrokeMeshCollider::stroke_contains_point(mesh, point))
             return &mesh;
@@ -344,6 +349,9 @@ StrokeMesh* Editor::get_stroke_intersecting_segment(const Segment& segment) noex
 {
     for (const auto& entry : document_.strokes())
     {
+        if (entry.stroke.points.empty())
+            continue;
+
         auto& mesh = stroke_mesh(entry.id);
         if (!mesh.fade && StrokeMeshCollider::stroke_intersects_with_segment(mesh, segment))
             return &mesh;
@@ -356,8 +364,13 @@ StrokeMesh* Editor::get_stroke_intersecting_segment(const Segment& segment) noex
 StrokeMeshNode* Editor::get_stroke_mesh_node_under_point(const Vector2& point) noexcept
 {
     for (const auto& entry : document_.strokes())
+    {
+        if (entry.stroke.points.empty())
+            continue;
+
         if (auto* node = StrokeMeshCollider::get_stroke_mesh_node_colliding_with_point(stroke_mesh(entry.id), point); node)
             return node;
+    }
 
     return nullptr;
 }
@@ -427,6 +440,9 @@ void Editor::redo() noexcept
 
 void Editor::cache_stroke_mesh(const DocumentStroke& entry) noexcept
 {
+    if (entry.stroke.points.empty())
+        return;
+
     const Stroke clean_stroke = StrokeCleaner().clean(entry.stroke);
     stroke_meshes_.emplace(entry.id, stroke_mesh_generator.generate_mesh_gl(clean_stroke));
 }

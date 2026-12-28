@@ -21,13 +21,7 @@ CanvasCamera::CanvasCamera(const Canvas& canvas, const float min_zoom, const flo
     max_zoom(max_zoom),
     zoom_factor(zoom_factor)
 {
-    target_camera_ = Camera2D{
-        .target = {},
-        .rotation = 0,
-        .zoom = 1
-    };
-
-    camera_ = target_camera_;
+    reset_view();
 }
 
 
@@ -40,6 +34,18 @@ void CanvasCamera::update() noexcept
     update_dragging();
     update_zoom();
     update_interpolation();
+}
+
+
+void CanvasCamera::reset_view() noexcept
+{
+    target_camera_.target = { };
+    target_camera_.zoom = 1;
+    camera_ = target_camera_;
+
+    movement_interpolation_.set_value_immediately(target_camera_.target);
+    zoom_interpolation_.set_value_immediately(target_camera_.zoom);
+    mouse_delta_after_zoom_ = { };
 }
 
 

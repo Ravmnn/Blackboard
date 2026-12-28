@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <unordered_map>
 
 #include <blackboard/ui/focusable.hpp>
@@ -10,6 +11,7 @@
 #include <blackboard/app/editor/palette.hpp>
 #include <blackboard/app/editor/canvas.hpp>
 #include <blackboard/app/editor/document.hpp>
+#include <blackboard/app/editor/document_file.hpp>
 #include <blackboard/app/editor/actions/action_history.hpp>
 #include <blackboard/app/editor/stroke/stroke_mesh_debug_renderer.hpp>
 #include <blackboard/app/editor/stroke/stroke_mesh_gl.hpp>
@@ -65,11 +67,11 @@ private:
 
 
     Document document_;
-    std::optional<std::string> document_file_;
+    std::optional<std::filesystem::path> document_file_;
 
     ActionHistory history_;
 
-    std::unordered_map<StrokeId, std::unique_ptr<StrokeMeshGL>> stroke_meshes_; // One derived mesh per committed stroke; drawing order comes from the document.
+    std::unordered_map<StrokeId, std::unique_ptr<StrokeMeshGL>> stroke_meshes_; // One derived mesh per non-empty stroke; drawing order comes from the document.
 
 
 public:
@@ -110,13 +112,20 @@ public:
 
     StrokeMeshNode* get_stroke_mesh_node_under_point(const Vector2& point) noexcept;
 
-    [[nodiscard]] StrokeMesh& stroke_mesh(StrokeId id) noexcept; // The ID must belong to a current stroke in document().
+    [[nodiscard]] StrokeMesh& stroke_mesh(StrokeId id) noexcept; // The ID must belong to a non-empty stroke in document().
 
 
     void add_stroke(const Stroke& stroke) noexcept;
     void remove_stroke(const StrokeMesh& mesh) noexcept;
     void remove_strokes(std::span<const StrokeMesh* const> meshes) noexcept;
     void set_stroke_color(StrokeId id, Color color) noexcept;
+
+
+    void save_document();
+    void save_document_as();
+    void open_document();
+    void new_document() noexcept;
+    [[nodiscard]] bool has_document_changed() const noexcept;
 
 
     void undo() noexcept;
@@ -140,6 +149,11 @@ private:
     void update_tool_changed_event() noexcept;
     void update_vanish_animations() noexcept;
     void update_effects() noexcept;
+
+
+    void save_document_to(std::filesystem::path path);
+    void replace_document(Document document, std::optional<std::filesystem::path> path) noexcept;
+    static void show_document_file_error(const char* title, const std::filesystem::path& path, DocumentFile::Error error);
 
 
     void cache_stroke_mesh(const DocumentStroke& entry) noexcept;

@@ -1145,7 +1145,7 @@ inline std::string internal::file_dialog::string_result()
 #else
     // Strip the newline character
     auto ret = m_async->result();
-    return ret.back() == '\n' ? ret.substr(0, ret.size() - 1) : ret;
+    return !ret.empty() && ret.back() == '\n' ? ret.substr(0, ret.size() - 1) : ret;
 #endif
 }
 

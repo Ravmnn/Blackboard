@@ -43,6 +43,9 @@ void Selection::update_selection() noexcept
 
     for (const auto& entry : editor().document().strokes())
     {
+        if (entry.stroke.points.empty())
+            continue;
+
         auto& mesh = editor().stroke_mesh(entry.id);
         if (can_add_stroke_to_selection_list(mesh))
             selection_environment.in_selection_strokes_.push_back(&mesh);

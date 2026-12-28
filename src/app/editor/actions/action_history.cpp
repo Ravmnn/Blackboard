@@ -1,4 +1,4 @@
-    #include <blackboard/app/editor/actions/action_history.hpp>
+#include <blackboard/app/editor/actions/action_history.hpp>
 
 #include <utility>
 
@@ -18,6 +18,9 @@ void ActionHistory::execute(std::unique_ptr<Action> action)
 
     if (!action->execute())
         return;
+
+    if (saved_position_ && *saved_position_ > position_)
+        saved_position_.reset(); // The saved state was on the discarded redo branch.
 
     actions_.resize(position_);
     actions_.push_back(std::move(action));
@@ -46,4 +49,5 @@ void ActionHistory::clear() noexcept
 {
     actions_.clear();
     position_ = 0;
+    saved_position_.reset();
 }

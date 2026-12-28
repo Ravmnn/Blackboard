@@ -20,7 +20,7 @@ class CanvasCamera : public Updateable, public Activatable, public Bounds
 {
 private:
     Camera2D camera_;
-    Camera2D target_camera_;
+    Camera2D target_camera_ = { };
 
     Vector2 mouse_delta_after_zoom_;
 
@@ -45,6 +45,7 @@ public:
 
 
     void update() noexcept override;
+    void reset_view() noexcept;
 
 
     void enable() noexcept override { Activatable::enable(); BeginMode2D(camera_); }
