@@ -17,6 +17,7 @@ public:
     animation::Spring<float> radius;
 
 
+    explicit RadialLayout(float radius = 0) noexcept;
     RadialLayout(const Vector2& position, float radius) noexcept;
 
 

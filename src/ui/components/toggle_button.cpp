@@ -8,6 +8,13 @@ using bb::ui::ToggleButton;
 
 
 
+ToggleButton::ToggleButton(const ToggleButtonStateStyle& style) noexcept :
+    ToggleButton({ }, { }, style)
+{
+    layout.emplace();
+}
+
+
 ToggleButton::ToggleButton(const Vector2& position, const Vector2& size, const ToggleButtonStateStyle& style) noexcept
     : Button(position, size, style.untoggled), toggle_state_style(style)
 {}

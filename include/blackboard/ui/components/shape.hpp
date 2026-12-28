@@ -19,6 +19,7 @@ public:
     animation::ExponentialInterpolation<Color> outline_color;
 
 
+    explicit Shape(const Color& color = WHITE, float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
     Shape(const Vector2& position, const Color& color = WHITE, float outline_thickness = 0,
         const Color& outline_color = WHITE) noexcept;
 

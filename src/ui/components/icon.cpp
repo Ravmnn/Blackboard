@@ -12,7 +12,9 @@ using bb::ui::Icon, bb::ui::ResourceLoader;
 
 Icon::Icon(const std::filesystem::path& stem) :
     Icon({ }, DefaultSize, stem)
-{ }
+{
+    layout = LayoutSpec::centered();
+}
 
 
 Icon::Icon(const Vector2& position, const Vector2& size, const std::filesystem::path& stem) :
@@ -24,7 +26,9 @@ Icon::Icon(const Vector2& position, const Vector2& size, const std::filesystem::
 
 Icon::Icon(Texture texture) noexcept :
     Icon({ }, DefaultSize, texture)
-{ }
+{
+    layout = LayoutSpec::centered();
+}
 
 
 Icon::Icon(const Vector2& position, const Vector2& size, Texture texture) noexcept :

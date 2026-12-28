@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string>
+#include <utility>
 
 #include <blackboard/ui/clickable.hpp>
 #include <blackboard/ui/focusable.hpp>
@@ -45,6 +46,15 @@ public:
     ButtonStateStyle state_style;
     StateStyle current_style = nullptr; // Null identifies the normal state.
 
+
+    explicit Button(const ButtonStateStyle& style = {}) noexcept;
+    template <typename Content>
+        requires std::same_as<Content, Label> || std::same_as<Content, IconSource>
+    Button(const ButtonStateStyle& style, Content content) noexcept(std::same_as<Content, Label>) :
+        Button({ }, { }, style, std::move(content))
+    {
+        layout.emplace();
+    }
 
     Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style = {}) noexcept;
     Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style, Label label) noexcept;

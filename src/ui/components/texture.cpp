@@ -8,6 +8,13 @@ using bb::ui::TextureComponent;
 
 
 
+TextureComponent::TextureComponent(const Texture& texture) noexcept :
+    TextureComponent({ }, { }, texture)
+{
+    layout.emplace();
+}
+
+
 TextureComponent::TextureComponent(const Vector2& position, const Vector2& size, const Texture& texture) noexcept :
     Component(position),
 

@@ -15,6 +15,13 @@ using bb::ui::Button;
 
 
 
+Button::Button(const ButtonStateStyle& style) noexcept :
+    Button({ }, { }, style)
+{
+    layout.emplace();
+}
+
+
 Button::Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style) noexcept :
     RoundedRectangle(position, size, style.normal),
     Clickable(MousePositionProvider::screen()),

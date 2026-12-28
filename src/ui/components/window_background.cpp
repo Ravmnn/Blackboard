@@ -11,7 +11,7 @@ using bb::ui::WindowBackground;
 
 
 WindowBackground::WindowBackground(const Color color) noexcept :
-    Component({}),
+    Component(Vector2{ }),
     color(color)
 {
     clip = false; // A background must not write to the UI stencil.

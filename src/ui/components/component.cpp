@@ -15,6 +15,13 @@ bb::ui::LayoutSpec;
 
 
 
+Component::Component() noexcept :
+    Component(Vector2{ })
+{
+    layout.emplace();
+}
+
+
 Component::Component(const Vector2& relative_position) noexcept :
     relative_position(relative_position, 0, 0)
 {

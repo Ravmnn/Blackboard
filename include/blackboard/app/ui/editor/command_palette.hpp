@@ -28,6 +28,7 @@ private:
 public:
     CommandInput* input = nullptr;
     CommandList* list = nullptr;
+    ui::ToggleButton* fullscreen = nullptr;
 
 
     explicit CommandPalette(Component& focus_to_restore) noexcept;
@@ -43,7 +44,7 @@ protected:
 
 
 private:
-    void register_default_commands() noexcept;
+    void register_default_commands() const noexcept;
 };
 
 

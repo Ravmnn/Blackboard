@@ -10,6 +10,13 @@ using bb::ui::Shape;
 
 
 
+Shape::Shape(const Color& color, float outline_thickness, const Color& outline_color) noexcept :
+    Shape({ }, color, outline_thickness, outline_color)
+{
+    layout.emplace();
+}
+
+
 Shape::Shape(const Vector2& position, const Color& color, const float outline_thickness, const Color& outline_color) noexcept
     : Component(position),
 

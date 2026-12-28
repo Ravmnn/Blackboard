@@ -82,6 +82,7 @@ public:
     animation::Spring<Vector2> relative_position; // Animated offset when layout is set.
 
 
+    Component() noexcept; // Starts with a LayoutSpec instead of a manual position.
     explicit Component(const Vector2& position) noexcept;
 
     Component& add_child(std::unique_ptr<Component> child) noexcept;

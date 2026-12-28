@@ -22,6 +22,7 @@ public:
     using Toggleable::toggle; // Keep toggle state separate from Focusable::toggle().
 
 
+    explicit ToggleButton(const ToggleButtonStateStyle& style) noexcept;
     ToggleButton(const Vector2& position, const Vector2& size, const ToggleButtonStateStyle& style) noexcept;
 
 

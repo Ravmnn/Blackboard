@@ -44,6 +44,7 @@ void CommandPalette::initialize() noexcept
 {
     add_child(context->factory.create_line_text_input_frame<CommandInput>());
     add_child(context->factory.create_layout_frame<CommandList>());
+    add_child(context->factory.create_toggle_button());
 
     input = get_child<CommandInput>();
     input->relative_position.set_value_immediately(HiddenInputPosition);
@@ -66,10 +67,13 @@ void CommandPalette::initialize() noexcept
             return entry && entry->is_child_of(*list) && entry->captures_button(CommandEntry::MainButtonId);
         });
     };
+
+
+
 }
 
 
-void CommandPalette::register_default_commands() noexcept
+void CommandPalette::register_default_commands() const noexcept
 {
     for (const auto& action : App::actions->all())
         list->add_command(action.name, action.execute);

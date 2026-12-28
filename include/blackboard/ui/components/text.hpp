@@ -1,7 +1,9 @@
 #pragma once
 
+#include <concepts>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <blackboard/ui/clickable.hpp>
 #include <blackboard/ui/focusable.hpp>
@@ -76,6 +78,12 @@ public:
     animation::ExponentialInterpolation<Color> color;
     TextOverflow overflow = TextOverflow::None; // Set layout to constrain the naturally sized text box.
 
+
+    explicit Text(std::convertible_to<std::string> auto&& text, bool selectable = false, const TextStyle& style = {}) :
+        Text(Vector2{ }, std::forward<decltype(text)>(text), selectable, style)
+    {
+        layout.emplace();
+    }
 
     Text(const Vector2& position, std::string text, bool selectable = false, const TextStyle& style = {}) noexcept;
 

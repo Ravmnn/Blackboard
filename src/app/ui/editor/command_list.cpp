@@ -30,7 +30,7 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
 
 void CommandList::initialize() noexcept
 {
-    auto message = context->factory.create_text(Vector2{}, "No matching commands");
+    auto message = context->factory.create_text("No matching commands", false);
     message->padding = ui::Insets::symmetric(3);
     message->layout = LayoutSpec::centered();
     message->overflow = ui::TextOverflow::EllipseEnd;

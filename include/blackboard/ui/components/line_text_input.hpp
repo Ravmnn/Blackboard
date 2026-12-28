@@ -46,6 +46,19 @@ public:
     bool clear_on_submit = false;
 
 
+    LineTextInput() noexcept : LineTextInput(std::string{ }) {}
+
+    explicit LineTextInput(std::convertible_to<std::string> auto&& placeholder, const LineTextInputStateStyle& style = {}) :
+        LineTextInput({ }, { }, std::forward<decltype(placeholder)>(placeholder), style)
+    {
+        layout.emplace();
+    }
+
+    LineTextInput(std::convertible_to<std::string> auto&& placeholder, const TextStyle& style) :
+        LineTextInput(std::forward<decltype(placeholder)>(placeholder), LineTextInputStateStyle{ .normal = { .text = style } })
+    { }
+
+
     LineTextInput(Vector2 position, Vector2 size, std::string placeholder = {}, const LineTextInputStateStyle& style = {}) noexcept;
     LineTextInput(Vector2 position, Vector2 size, std::string placeholder, const TextStyle& style) noexcept;
 

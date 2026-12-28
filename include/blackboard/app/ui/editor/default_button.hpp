@@ -1,5 +1,7 @@
 #pragma once
 
+#include <tuple>
+
 #include <blackboard/ui/components/button.hpp>
 
 
@@ -23,6 +25,7 @@ public:
     Color outline_pressed_color;
 
 
+    explicit DefaultButton(const ui::RoundedRectangleStyle& style = {}) noexcept;
     DefaultButton(const Vector2& position, const Vector2& size, float radius = 0, const Color& color = WHITE,
         float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
 

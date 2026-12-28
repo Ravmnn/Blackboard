@@ -19,7 +19,7 @@ bb::editor::Canvas;
 
 
 Canvas::Canvas() noexcept :
-    Component({}),
+    Component(Vector2{ }),
     Scrollable(*dynamic_cast<MousePositionProvider*>(this)),
     TextureRenderer(0, false, true),
 

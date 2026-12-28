@@ -27,6 +27,7 @@ public:
     animation::ExponentialInterpolation<float> radius;
 
 
+    explicit RoundedRectangle(const RoundedRectangleStyle& style = {}) noexcept;
     RoundedRectangle(const Vector2& position, const Vector2& size, const RoundedRectangleStyle& style = {}) noexcept;
 
 

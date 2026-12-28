@@ -17,7 +17,7 @@ using bb::editor::CommandEntry;
 
 
 CommandEntry::CommandEntry(std::string name, Action action, const ui::TextStyle& text_style, const ui::ButtonStateStyle& button_style) noexcept :
-    Button({ }, { },
+    Button(
         ui::Style::override(button_style, [](ui::RoundedRectangleStyle& state) {
             state.color = { 255, 255, 255, 0 }; // Keep the same RGB so the highlight fades without changing hue.
             state.radius = 0;

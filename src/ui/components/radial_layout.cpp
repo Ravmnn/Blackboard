@@ -11,6 +11,13 @@ using bb::ui::RadialLayout;
 
 
 
+RadialLayout::RadialLayout(float radius) noexcept :
+    RadialLayout({ }, radius)
+{
+    layout.emplace();
+}
+
+
 RadialLayout::RadialLayout(const Vector2& position, float radius) noexcept
     : Component(position), radius(radius)
 {

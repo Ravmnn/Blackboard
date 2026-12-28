@@ -19,6 +19,13 @@ bb::ui::RoundedRectangle;
 
 
 
+RoundedRectangle::RoundedRectangle(const RoundedRectangleStyle& style) noexcept :
+    RoundedRectangle({ }, { }, style)
+{
+    layout.emplace();
+}
+
+
 RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size, const RoundedRectangleStyle& style) noexcept
     : Shape(position, style.color, style.outline_thickness, style.outline_color),
 

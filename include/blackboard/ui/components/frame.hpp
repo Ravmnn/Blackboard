@@ -23,6 +23,13 @@ public:
 
 
 protected:
+    explicit Frame(std::unique_ptr<T> child, const RoundedRectangleStyle& style) noexcept :
+        Frame({ }, { }, std::move(child), style)
+    {
+        layout.emplace();
+    }
+
+
     Frame(Vector2 position, Vector2 size, std::unique_ptr<T> child, const RoundedRectangleStyle& style) noexcept :
         RoundedRectangle(position, size, style),
         content(*child)
