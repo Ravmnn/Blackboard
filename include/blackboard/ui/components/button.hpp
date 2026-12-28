@@ -78,6 +78,7 @@ public:
 
 protected:
     void update_self() noexcept override;
+    virtual bool update_state_style(StateStyle state) noexcept;
 
 
     void on_entered() noexcept override {}
@@ -93,7 +94,6 @@ protected:
 
 private:
     void update_inactive() noexcept override;
-    void update_state_style(StateStyle state) noexcept;
 };
 
 

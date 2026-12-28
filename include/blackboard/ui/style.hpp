@@ -64,6 +64,15 @@ struct ButtonStateStyle
 
 
 
+struct ToggleButtonStateStyle
+{
+    ButtonStateStyle toggled;
+    ButtonStateStyle untoggled;
+};
+
+
+
+
 class VariableFont;
 
 
@@ -120,6 +129,17 @@ struct Style
         .pressed = RoundedRectangleStyle{.color = {210, 210, 210, 255}},
         .focused = RoundedRectangleStyle{.outline_thickness = 1, .outline_color = GRAY},
         .disabled = RoundedRectangleStyle{.color = LIGHTGRAY}
+    };
+
+    ToggleButtonStateStyle toggle_button{
+        .toggled = {
+            .normal = { .color = { 172, 207, 247, 255 } },
+            .hovered = RoundedRectangleStyle{ .color = { 196, 221, 250, 255 } },
+            .pressed = RoundedRectangleStyle{ .color = { 143, 188, 241, 255 } },
+            .focused = RoundedRectangleStyle{ .color = { 172, 207, 247, 255 }, .outline_thickness = 1, .outline_color = DARKBLUE },
+            .disabled = RoundedRectangleStyle{ .color = { 183, 194, 207, 255 } }
+        },
+        .untoggled = button
     };
 
     TextStyle text;

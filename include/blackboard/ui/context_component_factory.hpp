@@ -13,6 +13,7 @@
 #include <blackboard/ui/components/text_link_frame.hpp>
 #include <blackboard/ui/components/text_web_link_frame.hpp>
 #include <blackboard/ui/components/texture.hpp>
+#include <blackboard/ui/components/toggle_button.hpp>
 #include <blackboard/ui/components/window_background.hpp>
 
 
@@ -127,6 +128,18 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_button(Args&&... args) const noexcept
     {
         auto button = std::make_unique<T>(std::forward<Args>(args)..., theme().button);
+        initialize_rounded_rectangle_animation(*button);
+        return button;
+    }
+
+
+
+
+    template <typename T = ToggleButton, typename... Args>
+        requires std::derived_from<T, ToggleButton> && std::constructible_from<T, Args..., const ToggleButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_toggle_button(Args&&... args) const noexcept
+    {
+        auto button = std::make_unique<T>(std::forward<Args>(args)..., theme().toggle_button);
         initialize_rounded_rectangle_animation(*button);
         return button;
     }

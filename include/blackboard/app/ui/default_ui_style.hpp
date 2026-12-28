@@ -45,6 +45,14 @@ struct DefaultUiStyle
 
     [[nodiscard]] static constexpr ui::Style make(const ui::VariableFont* variable_font) noexcept
     {
+        constexpr ui::ButtonStateStyle button{
+            .normal = rectangle(raised, border),
+            .hovered = rectangle(hovered, border),
+            .pressed = rectangle(pressed, accent_pressed),
+            .focused = rectangle(raised, accent),
+            .disabled = rectangle(surface, raised)
+        };
+
         return {
             .animation = {
                 .spring_speed = 24,
@@ -60,12 +68,17 @@ struct DefaultUiStyle
             .panel = rectangle(surface, border),
 
 
-            .button = {
-                .normal = rectangle(raised, border),
-                .hovered = rectangle(hovered, border),
-                .pressed = rectangle(pressed, accent_pressed),
-                .focused = rectangle(raised, accent),
-                .disabled = rectangle(surface, raised)
+            .button = button,
+
+            .toggle_button = {
+                .toggled = {
+                    .normal = rectangle(pressed, accent_pressed),
+                    .hovered = rectangle(hovered, accent),
+                    .pressed = rectangle(field, accent_pressed),
+                    .focused = rectangle(pressed, accent_hovered),
+                    .disabled = rectangle(surface, muted)
+                },
+                .untoggled = button
             },
 
 

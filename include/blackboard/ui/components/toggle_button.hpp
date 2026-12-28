@@ -15,11 +15,18 @@ namespace bb::ui
 class ToggleButton : public Button, public Toggleable
 {
 public:
+    ToggleButtonStateStyle toggle_state_style{ .toggled = state_style, .untoggled = state_style };
+
+
     using Button::Button;
     using Toggleable::toggle; // Keep toggle state separate from Focusable::toggle().
 
 
+    ToggleButton(const Vector2& position, const Vector2& size, const ToggleButtonStateStyle& style) noexcept;
+
+
 protected:
+    bool update_state_style(StateStyle state) noexcept override;
     void on_click(const MouseButtonEvent& button) noexcept override;
 };
 

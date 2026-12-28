@@ -157,33 +157,28 @@ void Button::update_self() noexcept
 
 void Button::update_inactive() noexcept
 {
-    update_state_style(&ButtonStateStyle::disabled);
-    if (!state_style.disabled)
-        return;
-
-    update_geometry();
+    if (update_state_style(&ButtonStateStyle::disabled))
+        update_geometry();
 }
 
 
-void Button::update_state_style(const StateStyle state) noexcept
+bool Button::update_state_style(const StateStyle state) noexcept
 {
+    const auto* optional_style = state ? &(state_style.*state) : nullptr;
+    const bool has_style = !optional_style || optional_style->has_value();
     if (state == current_style)
-        return;
+        return has_style;
 
     current_style = state;
-    const auto* style = &state_style.normal;
-    if (state)
-    {
-        const auto& optional_style = state_style.*state;
-        if (!optional_style)
-            return;
-        style = &*optional_style;
-    }
+    if (!has_style)
+        return false;
 
-    radius = style->radius;
-    color = style->color;
-    outline_thickness = style->outline_thickness;
-    outline_color = style->outline_color;
+    const auto& style = optional_style ? **optional_style : state_style.normal;
+    radius = style.radius;
+    color = style.color;
+    outline_thickness = style.outline_thickness;
+    outline_color = style.outline_color;
+    return true;
 }
 
 
