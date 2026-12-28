@@ -1,5 +1,8 @@
 #pragma once
 
+#include <filesystem>
+#include <string>
+
 #include <blackboard/ui/clickable.hpp>
 #include <blackboard/ui/focusable.hpp>
 #include <blackboard/ui/components/rounded_rectangle.hpp>
@@ -11,22 +14,55 @@
 namespace bb::ui
 {
 
+class Icon;
+class Text;
 
 
 
 class Button : public RoundedRectangle, public Clickable, public Focusable
 {
+private:
+    Component* content_ = nullptr;
+
+
 public:
     static constexpr int MainButtonId = MOUSE_BUTTON_LEFT;
 
 
     using StateStyle = std::optional<RoundedRectangleStyle> ButtonStateStyle::*;
 
+    struct Label
+    {
+        std::string text;
+        TextStyle style{ .color = BLACK };
+    };
+
+    struct IconSource
+    {
+        std::filesystem::path stem;
+    };
+
     ButtonStateStyle state_style;
     StateStyle current_style = nullptr; // Null identifies the normal state.
 
 
     Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style = {}) noexcept;
+    Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style, Label label) noexcept;
+    Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style, const IconSource& icon);
+
+
+    // Replaces only the content slot. Null clears it; content without layout is centered.
+    void set_content(std::unique_ptr<Component> content) noexcept;
+    [[nodiscard]] Component* content() noexcept { return content_; }
+    [[nodiscard]] const Component* content() const noexcept { return content_; }
+
+    [[nodiscard]] Text* text_content() noexcept;
+    [[nodiscard]] const Text* text_content() const noexcept;
+    [[nodiscard]] Icon* icon_content() noexcept;
+    [[nodiscard]] const Icon* icon_content() const noexcept;
+
+    Text& set_text(std::string text, const TextStyle& style = { .color = BLACK }) noexcept;
+    Icon& set_icon(const std::filesystem::path& stem);
 
 
     void update() noexcept override;

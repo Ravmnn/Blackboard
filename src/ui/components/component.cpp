@@ -1,5 +1,6 @@
 #include <blackboard/ui/components/component.hpp>
 
+#include <blackboard/ui/context.hpp>
 #include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/components/component_stencil.hpp>
 
@@ -30,6 +31,27 @@ Component& Component::add_child(std::unique_ptr<Component> child) noexcept
     child->set_context(context);
     children_.push_back(std::move(child));
     return *children_.back();
+}
+
+
+Component& Component::add_required_child(std::unique_ptr<Component> child) noexcept
+{
+    child->required_by_parent_ = true;
+    return add_child(std::move(child));
+}
+
+
+void Component::remove_required_child(Component& child) noexcept
+{
+    if (context)
+    {
+        // The context may still hold focus or input references to this subtree.
+        child.removal_requested_ = true;
+        context->request_layout_refresh();
+        return;
+    }
+
+    std::erase_if(children_, [&child](const auto& candidate) { return candidate.get() == &child; });
 }
 
 

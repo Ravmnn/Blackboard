@@ -1,6 +1,10 @@
 #include <blackboard/ui/components/button.hpp>
 
+#include <utility>
+
 #include <blackboard/math/collisions.hpp>
+#include <blackboard/ui/components/icon.hpp>
+#include <blackboard/ui/components/text.hpp>
 #include <blackboard/ui/context.hpp>
 
 
@@ -24,6 +28,85 @@ Button::Button(const Vector2& position, const Vector2& size, const ButtonStateSt
     main_button().click.subscribe([this](const auto& button) { on_click(button); }, "button.click_callback");
     main_button().drag_start.subscribe([this](const auto& button) { on_drag_start(button); }, "button.drag_start_callback");
     main_button().drag_end.subscribe([this](const auto& button) { on_drag_end(button); }, "button.drag_end_callback");
+}
+
+
+
+
+Button::Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style, Label label) noexcept :
+    Button(position, size, style)
+{
+    set_text(std::move(label.text), label.style);
+}
+
+
+Button::Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style, const IconSource& icon) :
+    Button(position, size, style)
+{
+    set_icon(icon.stem);
+}
+
+
+
+
+void Button::set_content(std::unique_ptr<Component> content) noexcept
+{
+    if (content_)
+        remove_required_child(*content_);
+
+    content_ = nullptr;
+    if (content)
+    {
+        if (!content->layout)
+            content->layout = LayoutSpec::centered();
+
+        content_ = &add_required_child(std::move(content));
+    }
+
+    if (context)
+        context->request_layout_refresh();
+}
+
+
+bb::ui::Text* Button::text_content() noexcept
+{
+    return dynamic_cast<Text*>(content());
+}
+
+
+const bb::ui::Text* Button::text_content() const noexcept
+{
+    return dynamic_cast<const Text*>(content());
+}
+
+
+bb::ui::Icon* Button::icon_content() noexcept
+{
+    return dynamic_cast<Icon*>(content());
+}
+
+
+const bb::ui::Icon* Button::icon_content() const noexcept
+{
+    return dynamic_cast<const Icon*>(content());
+}
+
+
+bb::ui::Text& Button::set_text(std::string text, const TextStyle& style) noexcept
+{
+    auto label = std::make_unique<Text>(Vector2{ }, std::move(text), false, style);
+    auto& result = *label;
+    set_content(std::move(label));
+    return result;
+}
+
+
+bb::ui::Icon& Button::set_icon(const std::filesystem::path& stem)
+{
+    auto icon = std::make_unique<Icon>(stem);
+    auto& result = *icon;
+    set_content(std::move(icon));
+    return result;
 }
 
 

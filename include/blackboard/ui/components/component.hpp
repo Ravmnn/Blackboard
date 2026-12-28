@@ -40,6 +40,7 @@ private:
     Component* parent_ = nullptr;
     std::vector<std::unique_ptr<Component>> children_;
     bool removal_requested_ = false;
+    bool required_by_parent_ = false;
     bool exiting_ = false;
     std::vector<animation::Animation*> animations_;
 
@@ -162,6 +163,8 @@ public:
 
 
 protected:
+    Component& add_required_child(std::unique_ptr<Component> child) noexcept;
+    void remove_required_child(Component& child) noexcept;
     [[nodiscard]] virtual bool can_remove_child(const Component&) const noexcept { return true; }
     virtual void initialize() noexcept {} // Called once, before layout and input on the first active update.
 

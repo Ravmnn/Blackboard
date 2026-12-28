@@ -9,7 +9,6 @@
 #include <blackboard/ui/components/layout_frame.hpp>
 #include <blackboard/ui/components/line_text_input_frame.hpp>
 #include <blackboard/ui/components/radial_layout.hpp>
-#include <blackboard/ui/components/text_button.hpp>
 #include <blackboard/ui/components/text_frame.hpp>
 #include <blackboard/ui/components/text_link_frame.hpp>
 #include <blackboard/ui/components/text_web_link_frame.hpp>
@@ -135,18 +134,40 @@ public:
 
 
 
-    template <typename T = TextButton, typename... Args>
-        requires std::derived_from<T, TextButton> && std::constructible_from<T, Args..., const TextStyle&, const ButtonStateStyle&>
+    template <typename T, typename... Args>
+        requires std::derived_from<T, Button> && std::constructible_from<T, Args..., const TextStyle&, const ButtonStateStyle&>
     [[nodiscard]] std::unique_ptr<T> create_text_button(Args&&... args) const noexcept
     {
         auto button = create_button<T>(std::forward<Args>(args)..., theme().button_text);
-        initialize_text_animation(button->TextButton::text);
+        if (auto* text = button->text_content())
+            initialize_text_animation(*text);
         return button;
     }
 
-    [[nodiscard]] std::unique_ptr<TextButton> create_text_button(const Vector2& position, const Vector2& size, std::string text) const noexcept
+    template <typename T = Button, typename... Args>
+        requires std::derived_from<T, Button> && std::constructible_from<T, Args..., const ButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_text_button(std::string text, Args&&... args) const noexcept
     {
-        return create_text_button<TextButton>(position, size, std::move(text));
+        auto button = create_button<T>(std::forward<Args>(args)...);
+        initialize_text_animation(button->set_text(std::move(text), theme().button_text));
+        return button;
+    }
+
+    [[nodiscard]] std::unique_ptr<Button> create_text_button(const Vector2& position, const Vector2& size, std::string text) const noexcept
+    {
+        return create_text_button(std::move(text), position, size);
+    }
+
+
+
+
+    template <typename T = Button, typename... Args>
+        requires std::derived_from<T, Button> && std::constructible_from<T, Args..., const ButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_icon_button(const std::filesystem::path& stem, Args&&... args) const
+    {
+        auto button = create_button<T>(std::forward<Args>(args)...);
+        button->set_icon(stem);
+        return button;
     }
 
 

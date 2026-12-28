@@ -26,7 +26,7 @@ void Context::add_component(std::unique_ptr<Component> component) noexcept
 
 void Context::remove_component(Component& component) noexcept
 {
-    if (component.context == this && (!component.parent_ || component.parent_->can_remove_child(component)))
+    if (component.context == this && !component.required_by_parent_ && (!component.parent_ || component.parent_->can_remove_child(component)))
         component.removal_requested_ = true;
 }
 

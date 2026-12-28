@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include <blackboard/ui/components/text_button.hpp>
+#include <blackboard/ui/components/button.hpp>
 
 
 
@@ -15,7 +15,7 @@ namespace bb::editor
 
 
 
-class CommandEntry : public ui::TextButton
+class CommandEntry : public ui::Button
 {
 public:
     using Action = std::function<void()>;
