@@ -28,6 +28,8 @@ struct DocumentStroke
 
 class Document
 {
+    friend class DocumentFile;
+
 private:
     std::vector<DocumentStroke> strokes_;
     StrokeId next_stroke_id_ = 1;

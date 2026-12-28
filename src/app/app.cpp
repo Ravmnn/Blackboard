@@ -5,7 +5,7 @@
 #include <rl_imgui.h>
 #include <implot.h>
 
-#include <blackboard/app/app_paths.hpp>
+#include <blackboard/app/paths.hpp>
 #include <blackboard/debug/gl_debug.hpp>
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/debug/logger.hpp>
@@ -62,7 +62,7 @@ void App::initialize_logger() noexcept
 {
     Logger::log_to_stdout = true;
     Logger::log_to_file = true;
-    Logger::log_file_directory = AppPaths::logs();
+    Logger::log_file_directory = Paths::logs();
 
     Logger::create_log_file();
 
@@ -88,18 +88,20 @@ void App::initialize_window() noexcept
 
 void App::initialize_app() noexcept
 {
+    exit_requested_ = false;
+
     window_renderer = new WindowRenderer;
     window_renderer->use_buffer_texture = false;
 
     initialize_font();
 
     ui_context = new Context;
-    exit_requested_ = false;
-    initialize_keybindings();
     ui_context->style = app::DefaultUiStyle::make(&ui_font_);
+    initialize_keybindings();
 
     auto editor_component = std::make_unique<Editor>();
     editor = editor_component.get();
+    actions.emplace(*editor);
 
     ui_context->add_component(std::move(editor_component));
     ui_context->set_focus_to(editor);
@@ -112,7 +114,6 @@ void App::initialize_app() noexcept
 void App::initialize_keybindings() noexcept
 {
     auto& bindings = ui_context->keybindings;
-    bindings.bind("blackboard.app.exit", { KEY_ESCAPE }, &App::request_exit);
     bindings.bind("blackboard.debug.profiler", { KEY_F1 }, [] { ProfilerImGui::is_open = !ProfilerImGui::is_open; });
     bindings.bind("blackboard.debug.logger", { KEY_F2 }, [] { LoggerImGui::is_open = !LoggerImGui::is_open; });
     bindings.bind("blackboard.debug.system_info", { KEY_F3 }, [] { SystemInfoImGui::is_open = !SystemInfoImGui::is_open; });
@@ -122,7 +123,7 @@ void App::initialize_keybindings() noexcept
 
 void App::initialize_font() noexcept
 {
-    const auto font_path = AppPaths::fonts() / "inter.ttf";
+    const auto font_path = Paths::fonts() / "inter.ttf";
 
     ui_font_.load(font_path);
     const auto& font_sizes = ui::FontLoader::default_variant_sizes;
@@ -163,12 +164,14 @@ void App::deinitialize() noexcept
 void App::deinitialize_app() noexcept
 {
     delete window_renderer;
+    actions.reset();
     delete ui_context;
 
     deinitialize_font();
 
     window_renderer = nullptr;
     ui_context = nullptr;
+    editor = nullptr;
 
     Logger::info("Editor destroyed", true);
 }

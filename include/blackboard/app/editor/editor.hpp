@@ -65,7 +65,10 @@ private:
 
 
     Document document_;
+    std::optional<std::string> document_file_;
+
     ActionHistory history_;
+
     std::unordered_map<StrokeId, std::unique_ptr<StrokeMeshGL>> stroke_meshes_; // One derived mesh per committed stroke; drawing order comes from the document.
 
 

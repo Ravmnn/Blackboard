@@ -17,7 +17,7 @@ namespace bb
 
 
 
-class AppPaths
+class Paths
 {
 public:
     static std::filesystem::path fonts() noexcept { return resources() / "fonts"; }

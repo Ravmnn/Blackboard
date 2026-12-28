@@ -1,5 +1,8 @@
 #pragma once
 
+#include <optional>
+
+#include <blackboard/app/actions.hpp>
 #include <blackboard/app/editor/editor.hpp>
 #include <blackboard/ui/context.hpp>
 #include <blackboard/ui/variable_font.hpp>
@@ -28,6 +31,7 @@ public:
     inline static rendering::WindowRenderer* window_renderer = nullptr;
     inline static ui::Context* ui_context = nullptr;
     inline static editor::Editor* editor = nullptr;
+    inline static std::optional<Actions> actions;
 
 
     static void initialize() noexcept;

@@ -5,6 +5,7 @@
 
 #include <raylib.h>
 
+#include <blackboard/app/app.hpp>
 #include <blackboard/app/ui/editor/command_entry.hpp>
 #include <blackboard/ui/context.hpp>
 #include <blackboard/ui/layout_spec.hpp>
@@ -65,6 +66,13 @@ void CommandPalette::initialize() noexcept
             return entry && entry->is_child_of(*list) && entry->captures_button(CommandEntry::MainButtonId);
         });
     };
+}
+
+
+void CommandPalette::register_default_commands() noexcept
+{
+    for (const auto& action : App::actions->all())
+        list->add_command(action.name, action.execute);
 }
 
 
