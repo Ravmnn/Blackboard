@@ -4,7 +4,7 @@ subdir('components')
 
 
 sources = files(
-    'clickable.cpp', 'focusable.cpp', 'keybindings.cpp', 'scrollable.cpp', 'context.cpp', 'context_component_factory.cpp',
+    'clickable.cpp', 'focusable.cpp', 'toggleable.cpp', 'keybindings.cpp', 'scrollable.cpp', 'context.cpp', 'context_component_factory.cpp',
     'resource_loader.cpp', 'variable_font.cpp', 'dialog.cpp'
 )
 
