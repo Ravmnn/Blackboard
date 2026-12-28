@@ -34,3 +34,9 @@ install_subdir(
     '../resources/fonts',
     install_dir: join_paths(get_option('datadir'), 'blackboard')
 )
+
+
+install_subdir(
+    '../resources/icons',
+    install_dir: join_paths(get_option('datadir'), 'blackboard')
+)

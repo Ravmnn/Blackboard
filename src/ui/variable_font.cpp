@@ -3,12 +3,12 @@
 #include <cmath>
 #include <limits>
 
-#include <blackboard/ui/font_loader.hpp>
+#include <blackboard/ui/resource_loader.hpp>
 
 
 
 
-using bb::ui::FontLoader, bb::ui::VariableFont;
+using bb::ui::ResourceLoader, bb::ui::VariableFont;
 
 
 
@@ -19,9 +19,9 @@ VariableFont::~VariableFont()
 }
 
 
-void VariableFont::load(const std::filesystem::path& path, std::span<const int> sizes)
+void VariableFont::load(const std::filesystem::path& stem, std::span<const int> sizes)
 {
-    auto variants = FontLoader::load_font_variants(path, sizes);
+    auto variants = ResourceLoader::load_font_variants(stem, sizes);
     unload();
     variants_.swap(variants);
 }
@@ -30,7 +30,7 @@ void VariableFont::load(const std::filesystem::path& path, std::span<const int> 
 void VariableFont::unload() noexcept
 {
     for (auto& font : variants_)
-        FontLoader::unload_font(font);
+        ResourceLoader::unload_font(font);
 
     variants_.clear();
 }

@@ -20,8 +20,6 @@ namespace bb
 class Paths
 {
 public:
-    static std::filesystem::path fonts() noexcept { return resources() / "fonts"; }
-
     static std::filesystem::path resources() noexcept
     {
         const char* app_dir = std::getenv("APPDIR");

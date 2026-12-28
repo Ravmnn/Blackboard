@@ -18,8 +18,21 @@ TextureComponent::TextureComponent(const Vector2& position, const Vector2& size,
 
 
 
+void TextureComponent::set_texture(const Texture& texture) noexcept
+{
+    if (texture_.id == texture.id)
+        return;
+
+    UnloadTexture(texture_);
+    texture_ = texture;
+}
+
+
 void TextureComponent::draw_self() noexcept
 {
+    if (!texture_.id)
+        return;
+
     begin_stencil();
     const Rectangle source{0, 0, (float)texture_.width, (float)texture_.height};
     DrawTexturePro(texture_, source, absolute_bounding_box(), {}, 0, tint);

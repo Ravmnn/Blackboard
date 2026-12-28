@@ -31,6 +31,10 @@ public:
 
 
 protected:
+    // Takes ownership of the new texture, releasing the previous one.
+    void set_texture(const Texture& texture) noexcept;
+
+
     [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size; }
     void draw_self() noexcept override;
 };

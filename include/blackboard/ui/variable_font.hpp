@@ -6,7 +6,7 @@
 
 #include <raylib.h>
 
-#include <blackboard/ui/font_loader.hpp>
+#include <blackboard/ui/resource_loader.hpp>
 
 
 
@@ -32,7 +32,7 @@ public:
 
 
     // Load and release textures while the graphics context is active.
-    void load(const std::filesystem::path& path, std::span<const int> sizes = FontLoader::default_variant_sizes);
+    void load(const std::filesystem::path& stem, std::span<const int> sizes = ResourceLoader::default_variant_sizes);
     void unload() noexcept;
 
 

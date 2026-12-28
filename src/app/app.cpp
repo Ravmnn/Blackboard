@@ -17,7 +17,7 @@
 #include <blackboard/app/editor/editor.hpp>
 #include <blackboard/app/ui/default_ui_style.hpp>
 #include <blackboard/app/ui/editor/command_palette.hpp>
-#include <blackboard/ui/font_loader.hpp>
+#include <blackboard/ui/resource_loader.hpp>
 
 
 
@@ -94,6 +94,7 @@ void App::initialize_app() noexcept
     window_renderer = new WindowRenderer;
     window_renderer->use_buffer_texture = false;
 
+    ui::ResourceLoader::initialize(Paths::resources());
     initialize_font();
 
     ui_context = new Context;
@@ -124,15 +125,15 @@ void App::initialize_keybindings() noexcept
 
 void App::initialize_font() noexcept
 {
-    const auto font_path = Paths::fonts() / "inter.ttf";
+    constexpr auto font_stem = "inter";
 
-    ui_font_.load(font_path);
-    const auto& font_sizes = ui::FontLoader::default_variant_sizes;
+    ui_font_.load(font_stem);
+    const auto& font_sizes = ui::ResourceLoader::default_variant_sizes;
     const auto variants = ui_font_.variants();
 
     for (size_t i = 0; i < variants.size(); ++i)
         if (!variants[i].texture.id)
-            Logger::warning("Could not load UI font at size " + std::to_string(font_sizes[i]) + ": " + font_path.string());
+            Logger::warning("Could not load UI font at size " + std::to_string(font_sizes[i]) + ": " + font_stem);
 }
 
 
