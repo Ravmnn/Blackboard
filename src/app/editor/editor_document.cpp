@@ -2,9 +2,8 @@
 
 #include <utility>
 
-#include <portable-file-dialogs.h>
-
 #include <blackboard/debug/logger.hpp>
+#include <blackboard/ui/dialog.hpp>
 
 
 
@@ -36,7 +35,7 @@ void Editor::save_document()
 void Editor::save_document_as()
 {
     const auto suggested_file = document_file_ ? document_file_->string() : "Untitled.bbrd";
-    const auto file = pfd::save_file("Save Document As", suggested_file, DocumentFilters).result();
+    const auto file = ui::Dialog::save_file("Save Document As", suggested_file, DocumentFilters);
 
     if (!file.empty())
         save_document_to(file);
@@ -61,11 +60,11 @@ void Editor::save_document_to(std::filesystem::path path)
 
 void Editor::open_document()
 {
-    const auto files = pfd::open_file("Open Document", "", DocumentFilters).result();
+    const auto files = ui::Dialog::open_file("Open Document", { }, DocumentFilters);
     if (files.empty())
         return;
 
-    std::filesystem::path path(files.front());
+    auto path = files.front();
     auto document = DocumentFile::load(path);
     if (!document)
     {
@@ -136,5 +135,5 @@ void Editor::show_document_file_error(const char* title, const std::filesystem::
 
     const auto message = path.string() + "\n" + reason;
     debug::Logger::warning(std::string(title) + ": " + message);
-    pfd::message(title, message, pfd::choice::ok, pfd::icon::error).result();
+    ui::Dialog::message(title, message, ui::Dialog::Choice::ok, ui::Dialog::Icon::error);
 }

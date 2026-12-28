@@ -16,9 +16,23 @@ class Window
 private:
     inline static Vector2 last_size_ = {};
     inline static Vector2 last_position_ = {};
+    inline static bool close_requested_ = false;
 
 
 public:
+    static void reset_close_request() noexcept { close_requested_ = false; }
+    static bool should_close() noexcept { return close_requested_ || WindowShouldClose(); }
+
+
+    static void poll_events() noexcept
+    {
+        // raylib resets the native close flag on each poll; keep it until the main loop can exit.
+        close_requested_ |= WindowShouldClose();
+        PollInputEvents();
+        close_requested_ |= WindowShouldClose();
+    }
+
+
     static void refresh() noexcept
     {
         last_size_ = size();

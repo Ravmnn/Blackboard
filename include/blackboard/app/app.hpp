@@ -7,6 +7,7 @@
 #include <blackboard/ui/context.hpp>
 #include <blackboard/ui/variable_font.hpp>
 #include <blackboard/rendering/window_renderer.hpp>
+#include <blackboard/window.hpp>
 
 
 
@@ -41,7 +42,7 @@ public:
     static void draw() noexcept;
 
 
-    [[nodiscard]] static bool is_open() noexcept { return !exit_requested_ && !WindowShouldClose(); }
+    [[nodiscard]] static bool is_open() noexcept { return !exit_requested_ && !Window::should_close(); }
     static void request_exit() noexcept { exit_requested_ = true; }
 
 

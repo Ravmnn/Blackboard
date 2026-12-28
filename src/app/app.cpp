@@ -76,6 +76,7 @@ void App::initialize_window() noexcept
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_MAXIMIZED | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(GetMonitorWidth(monitor), GetMonitorHeight(monitor), "Blackboard");
+    Window::reset_close_request();
     SetExitKey(KEY_NULL); // Let inner scopes handle Escape before the application exits.
     PollInputEvents();
     SetTargetFPS(0);
