@@ -51,14 +51,42 @@ struct RoundedRectangleStyle
 
 
 
+class VariableFont;
+
+
+struct TextStyle
+{
+    float font_size = 20;
+    Color color = WHITE;
+    RoundedRectangleStyle selection{.radius = 2, .color = {48, 106, 190, 255}};
+    const VariableFont* variable_font = nullptr; // Borrowed; null uses raylib's default.
+};
+
+
+struct IconStyle
+{
+    Color tint = WHITE;
+};
+
+
+
+
+struct ButtonStyle
+{
+    RoundedRectangleStyle background;
+    TextStyle label{ .color = BLACK };
+    IconStyle icon;
+};
+
+
 struct ButtonStateStyle
 {
-    RoundedRectangleStyle normal;
+    ButtonStyle normal;
     // An unset state leaves the current animation targets unchanged.
-    std::optional<RoundedRectangleStyle> hovered;
-    std::optional<RoundedRectangleStyle> pressed;
-    std::optional<RoundedRectangleStyle> focused;
-    std::optional<RoundedRectangleStyle> disabled;
+    std::optional<ButtonStyle> hovered;
+    std::optional<ButtonStyle> pressed;
+    std::optional<ButtonStyle> focused;
+    std::optional<ButtonStyle> disabled;
 };
 
 
@@ -71,18 +99,6 @@ struct ToggleButtonStateStyle
 };
 
 
-
-
-class VariableFont;
-
-
-struct TextStyle
-{
-    float font_size = 20;
-    Color color = WHITE;
-    RoundedRectangleStyle selection{.radius = 2, .color = {48, 106, 190, 255}};
-    const VariableFont* variable_font = nullptr; // Borrowed; null uses raylib's default.
-};
 
 
 struct TextLinkStateStyle
@@ -124,20 +140,22 @@ struct Style
 
     RoundedRectangleStyle panel;
 
+    IconStyle icon;
+
     ButtonStateStyle button{
-        .hovered = RoundedRectangleStyle{.color = {235, 235, 235, 255}},
-        .pressed = RoundedRectangleStyle{.color = {210, 210, 210, 255}},
-        .focused = RoundedRectangleStyle{.outline_thickness = 1, .outline_color = GRAY},
-        .disabled = RoundedRectangleStyle{.color = LIGHTGRAY}
+        .hovered = ButtonStyle{ .background = { .color = { 235, 235, 235, 255 } } },
+        .pressed = ButtonStyle{ .background = { .color = { 210, 210, 210, 255 } } },
+        .focused = ButtonStyle{ .background = { .outline_thickness = 1, .outline_color = GRAY } },
+        .disabled = ButtonStyle{ .background = { .color = LIGHTGRAY } }
     };
 
     ToggleButtonStateStyle toggle_button{
         .toggled = {
-            .normal = { .color = { 172, 207, 247, 255 } },
-            .hovered = RoundedRectangleStyle{ .color = { 196, 221, 250, 255 } },
-            .pressed = RoundedRectangleStyle{ .color = { 143, 188, 241, 255 } },
-            .focused = RoundedRectangleStyle{ .color = { 172, 207, 247, 255 }, .outline_thickness = 1, .outline_color = DARKBLUE },
-            .disabled = RoundedRectangleStyle{ .color = { 183, 194, 207, 255 } }
+            .normal = { .background = { .color = { 172, 207, 247, 255 } } },
+            .hovered = ButtonStyle{ .background = { .color = { 196, 221, 250, 255 } } },
+            .pressed = ButtonStyle{ .background = { .color = { 143, 188, 241, 255 } } },
+            .focused = ButtonStyle{ .background = { .color = { 172, 207, 247, 255 }, .outline_thickness = 1, .outline_color = DARKBLUE } },
+            .disabled = ButtonStyle{ .background = { .color = { 183, 194, 207, 255 } } }
         },
         .untoggled = button
     };
@@ -147,7 +165,6 @@ struct Style
     TextLinkStateStyle text_web_link;
 
     LineTextInputStateStyle line_text_input;
-    TextStyle button_text{ .color = BLACK };
 
 
     template <typename StyleType, typename Update>

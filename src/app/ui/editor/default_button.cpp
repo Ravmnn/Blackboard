@@ -17,9 +17,9 @@ DefaultButton::DefaultButton(const ui::RoundedRectangleStyle& style) noexcept :
 
 DefaultButton::DefaultButton(const Vector2& position, const Vector2& size, const float radius, const Color& color,
     const float outline_thickness, const Color& outline_color) noexcept
-    : Button(position, size, { .normal = {
+    : Button(position, size, { .normal = { .background = {
         .radius = radius, .color = color, .outline_thickness = outline_thickness, .outline_color = outline_color
-    } })
+    } } })
 {
     std::tie(base_color, hovered_color, pressed_color) = get_colors_keyframes_from_base_color(color);
     std::tie(outline_base_color, outline_hovered_color, outline_pressed_color) = get_colors_keyframes_from_base_color(outline_color);

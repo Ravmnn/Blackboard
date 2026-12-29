@@ -46,13 +46,9 @@ void CommandPalette::initialize() noexcept
     add_child(context->factory.create_layout_frame<CommandList>());
     add_child(context->factory.create_toggle_button());
 
+
     input = get_child<CommandInput>();
     input->relative_position.set_value_immediately(HiddenInputPosition);
-
-    list = get_child<CommandList>();
-    list->relative_position.set_value_immediately(HiddenListPosition);
-    list->command_selected.subscribe([this] { hide(); });
-    register_default_commands();
 
     input->content.text_changed.subscribe([this](const std::string& query) { list->filter(query); });
     input->content.submitted.subscribe([this](const std::string&) { list->execute_selection(); });
@@ -69,7 +65,14 @@ void CommandPalette::initialize() noexcept
     };
 
 
+    list = get_child<CommandList>();
+    list->relative_position.set_value_immediately(HiddenListPosition);
+    list->command_selected.subscribe([this] { hide(); });
+    register_default_commands();
 
+
+    fullscreen = get_child<ui::ToggleButton>();
+    fullscreen->relative_position.set_value_immediately(HiddenFullscreenButtonPosition);
 }
 
 

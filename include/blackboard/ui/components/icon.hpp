@@ -3,6 +3,7 @@
 #include <filesystem>
 
 #include <blackboard/ui/components/texture.hpp>
+#include <blackboard/ui/style.hpp>
 
 
 
@@ -19,14 +20,15 @@ public:
     static constexpr Vector2 DefaultSize{ 24, 24 };
 
 
-    explicit Icon(const std::filesystem::path& stem);
-    Icon(const Vector2& position, const Vector2& size, const std::filesystem::path& stem);
+    explicit Icon(const std::filesystem::path& stem, const IconStyle& style = { });
+    Icon(const Vector2& position, const Vector2& size, const std::filesystem::path& stem, const IconStyle& style = { });
 
     // Takes ownership of the texture.
-    explicit Icon(Texture texture) noexcept;
-    Icon(const Vector2& position, const Vector2& size, Texture texture) noexcept;
+    explicit Icon(Texture texture, const IconStyle& style = { }) noexcept;
+    Icon(const Vector2& position, const Vector2& size, Texture texture, const IconStyle& style = { }) noexcept;
 
 
+    void set_style(const IconStyle& style) noexcept { tint = style.tint; }
     void set_color(Color color) noexcept { tint = color; }
     void set_size(const Vector2& display_size) noexcept { size = display_size; }
 

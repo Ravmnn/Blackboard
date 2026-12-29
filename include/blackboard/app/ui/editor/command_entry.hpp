@@ -22,15 +22,12 @@ public:
 
 
 private:
-    ui::TextStyle text_style_;
-
     Action action_;
     bool selected_ = false;
 
 
 public:
-    CommandEntry(std::string name, Action action, const ui::TextStyle& text_style,
-        const ui::ButtonStateStyle& button_style) noexcept;
+    CommandEntry(std::string name, Action action, const ui::ButtonStateStyle& button_style) noexcept;
 
 
     [[nodiscard]] bool matches(std::string_view query) const noexcept;

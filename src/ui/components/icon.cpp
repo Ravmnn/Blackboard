@@ -10,30 +10,33 @@ using bb::ui::Icon, bb::ui::ResourceLoader;
 
 
 
-Icon::Icon(const std::filesystem::path& stem) :
-    Icon({ }, DefaultSize, stem)
+Icon::Icon(const std::filesystem::path& stem, const IconStyle& style) :
+    Icon({ }, DefaultSize, stem, style)
 {
     layout = LayoutSpec::centered();
 }
 
 
-Icon::Icon(const Vector2& position, const Vector2& size, const std::filesystem::path& stem) :
+Icon::Icon(const Vector2& position, const Vector2& size, const std::filesystem::path& stem, const IconStyle& style) :
     TextureComponent(position, size, { })
 {
+    set_style(style);
     set_icon(stem);
 }
 
 
-Icon::Icon(Texture texture) noexcept :
-    Icon({ }, DefaultSize, texture)
+Icon::Icon(Texture texture, const IconStyle& style) noexcept :
+    Icon({ }, DefaultSize, texture, style)
 {
     layout = LayoutSpec::centered();
 }
 
 
-Icon::Icon(const Vector2& position, const Vector2& size, Texture texture) noexcept :
+Icon::Icon(const Vector2& position, const Vector2& size, Texture texture, const IconStyle& style) noexcept :
     TextureComponent(position, size, texture)
-{ }
+{
+    set_style(style);
+}
 
 
 bool Icon::set_icon(const std::filesystem::path& stem)

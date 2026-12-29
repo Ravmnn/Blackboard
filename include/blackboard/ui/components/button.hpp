@@ -30,12 +30,11 @@ public:
     static constexpr int MainButtonId = MOUSE_BUTTON_LEFT;
 
 
-    using StateStyle = std::optional<RoundedRectangleStyle> ButtonStateStyle::*;
+    using StateStyle = std::optional<ButtonStyle> ButtonStateStyle::*;
 
     struct Label
     {
         std::string text;
-        TextStyle style{ .color = BLACK };
     };
 
     struct IconSource
@@ -50,7 +49,7 @@ public:
     explicit Button(const ButtonStateStyle& style = {}) noexcept;
     template <typename Content>
         requires std::same_as<Content, Label> || std::same_as<Content, IconSource>
-    Button(const ButtonStateStyle& style, Content content) noexcept(std::same_as<Content, Label>) :
+    Button(Content content, const ButtonStateStyle& style = { }) noexcept(std::same_as<Content, Label>) :
         Button({ }, { }, style, std::move(content))
     {
         layout.emplace();
@@ -62,17 +61,21 @@ public:
 
 
     // Replaces only the content slot. Null clears it; content without layout is centered.
-    void set_content(std::unique_ptr<Component> content) noexcept;
-    [[nodiscard]] Component* content() noexcept { return content_; }
-    [[nodiscard]] const Component* content() const noexcept { return content_; }
+    virtual void set_content(std::unique_ptr<Component> content) noexcept;
+    [[nodiscard]] virtual Component* content() noexcept { return content_; }
+    [[nodiscard]] virtual const Component* content() const noexcept { return content_; }
 
     [[nodiscard]] Text* text_content() noexcept;
     [[nodiscard]] const Text* text_content() const noexcept;
     [[nodiscard]] Icon* icon_content() noexcept;
     [[nodiscard]] const Icon* icon_content() const noexcept;
 
-    Text& set_text(std::string text, const TextStyle& style = { .color = BLACK }) noexcept;
+    Text& set_text(std::string text) noexcept;
     Icon& set_icon(const std::filesystem::path& stem);
+
+
+    using RoundedRectangle::set_style;
+    void set_style(const ButtonStyle& style) noexcept;
 
 
     void update() noexcept override;
@@ -87,6 +90,10 @@ public:
 
 
 protected:
+    [[nodiscard]] const ButtonStyle& style_for(const ButtonStateStyle& states) const noexcept;
+    void replace_content(Component*& slot, std::unique_ptr<Component> content, const ButtonStyle& style) noexcept;
+
+
     void update_self() noexcept override;
     virtual bool update_state_style(StateStyle state) noexcept;
 
@@ -103,6 +110,7 @@ protected:
 
 
 private:
+    static void apply_content_style(Component& content, const ButtonStyle& style) noexcept;
     void update_inactive() noexcept override;
 };
 

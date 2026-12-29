@@ -6,6 +6,7 @@
 #include <utility>
 
 #include <blackboard/ui/components/button.hpp>
+#include <blackboard/ui/components/icon.hpp>
 #include <blackboard/ui/components/layout_frame.hpp>
 #include <blackboard/ui/components/line_text_input_frame.hpp>
 #include <blackboard/ui/components/radial_layout.hpp>
@@ -96,6 +97,16 @@ public:
 
 
 
+    template <typename T = Icon, typename... Args>
+        requires std::derived_from<T, Icon> && std::constructible_from<T, Args..., const IconStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_icon(Args&&... args) const
+    {
+        return create<T>(std::forward<Args>(args)..., theme().icon);
+    }
+
+
+
+
     [[nodiscard]] std::unique_ptr<WindowBackground> create_window_background(Color color) const noexcept
     {
         return create<WindowBackground>(color);
@@ -128,7 +139,7 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_button(Args&&... args) const noexcept
     {
         auto button = std::make_unique<T>(std::forward<Args>(args)..., theme().button);
-        initialize_rounded_rectangle_animation(*button);
+        initialize_button_animation(*button);
         return button;
     }
 
@@ -140,29 +151,19 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_toggle_button(Args&&... args) const noexcept
     {
         auto button = std::make_unique<T>(std::forward<Args>(args)..., theme().toggle_button);
-        initialize_rounded_rectangle_animation(*button);
+        initialize_button_animation(*button);
         return button;
     }
 
 
 
-
-    template <typename T, typename... Args>
-        requires std::derived_from<T, Button> && std::constructible_from<T, Args..., const TextStyle&, const ButtonStateStyle&>
-    [[nodiscard]] std::unique_ptr<T> create_text_button(Args&&... args) const noexcept
-    {
-        auto button = create_button<T>(std::forward<Args>(args)..., theme().button_text);
-        if (auto* text = button->text_content())
-            initialize_text_animation(*text);
-        return button;
-    }
 
     template <typename T = Button, typename... Args>
         requires std::derived_from<T, Button> && std::constructible_from<T, Args..., const ButtonStateStyle&>
     [[nodiscard]] std::unique_ptr<T> create_text_button(std::string text, Args&&... args) const noexcept
     {
         auto button = create_button<T>(std::forward<Args>(args)...);
-        initialize_text_animation(button->set_text(std::move(text), theme().button_text));
+        initialize_text_animation(button->set_text(std::move(text)));
         return button;
     }
 
@@ -324,6 +325,7 @@ private:
     void initialize_radial_layout_animation(RadialLayout& layout) const noexcept;
     void initialize_shape_animation(Shape& shape) const noexcept;
     void initialize_rounded_rectangle_animation(RoundedRectangle& rectangle) const noexcept;
+    void initialize_button_animation(Button& button) const noexcept;
     void initialize_text_animation(Text& text) const noexcept;
 };
 

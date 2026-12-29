@@ -50,6 +50,26 @@ void Text::set_text(std::string text) noexcept
 }
 
 
+void Text::set_style(const TextStyle& style) noexcept
+{
+    // An inactive parent skips animation updates for its children during layout.
+    const bool animate = accepts_interaction();
+    const auto apply = [animate](auto& property, const auto& value) noexcept
+    {
+        if (animate && property.speed > 0)
+            property = value;
+        else
+            property.set_value_immediately(value);
+    };
+
+    variable_font = style.variable_font;
+    apply(font_size, style.font_size);
+    apply(color, style.color);
+    if (selection_rectangle_)
+        selection_rectangle_->style = style.selection;
+}
+
+
 std::string_view Text::selected_text() const noexcept
 {
     const auto [first, last] = std::minmax(selection_anchor_, selection_end_);

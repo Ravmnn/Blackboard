@@ -45,12 +45,21 @@ struct DefaultUiStyle
 
     [[nodiscard]] static constexpr ui::Style make(const ui::VariableFont* variable_font) noexcept
     {
-        constexpr ui::ButtonStateStyle button{
-            .normal = rectangle(raised, border),
-            .hovered = rectangle(hovered, border),
-            .pressed = rectangle(pressed, accent_pressed),
-            .focused = rectangle(raised, accent),
-            .disabled = rectangle(surface, raised)
+        const auto button_style = [variable_font](Color fill, Color outline, Color content = foreground)
+        {
+            return ui::ButtonStyle{
+                .background = rectangle(fill, outline),
+                .label = text(content, variable_font),
+                .icon = { .tint = content }
+            };
+        };
+
+        const ui::ButtonStateStyle button{
+            .normal = button_style(raised, border),
+            .hovered = button_style(hovered, border),
+            .pressed = button_style(pressed, accent_pressed),
+            .focused = button_style(raised, accent),
+            .disabled = button_style(surface, raised, muted)
         };
 
         return {
@@ -66,17 +75,18 @@ struct DefaultUiStyle
 
 
             .panel = rectangle(surface, border),
+            .icon = { .tint = foreground },
 
 
             .button = button,
 
             .toggle_button = {
                 .toggled = {
-                    .normal = rectangle(pressed, accent_pressed),
-                    .hovered = rectangle(hovered, accent),
-                    .pressed = rectangle(field, accent_pressed),
-                    .focused = rectangle(pressed, accent_hovered),
-                    .disabled = rectangle(surface, muted)
+                    .normal = button_style(pressed, accent_pressed),
+                    .hovered = button_style(hovered, accent),
+                    .pressed = button_style(field, accent_pressed),
+                    .focused = button_style(pressed, accent_hovered),
+                    .disabled = button_style(surface, muted, muted)
                 },
                 .untoggled = button
             },
@@ -107,9 +117,7 @@ struct DefaultUiStyle
                 .pressed = ui::LineTextInputStyle{ rectangle(pressed, accent_pressed), text(foreground, variable_font) },
                 .focused = ui::LineTextInputStyle{ rectangle(field, accent), text(foreground, variable_font) },
                 .disabled = ui::LineTextInputStyle{ rectangle(surface, raised), text(muted, variable_font) }
-            },
-
-            .button_text = text(foreground, variable_font)
+            }
         };
     }
 };

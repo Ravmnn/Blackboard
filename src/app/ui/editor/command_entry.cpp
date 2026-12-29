@@ -16,23 +16,21 @@ using bb::editor::CommandEntry;
 
 
 
-CommandEntry::CommandEntry(std::string name, Action action, const ui::TextStyle& text_style, const ui::ButtonStateStyle& button_style) noexcept :
+CommandEntry::CommandEntry(std::string name, Action action, const ui::ButtonStateStyle& button_style) noexcept :
     Button(
-        ui::Style::override(button_style, [](ui::RoundedRectangleStyle& state) {
-            state.color = { 255, 255, 255, 0 }; // Keep the same RGB so the highlight fades without changing hue.
-            state.radius = 0;
-            state.outline_thickness = 0;
-        }),
-        Label{ std::move(name), ui::Style::override(text_style, [](ui::TextStyle& style) {
-            style.font_size = 20;
-        }) }),
+        Label{ std::move(name) },
+        ui::Style::override(button_style, [](ui::ButtonStyle& state) {
+            state.label.font_size = 20;
+            state.background.color = { 255, 255, 255, 0 }; // Keep the same RGB so the highlight fades without changing hue.
+            state.background.radius = 0;
+            state.background.outline_thickness = 0;
+        })),
 
-    text_style_(text_style),
     action_(std::move(action))
 {
     for (auto* state : { &state_style.hovered, &state_style.pressed })
         if (*state)
-            (*state)->color.a = 5;
+            (*state)->background.color.a = 5;
 
     layout = ui::LayoutSpec{ .width = ui::LayoutSize::fill(), .height = ui::LayoutSize::fixed(28) };
     padding = ui::Insets::symmetric(0, 12);
@@ -60,10 +58,10 @@ void CommandEntry::update_self() noexcept
 {
     Button::update_self();
 
-    const auto style = current_style ? (state_style.*current_style).value_or(state_style.normal) : state_style.normal;
-    color = selected_ ? state_style.hovered->color : style.color;
+    const auto& style = style_for(state_style);
+    color = selected_ && state_style.hovered ? state_style.hovered->background.color : style.background.color;
     if (auto* text = text_content())
-        text->color = selected_ ? app::DefaultUiStyle::accent : text_style_.color;
+        text->color = selected_ ? app::DefaultUiStyle::accent : style.label.color;
 }
 
 

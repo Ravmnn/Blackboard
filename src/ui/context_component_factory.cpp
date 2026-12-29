@@ -61,6 +61,18 @@ void ContextComponentFactory::initialize_rounded_rectangle_animation(RoundedRect
 }
 
 
+void ContextComponentFactory::initialize_button_animation(Button& button) const noexcept
+{
+    initialize_rounded_rectangle_animation(button);
+    if (auto* label = dynamic_cast<Text*>(button.Button::content()))
+        initialize_text_animation(*label);
+
+    if (auto* toggle = button.as<ToggleButton>())
+        if (auto* label = dynamic_cast<Text*>(toggle->toggled_content()))
+            initialize_text_animation(*label);
+}
+
+
 void ContextComponentFactory::initialize_text_animation(Text& text) const noexcept
 {
     initialize_component_animation(text);

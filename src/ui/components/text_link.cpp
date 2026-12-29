@@ -52,7 +52,5 @@ void TextLink::update_self() noexcept
     else if (is_focused() && state_style.focused)
         style = &*state_style.focused;
 
-    variable_font = style->variable_font;
-    font_size = style->font_size;
-    color = style->color;
+    set_style(*style);
 }

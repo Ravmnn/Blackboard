@@ -23,7 +23,7 @@ Button::Button(const ButtonStateStyle& style) noexcept :
 
 
 Button::Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style) noexcept :
-    RoundedRectangle(position, size, style.normal),
+    RoundedRectangle(position, size, style.normal.background),
     Clickable(MousePositionProvider::screen()),
     state_style(style)
 {
@@ -43,7 +43,7 @@ Button::Button(const Vector2& position, const Vector2& size, const ButtonStateSt
 Button::Button(const Vector2& position, const Vector2& size, const ButtonStateStyle& style, Label label) noexcept :
     Button(position, size, style)
 {
-    set_text(std::move(label.text), label.style);
+    set_text(std::move(label.text));
 }
 
 
@@ -58,16 +58,23 @@ Button::Button(const Vector2& position, const Vector2& size, const ButtonStateSt
 
 void Button::set_content(std::unique_ptr<Component> content) noexcept
 {
-    if (content_)
-        remove_required_child(*content_);
+    replace_content(content_, std::move(content), style_for(state_style));
+}
 
-    content_ = nullptr;
+
+void Button::replace_content(Component*& slot, std::unique_ptr<Component> content, const ButtonStyle& style) noexcept
+{
+    if (slot)
+        remove_required_child(*slot);
+
+    slot = nullptr;
     if (content)
     {
         if (!content->layout)
             content->layout = LayoutSpec::centered();
 
-        content_ = &add_required_child(std::move(content));
+        slot = &add_required_child(std::move(content));
+        apply_content_style(*slot, style);
     }
 
     if (context)
@@ -99,9 +106,9 @@ const bb::ui::Icon* Button::icon_content() const noexcept
 }
 
 
-bb::ui::Text& Button::set_text(std::string text, const TextStyle& style) noexcept
+bb::ui::Text& Button::set_text(std::string text) noexcept
 {
-    auto label = std::make_unique<Text>(Vector2{ }, std::move(text), false, style);
+    auto label = std::make_unique<Text>(Vector2{ }, std::move(text));
     auto& result = *label;
     set_content(std::move(label));
     return result;
@@ -180,12 +187,31 @@ bool Button::update_state_style(const StateStyle state) noexcept
     if (!has_style)
         return false;
 
-    const auto& style = optional_style ? **optional_style : state_style.normal;
-    radius = style.radius;
-    color = style.color;
-    outline_thickness = style.outline_thickness;
-    outline_color = style.outline_color;
+    set_style(optional_style ? **optional_style : state_style.normal);
     return true;
+}
+
+
+const bb::ui::ButtonStyle& Button::style_for(const ButtonStateStyle& states) const noexcept
+{
+    return current_style && (states.*current_style) ? *(states.*current_style) : states.normal;
+}
+
+
+void Button::set_style(const ButtonStyle& style) noexcept
+{
+    RoundedRectangle::set_style(style.background);
+    if (auto* child = content())
+        apply_content_style(*child, style);
+}
+
+
+void Button::apply_content_style(Component& content, const ButtonStyle& style) noexcept
+{
+    if (auto* label = content.as<Text>())
+        label->set_style(style.label);
+    else if (auto* icon = content.as<Icon>())
+        icon->set_style(style.icon);
 }
 
 

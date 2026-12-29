@@ -90,6 +90,7 @@ public:
 
     [[nodiscard]] const std::string& text() const noexcept { return text_; }
     void set_text(std::string text) noexcept;
+    void set_style(const TextStyle& style) noexcept;
 
     [[nodiscard]] std::string_view selected_text() const noexcept;
     void clear_selection() noexcept;
