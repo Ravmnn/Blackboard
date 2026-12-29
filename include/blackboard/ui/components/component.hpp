@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include <blackboard/drawable.hpp>
@@ -86,6 +87,15 @@ public:
     explicit Component(const Vector2& position) noexcept;
 
     Component& add_child(std::unique_ptr<Component> child) noexcept;
+
+    template <ComponentDerived T>
+    T& add_child(std::unique_ptr<T> child) noexcept
+    {
+        T& added_child = *child;
+        add_child(std::unique_ptr<Component>(std::move(child)));
+        return added_child;
+    }
+
     [[nodiscard]] const auto& children() const noexcept { return children_; }
 
 
