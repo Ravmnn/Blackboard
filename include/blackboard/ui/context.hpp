@@ -35,6 +35,13 @@ public:
     bool disable_keyboard_input = false;
 
 
+    bool show_debug_wires = false;
+    bool show_debug_bounds = true;
+    bool show_debug_content = true;
+    bool show_debug_margins = true;
+    bool show_debug_layout = true;
+
+
     void update() noexcept override;
     void draw() noexcept override;
     void request_layout_refresh() noexcept { layout_refresh_requested_ = true; }
@@ -61,6 +68,7 @@ private:
     void route_mouse_input(Component& component, Rectangle viewport, bool window_focused) noexcept;
     void update_component(Component& component, bool exiting = false) noexcept;
     void draw_component(Component& component, Rectangle viewport, bool scissor_active) noexcept;
+    static void draw_component_debug_wires(const Component& component) noexcept;
     void remove_requested_components(std::vector<std::unique_ptr<Component>>& components) noexcept;
 
     [[nodiscard]] static Rectangle child_viewport(const Component& component, Rectangle viewport) noexcept;

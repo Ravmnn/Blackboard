@@ -62,6 +62,10 @@ public:
     void set_scale(float scale) noexcept; // Scales padding and spacing, not child bounds.
 
 
+protected:
+    void draw_debug() const noexcept override;
+
+
 private:
     [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size_; }
     [[nodiscard]] Insets content_padding() const noexcept override;

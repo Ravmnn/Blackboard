@@ -78,6 +78,13 @@ public:
     bool clip_children = false; // Shared viewport for child drawing and hit testing.
 
 
+    // Per-component visibility when the context's debug overlay is enabled.
+    bool show_debug_bounds = true;
+    bool show_debug_content = true;
+    bool show_debug_margins = true;
+    bool show_debug_layout = true; // Guides supplied by layout containers.
+
+
     std::optional<LayoutSpec> layout; // Opt in outside Layout containers.
     Insets padding;
     animation::Spring<Vector2> relative_position; // Animated offset when layout is set.
@@ -194,6 +201,7 @@ protected:
     virtual void update_inactive() noexcept {} // Advance visuals without processing input.
     [[nodiscard]] virtual std::optional<Rectangle> draw_clip_box() const noexcept { return std::nullopt; }
     virtual void draw_self() noexcept = 0;
+    virtual void draw_debug() const noexcept; // Draw in screen coordinates, without component clipping.
 
 
     template <typename T> requires ComponentDerived<T>

@@ -283,6 +283,11 @@ void Context::draw() noexcept
     for (const auto& component : components_)
         draw_component(*component, viewport, false);
 
+    // Draw diagnostics only after the normal pass has unwound all clip scopes.
+    if (show_debug_wires)
+        for (const auto& component : components_)
+            draw_component_debug_wires(*component);
+
     Profiler::end();
 }
 
@@ -328,4 +333,15 @@ void Context::draw_component(Component& component, Rectangle viewport, bool scis
         else
             EndScissorMode();
     }
+}
+
+
+void Context::draw_component_debug_wires(const Component& component) noexcept
+{
+    if (!component.participates())
+        return;
+
+    component.draw_debug();
+    for (const auto& child : component.children_)
+        draw_component_debug_wires(*child);
 }

@@ -120,6 +120,12 @@ void App::initialize_keybindings() noexcept
     bindings.bind("blackboard.debug.logger", { KEY_F2 }, [] { LoggerImGui::is_open = !LoggerImGui::is_open; });
     bindings.bind("blackboard.debug.system_info", { KEY_F3 }, [] { SystemInfoImGui::is_open = !SystemInfoImGui::is_open; });
     bindings.bind("blackboard.debug.inspector", { KEY_F4 }, [] { InspectorImGui::is_open = !InspectorImGui::is_open; });
+
+    bindings.bind("blackboard.debug.ui_wires", { KEY_F12 }, [] { ui_context->show_debug_wires = !ui_context->show_debug_wires; });
+    bindings.bind("blackboard.debug.ui_bounds", { .key = KEY_ONE, .ctrl = true }, [] { ui_context->show_debug_bounds = !ui_context->show_debug_bounds; });
+    bindings.bind("blackboard.debug.ui_content", { .key = KEY_TWO, .ctrl = true }, [] { ui_context->show_debug_content = !ui_context->show_debug_content; });
+    bindings.bind("blackboard.debug.ui_margins", { .key = KEY_THREE, .ctrl = true }, [] { ui_context->show_debug_margins = !ui_context->show_debug_margins; });
+    bindings.bind("blackboard.debug.ui_layout", { .key = KEY_FOUR, .ctrl = true }, [] { ui_context->show_debug_layout = !ui_context->show_debug_layout; });
 }
 
 

@@ -130,6 +130,45 @@ void Component::draw() noexcept
 }
 
 
+void Component::draw_debug() const noexcept
+{
+    const bool draw_bounds = show_debug_bounds && (!context || context->show_debug_bounds);
+    const bool draw_content = show_debug_content && (!context || context->show_debug_content);
+    const bool draw_margins = show_debug_margins && (!context || context->show_debug_margins);
+    if (!draw_bounds && !draw_content && !draw_margins)
+        return;
+
+    const auto bounds = absolute_bounding_box();
+    if (draw_margins && allocation_)
+    {
+        const auto margin = spec().margin.scaled(1);
+        const auto extent = margin.extent();
+        if (extent.x > 0 || extent.y > 0)
+        {
+            const Rectangle outer{ bounds.x - margin.left, bounds.y - margin.top, bounds.width + extent.x, bounds.height + extent.y };
+            if (outer.width > 0 && outer.height > 0)
+                DrawRectangleLinesEx(outer, 1, MAGENTA);
+        }
+    }
+
+    if (draw_content)
+    {
+        auto content = content_box();
+        if (content.width > 0 && content.height > 0
+            && (!show_debug_bounds || content.width != bounds.width || content.height != bounds.height))
+        {
+            const auto center = absolute_position();
+            content.x += center.x;
+            content.y += center.y;
+            DrawRectangleLinesEx(content, 1, GOLD);
+        }
+    }
+
+    if (draw_bounds && bounds.width > 0 && bounds.height > 0)
+        DrawRectangleLinesEx(bounds, 1, SKYBLUE);
+}
+
+
 
 
 void Component::begin_stencil() noexcept

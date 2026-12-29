@@ -4,6 +4,8 @@
 #include <cmath>
 #include <limits>
 
+#include <blackboard/ui/context.hpp>
+
 
 
 
@@ -62,6 +64,65 @@ Insets Layout::content_padding() const noexcept
 float Layout::spacing() const noexcept
 {
     return std::max(0.0f, metrics.spacing) * scale_;
+}
+
+
+
+
+void Layout::draw_debug() const noexcept
+{
+    Component::draw_debug();
+    if (!show_debug_layout || (context && !context->show_debug_layout))
+        return;
+
+    const auto content = content_box();
+    if (content.width <= 0 || content.height <= 0)
+        return;
+
+    const auto origin = absolute_position();
+    if (direction_ == Direction::Overlay)
+    {
+        const auto anchor = origin + Vector2{
+            content.x + aligned_offset(metrics.horizontal, content.width),
+            content.y + aligned_offset(metrics.vertical, content.height)
+        };
+        DrawLineV(anchor - Vector2{ 5, 0 }, anchor + Vector2{ 5, 0 }, LIME);
+        DrawLineV(anchor - Vector2{ 0, 5 }, anchor + Vector2{ 0, 5 }, LIME);
+        return;
+    }
+
+    const bool row = direction_ == Direction::Row;
+    const auto point_on_axis = [&](float offset)
+    {
+        return origin + (row ? Vector2{ offset, content.y + content.height / 2 }
+                             : Vector2{ content.x + content.width / 2, offset });
+    };
+    const float start = row ? content.x : content.y;
+    const float length = row ? content.width : content.height;
+    DrawLineV(point_on_axis(start), point_on_axis(start + length), LIME);
+
+    const auto tick = row ? Vector2{ 0, 5 } : Vector2{ 5, 0 };
+    std::optional<float> previous_end;
+    for (const auto& child : children())
+    {
+        if (!child->participates() || !child->allocation_)
+            continue;
+
+        // Mark gaps between layout allocations, before each child's visual offset.
+        const auto& box = *child->allocation_;
+        const auto margin = child->spec().margin.scaled(1);
+        const float child_start = row ? box.x - margin.left : box.y - margin.top;
+        if (previous_end && child_start > *previous_end)
+        {
+            const auto gap_start = point_on_axis(*previous_end);
+            const auto gap_end = point_on_axis(child_start);
+            DrawLineEx(gap_start, gap_end, 3, LIME);
+            DrawLineV(gap_start - tick, gap_start + tick, LIME);
+            DrawLineV(gap_end - tick, gap_end + tick, LIME);
+        }
+
+        previous_end = row ? box.x + box.width + margin.right : box.y + box.height + margin.bottom;
+    }
 }
 
 
