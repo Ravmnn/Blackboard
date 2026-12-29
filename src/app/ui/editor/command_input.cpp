@@ -22,7 +22,7 @@ CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
         }))
 {
     layout = LayoutSpec::centered();
-    layout->width = LayoutSize::percent(0.4);
+    layout->width = LayoutSize::fill();
     layout->height = LayoutSize::fixed(40);
 
     content.padding = ui::Insets::symmetric(0, 16);

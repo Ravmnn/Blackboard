@@ -187,6 +187,73 @@ public:
 
 
 
+    template <typename T = ToggleButton, typename... Args>
+        requires std::derived_from<T, ToggleButton> && std::constructible_from<T, Args..., const ToggleButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_text_toggle_button(std::string text, Args&&... args) const noexcept
+    {
+        auto button = create_toggle_button<T>(std::forward<Args>(args)...);
+        initialize_text_animation(button->set_text(std::move(text)));
+        return button;
+    }
+
+    template <typename T = ToggleButton, typename... Args>
+        requires std::derived_from<T, ToggleButton> && std::constructible_from<T, Args..., const ToggleButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_text_toggle_button(std::string untoggled, std::string toggled, Args&&... args) const noexcept
+    {
+        auto button = create_text_toggle_button<T>(std::move(untoggled), std::forward<Args>(args)...);
+        initialize_text_animation(button->set_toggled_text(std::move(toggled)));
+        return button;
+    }
+
+    [[nodiscard]] std::unique_ptr<ToggleButton> create_text_toggle_button(const Vector2& position, const Vector2& size,
+        std::string text) const noexcept
+    {
+        return create_text_toggle_button(std::move(text), position, size);
+    }
+
+    [[nodiscard]] std::unique_ptr<ToggleButton> create_text_toggle_button(const Vector2& position, const Vector2& size,
+        std::string untoggled, std::string toggled) const noexcept
+    {
+        return create_text_toggle_button(std::move(untoggled), std::move(toggled), position, size);
+    }
+
+
+
+
+    template <typename T = ToggleButton, typename... Args>
+        requires std::derived_from<T, ToggleButton> && std::constructible_from<T, Args..., const ToggleButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_icon_toggle_button(const std::filesystem::path& stem, Args&&... args) const
+    {
+        auto button = create_toggle_button<T>(std::forward<Args>(args)...);
+        button->set_icon(stem);
+        return button;
+    }
+
+    template <typename T = ToggleButton, typename... Args>
+        requires std::derived_from<T, ToggleButton> && std::constructible_from<T, Args..., const ToggleButtonStateStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_icon_toggle_button(const std::filesystem::path& untoggled,
+        const std::filesystem::path& toggled, Args&&... args) const
+    {
+        auto button = create_icon_toggle_button<T>(untoggled, std::forward<Args>(args)...);
+        button->set_toggled_icon(toggled);
+        return button;
+    }
+
+    [[nodiscard]] std::unique_ptr<ToggleButton> create_icon_toggle_button(const Vector2& position, const Vector2& size,
+        const std::filesystem::path& stem) const
+    {
+        return create_icon_toggle_button(stem, position, size);
+    }
+
+    [[nodiscard]] std::unique_ptr<ToggleButton> create_icon_toggle_button(const Vector2& position, const Vector2& size,
+        const std::filesystem::path& untoggled, const std::filesystem::path& toggled) const
+    {
+        return create_icon_toggle_button(untoggled, toggled, position, size);
+    }
+
+
+
+
     template <typename T = RoundedRectangle, typename... Args>
         requires std::derived_from<T, RoundedRectangle> && std::constructible_from<T, Args...>
     [[nodiscard]] std::unique_ptr<T> create_rounded_rectangle(Args&&... args) const noexcept

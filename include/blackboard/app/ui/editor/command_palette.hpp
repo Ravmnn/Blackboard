@@ -28,9 +28,12 @@ private:
 
 
 public:
+    Layout* top_layout = nullptr;
+
     CommandInput* input = nullptr;
-    CommandList* list = nullptr;
     ui::ToggleButton* fullscreen = nullptr;
+
+    CommandList* list = nullptr;
 
 
     explicit CommandPalette(Component& focus_to_restore) noexcept;

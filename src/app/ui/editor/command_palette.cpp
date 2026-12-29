@@ -42,18 +42,24 @@ CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
 
 void CommandPalette::initialize() noexcept
 {
-    add_child(context->factory.create_line_text_input_frame<CommandInput>());
-    add_child(context->factory.create_layout_frame<CommandList>());
-    add_child(context->factory.create_toggle_button());
+    // TODO: add visualization of layout and component box
+
+    top_layout = &add_child(context->factory.create_layout(Direction::Row, Layout::Metrics::centered()));
+    top_layout->metrics.spacing = 4;
+    top_layout->layout->width = LayoutSize::percent(0.4);
+    top_layout->clip_children = false;
+
+    input = &top_layout->add_child(context->factory.create_line_text_input_frame<CommandInput>());
+    fullscreen = &top_layout->add_child(context->factory.create_icon_toggle_button("fullscreen_enter", "fullscreen_exit"));
+    list = &add_child(context->factory.create_layout_frame<CommandList>());
 
 
-    input = get_child<CommandInput>();
     input->relative_position.set_value_immediately(HiddenInputPosition);
 
-    input->content.text_changed.subscribe([this](const std::string& query) { list->filter(query); });
-    input->content.submitted.subscribe([this](const std::string&) { list->execute_selection(); });
-    input->keybindings.bind("blackboard.command_palette.previous", { KEY_UP }, [this] { list->move_selection(true); }, true);
-    input->keybindings.bind("blackboard.command_palette.next", { KEY_DOWN }, [this] { list->move_selection(false); }, true);
+    input->content.text_changed.subscribe([this](const std::string& query) { list->filter(query); }, "blackboard.command_palette.input.text_changed_callback");
+    input->content.submitted.subscribe([this](const std::string&) { list->execute_selection(); }, "blackboard.command_palette.input.submitted_callback");
+    input->keybindings.bind("blackboard.command_palette.list.previous", { KEY_UP }, [this] { list->move_selection(true); }, true);
+    input->keybindings.bind("blackboard.command_palette.list.next", { KEY_DOWN }, [this] { list->move_selection(false); }, true);
 
     input->content.keep_focus_on_outside_press = [this]
     {
@@ -65,14 +71,13 @@ void CommandPalette::initialize() noexcept
     };
 
 
-    list = get_child<CommandList>();
-    list->relative_position.set_value_immediately(HiddenListPosition);
-    list->command_selected.subscribe([this] { hide(); });
-    register_default_commands();
-
-
-    fullscreen = get_child<ui::ToggleButton>();
     fullscreen->relative_position.set_value_immediately(HiddenFullscreenButtonPosition);
+    fullscreen->padding = ui::Insets::symmetric(6);
+
+
+    list->relative_position.set_value_immediately(HiddenListPosition);
+    list->command_selected.subscribe([this] { hide(); }, "blackboard.command_palette.list.command_selected_callback");
+    register_default_commands();
 }
 
 
@@ -86,9 +91,13 @@ void CommandPalette::register_default_commands() const noexcept
 void CommandPalette::on_show() noexcept
 {
     input->relative_position = ShownInputPosition;
+
+    fullscreen->relative_position = ShownFullscreenButtonPosition;
+
     list->relative_position = ShownListPosition;
     list->set_opacity(255);
     list->content.visible = true;
+
 
     if (input->content.text().empty())
         list->filter({});
@@ -102,6 +111,9 @@ void CommandPalette::on_show() noexcept
 void CommandPalette::on_hide() noexcept
 {
     input->relative_position = HiddenInputPosition;
+
+    fullscreen->relative_position = HiddenFullscreenButtonPosition;
+
     list->relative_position = HiddenListPosition;
     list->set_opacity(0);
     list->content.visible = false;
