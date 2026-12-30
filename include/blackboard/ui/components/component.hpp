@@ -54,7 +54,6 @@ private:
     void allocate(Rectangle slot, Alignment horizontal, Alignment vertical) noexcept;
     void animate_allocation(bool advance_animations) noexcept;
     [[nodiscard]] Vector2 resolve_size(Rectangle slot) const noexcept;
-    [[nodiscard]] static float aligned_offset(Alignment alignment, float space, bool clamp = true) noexcept;
     [[nodiscard]] const LayoutSpec& spec() const noexcept;
     [[nodiscard]] bool participates() const noexcept { return visible && !removal_requested_; }
     [[nodiscard]] bool has_running_animations() const noexcept;
@@ -202,6 +201,7 @@ protected:
     [[nodiscard]] virtual Vector2 measure_content(Vector2 available) const noexcept;
     [[nodiscard]] virtual Insets content_padding() const noexcept { return padding.scaled(1); }
     [[nodiscard]] Rectangle content_box() const noexcept;
+    [[nodiscard]] static float aligned_offset(Alignment alignment, float space, bool clamp = true) noexcept;
     virtual void arrange() noexcept;
     virtual void update_self() noexcept;
     virtual void update_inactive() noexcept {} // Advance visuals without processing input.

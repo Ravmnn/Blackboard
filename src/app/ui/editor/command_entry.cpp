@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include <blackboard/ui/context.hpp>
+#include <blackboard/ui/keybinding_formatter.hpp>
 #include <blackboard/ui/components/text.hpp>
 #include <blackboard/app/actions.hpp>
 #include <blackboard/app/ui/default_ui_style.hpp>
@@ -21,7 +22,6 @@ bb::editor::CommandEntry;
 
 CommandEntry::CommandEntry(const Action& action, std::function<void()> custom_execute, const ui::ButtonStateStyle& button_style) noexcept :
     Button(
-        Label{ action.name },
         ui::Style::override(button_style, [](ui::ButtonStyle& state) {
             state.label.font_size = 20;
             state.background.color = { 255, 255, 255, 0 }; // Keep the same RGB so the highlight fades without changing hue.
@@ -38,27 +38,52 @@ CommandEntry::CommandEntry(const Action& action, std::function<void()> custom_ex
 
     layout = ui::LayoutSpec{ .width = ui::LayoutSize::fill(), .height = ui::LayoutSize::fixed(28) };
     padding = ui::Insets::symmetric(0, 12);
-
-    name_text_ = text_content();
-    name_text_->layout->horizontal = ui::Alignment::Start;
-    name_text_->layout->width = ui::LayoutSize::fill();
-    name_text_->overflow = ui::TextOverflow::EllipseEnd;
 }
 
 
 void CommandEntry::initialize() noexcept
 {
-    details_layout_ = &add_child(context->factory.create_layout(Layout::Direction::Row, Layout::Metrics::centered()));
-    details_layout_->layout = ui::LayoutSpec::aligned(ui::Alignment::End, ui::Alignment::Center);
-    details_layout_->metrics.spacing = 25;
+    const auto row_metrics = Layout::Metrics::aligned(ui::Alignment::Start, ui::Alignment::Center);
+    auto row = context->factory.create_layout(Layout::Direction::Row, row_metrics);
+    row->layout = ui::LayoutSpec{ .width = ui::LayoutSize::fill(), .height = ui::LayoutSize::fill() };
+    row->metrics.spacing = 25;
 
-    type_text_ = &details_layout_->add_child(context->factory.create_text({}, action_.type));
-    origin_text_ = &details_layout_->add_child(context->factory.create_text({}, action_.origin));
-    type_text_->font_size = origin_text_->font_size = 20;
+    name_text_ = &row->add_child(context->factory.create_text(action_.name, false));
+    name_text_->set_style(state_style.normal.label);
+    name_text_->layout->width = ui::LayoutSize::fill();
+    name_text_->overflow = ui::TextOverflow::EllipseEnd;
+
+    auto& details_layout = row->add_child(context->factory.create_layout(Layout::Direction::Row, row_metrics));
+    details_layout.metrics.spacing = 35;
+
+    type_text_ = &details_layout.add_child(context->factory.create_text(action_.type, false));
+    type_text_->text_alignment = ui::Alignment::End;
+
+    origin_text_ = &details_layout.add_child(context->factory.create_text(action_.origin, false));
+    origin_text_->text_alignment = ui::Alignment::End;
+    origin_text_->layout->width = ui::LayoutSize::fixed(100);
+
+
+    std::string keybindings = !action_.keybindings.empty() ? ui::KeybindingFormatter::format(action_.keybindings.front()) : "";
+
+    auto& keybinding_text = details_layout.add_child(context->factory.create_text(std::move(keybindings), false));
+    keybinding_text.layout->width = ui::LayoutSize::fixed(300); // Reserve the column even when there is no shortcut.
+    keybinding_text.relative_position.set_value_immediately({ 35, 0 });
+    keybinding_text.text_alignment = ui::Alignment::End;
+    keybinding_text.color.current.a = keybinding_text.color.target.a = 160;
+
+    auto& more = details_layout.add_child(context->factory.create_text(action_.keybindings.size() > 1 ? "..." : "", false));
+    more.text_alignment = ui::Alignment::End;
+    more.layout->width = ui::LayoutSize::fixed(20); // Reserve the column even when there is no shortcut.
+    more.color.current.a = more.color.target.a = 160;
+
+    more.font_size = keybinding_text.font_size = type_text_->font_size = origin_text_->font_size = 20;
 
     set_details_visible(details_visible_);
     type_text_->color.finish();
     origin_text_->color.finish();
+    update_metadata_layout();
+    set_content(std::move(row));
 }
 
 
@@ -76,6 +101,19 @@ void CommandEntry::set_details_visible(bool show) noexcept
         type_text_->color.finish();
         origin_text_->color.finish();
     }
+
+    update_metadata_layout();
+}
+
+
+void CommandEntry::update_metadata_layout() noexcept
+{
+    const bool show = details_visible_ || type_text_->color.current.a != 0 || origin_text_->color.current.a != 0;
+    if (type_text_->visible == show)
+        return;
+
+    type_text_->visible = origin_text_->visible = show;
+    context->request_layout_refresh();
 }
 
 
@@ -84,8 +122,7 @@ void CommandEntry::set_details_visible(bool show) noexcept
 bool CommandEntry::matches(std::string_view query) const noexcept
 {
     const auto same_letter = [](unsigned char first, unsigned char second) { return std::tolower(first) == std::tolower(second); };
-    const auto* text = text_content();
-    return query.empty() || (text && !std::ranges::search(text->text(), query, same_letter).empty());
+    return query.empty() || !std::ranges::search(action_.name, query, same_letter).empty();
 }
 
 
@@ -97,8 +134,12 @@ void CommandEntry::update_self() noexcept
 
     const auto& style = style_for(state_style);
     color = selected_ && state_style.hovered ? state_style.hovered->background.color : style.background.color;
-    if (auto* text = text_content())
-        text->color = selected_ ? app::DefaultUiStyle::accent : style.label.color;
+    if (name_text_)
+    {
+        name_text_->set_style(style.label);
+        name_text_->color = selected_ ? app::DefaultUiStyle::accent : style.label.color;
+        update_metadata_layout();
+    }
 }
 
 

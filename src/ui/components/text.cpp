@@ -278,6 +278,14 @@ Text::Line Text::truncate_line(const TextLayout& layout, Line line, float width,
 }
 
 
+float Text::line_x(const TextLayout& layout, const Line& line, Rectangle bounds) const noexcept
+{
+    const float dots_width = line.dots_before || line.dots_after ? layout.dots_width() : 0;
+    const float line_width = layout.width(line.first, line.last) + dots_width;
+    return bounds.x + aligned_offset(text_alignment, bounds.width - line_width);
+}
+
+
 
 
 bool Text::is_point_over(const Vector2& point) const noexcept
@@ -298,7 +306,7 @@ size_t Text::hit_test(Vector2 point) const noexcept
     const auto layout = layout_text(bounds.width, overflow);
     const float row = std::floor((point.y - bounds.y) / font_size);
     const auto& line = layout.lines[(size_t)std::clamp(row, 0.0f, (float)(layout.lines.size() - 1))];
-    return layout.hit_test(line, point.x - bounds.x);
+    return layout.hit_test(line, point.x - line_x(layout, line, bounds));
 }
 
 
@@ -390,14 +398,14 @@ void Text::draw_self() noexcept
         Stencil::begin_mask(GL_LEQUAL, mask);
     }
 
-    Vector2 position{bounds.x, bounds.y};
+    float y = bounds.y;
     for (const auto& line : layout.lines)
     {
-        if (overflow != TextOverflow::None && position.y >= bounds.y + bounds.height)
+        if (overflow != TextOverflow::None && y >= bounds.y + bounds.height)
             break;
 
-        draw_line(layout, line, position, selection_anchor_, selection_end_, opacity);
-        position.y += font_size;
+        draw_line(layout, line, { line_x(layout, line, bounds), y }, selection_anchor_, selection_end_, opacity);
+        y += font_size;
     }
 
     if (mask)

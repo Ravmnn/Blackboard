@@ -17,12 +17,21 @@ Actions::Actions(editor::Editor& editor) :
     actions_{
         { "Exit Application", "app", "native", [](ActionTrigger) { App::request_exit(); } },
 
-        { "Toggle Wide Command Palette", "editor", "native", [&editor](ActionTrigger) { editor.command_palette->toggle_expansion(); } },
+
+        { "Toggle Wide Command Palette", "editor", "native", [&editor](ActionTrigger)
+            {
+                if (!editor.command_palette->is_shown())
+                    editor.command_palette->show_expanded();
+                else
+                    editor.command_palette->toggle_expansion();
+            }, { { .key = KEY_ESCAPE, .shift = true } } },
+
         { "Toggle Command Palette", "editor", "native", [&editor](ActionTrigger trigger)
             {
                 if (trigger == ActionTrigger::Keybinding)
                     editor.command_palette->toggle(); // The palette already closes when a command is selected.
             }, { { KEY_ESCAPE } } },
+
 
         { "Undo", "editor", "native", [&editor](ActionTrigger) { editor.undo(); }, { { .key = KEY_Z, .ctrl = true } } },
         { "Redo", "editor", "native", [&editor](ActionTrigger) { editor.redo(); }, { { .key = KEY_Z, .ctrl = true, .shift = true }, { .key = KEY_Y, .ctrl = true } } },

@@ -10,11 +10,6 @@
 namespace bb
 {
     struct Action;
-
-    namespace ui
-    {
-        class Layout;
-    }
 }
 
 
@@ -35,7 +30,6 @@ private:
 
     ui::Text* name_text_ = nullptr;
 
-    ui::Layout* details_layout_ = nullptr;
     ui::Text* type_text_ = nullptr;
     ui::Text* origin_text_ = nullptr;
 
@@ -65,6 +59,7 @@ protected:
 
 private:
     void set_details_visible(bool show) noexcept;
+    void update_metadata_layout() noexcept;
 };
 
 

@@ -106,7 +106,6 @@ void CommandPalette::toggle_expansion() noexcept
 }
 
 
-// TODO: f12 takes screenshot
 void CommandPalette::show_expanded() noexcept
 {
     show();

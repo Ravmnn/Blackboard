@@ -77,6 +77,7 @@ public:
     animation::ExponentialInterpolation<float> font_size;
     animation::ExponentialInterpolation<Color> color;
     TextOverflow overflow = TextOverflow::None; // Set layout to constrain the naturally sized text box.
+    Alignment text_alignment = Alignment::Start; // Horizontal alignment of each line inside the padded content box.
 
 
     explicit Text(std::convertible_to<std::string> auto&& text, bool selectable = false, const TextStyle& style = {}) :
@@ -119,6 +120,7 @@ private:
     [[nodiscard]] TextLayout layout_text(float width, TextOverflow mode) const noexcept;
     static void append_wrapped_lines(TextLayout& layout, size_t first, size_t last, float width) noexcept;
     [[nodiscard]] static Line truncate_line(const TextLayout& layout, Line line, float width, TextOverflow mode) noexcept;
+    [[nodiscard]] float line_x(const TextLayout& layout, const Line& line, Rectangle bounds) const noexcept;
 
     [[nodiscard]] size_t hit_test(Vector2 point) const noexcept;
     void update_pointer_selection() noexcept;
