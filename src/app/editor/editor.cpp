@@ -78,6 +78,8 @@ void Editor::initialize() noexcept
 
 void Editor::initialize_keybindings() noexcept
 {
+    // TODO: add a way of capturing only not registered keybindings and use them to summon actions
+
     // TODO: move below to actions (after supporting keybinding for actions)
     keybindings.bind("blackboard.editor.command_palette.toggle", { KEY_ESCAPE }, [this] { command_palette->toggle(); });
     keybindings.bind("blackboard.editor.undo", { .key = KEY_Z, .ctrl = true }, [this] { undo(); });

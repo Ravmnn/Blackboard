@@ -24,6 +24,9 @@ private:
 
     Component& focus_to_restore_;
 
+    bool was_expanded_before_hide_ = false;
+    bool has_expansion_before_hide_ = false;
+
 
 public:
     Layout* top_layout = nullptr;

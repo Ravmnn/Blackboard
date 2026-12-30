@@ -89,11 +89,20 @@ void CommandPalette::register_default_commands() const noexcept
 
 void CommandPalette::toggle_expansion() noexcept
 {
+    const bool was_expanded = is_shown() ? list->is_expanded()
+        : (has_expansion_before_hide_ ? was_expanded_before_hide_ : list->is_expanded());
+
     show();
-    list->toggle_expansion();
+    if (was_expanded)
+        list->shrink();
+    else
+        list->expand();
+
+    has_expansion_before_hide_ = false;
 }
 
 
+// TODO: f12 takes screenshot
 void CommandPalette::show_expanded() noexcept
 {
     show();
@@ -134,7 +143,13 @@ void CommandPalette::on_hide() noexcept
 
     list->relative_position = HiddenListPosition;
     list->set_opacity(0);
+
+    // TODO: create Component::opacity, which should be used to multiply the Color::a of a component that has color.
+    // The final opacity of a child should be the factor of the final opacity of their parents. There should be a field
+    // for disabling the influence of the parent's opacity
     list->content.visible = false;
 
+    was_expanded_before_hide_ = list->is_expanded();
+    has_expansion_before_hide_ = true;
     list->shrink();
 }
