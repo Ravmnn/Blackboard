@@ -1,12 +1,21 @@
 #pragma once
 
-#include <functional>
-#include <string>
 #include <string_view>
 
 #include <blackboard/ui/components/button.hpp>
 
 
+
+
+namespace bb
+{
+    struct Action;
+
+    namespace ui
+    {
+        class Layout;
+    }
+}
 
 
 namespace bb::editor
@@ -17,17 +26,21 @@ namespace bb::editor
 
 class CommandEntry : public ui::Button
 {
-public:
-    using Action = std::function<void()>;
-
-
 private:
-    Action action_;
+    const Action& action_;
+    std::function<void()> custom_execute_ = nullptr;
+
     bool selected_ = false;
 
+    ui::Text* name_text_ = nullptr;
+
+    ui::Layout* details_layout_ = nullptr;
+    ui::Text* type_text_ = nullptr;
+    ui::Text* origin_text_ = nullptr;
+
 
 public:
-    CommandEntry(std::string name, Action action, const ui::ButtonStateStyle& button_style) noexcept;
+    CommandEntry(const Action& action, std::function<void()> custom_execute, const ui::ButtonStateStyle& button_style) noexcept;
 
 
     [[nodiscard]] bool matches(std::string_view query) const noexcept;
@@ -36,8 +49,15 @@ public:
     void execute() noexcept;
 
 
+    void show_details() noexcept;
+    void hide_details() noexcept;
+
+
 protected:
+    void initialize() noexcept override;
+
     void update_self() noexcept override;
+
     void on_press(const MouseButtonEvent& /*unused*/) noexcept override {} // Keep keyboard focus in the input.
     void on_click(const MouseButtonEvent& /*unused*/) noexcept override { execute(); }
 };

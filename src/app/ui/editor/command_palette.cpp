@@ -34,7 +34,6 @@ CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
     layout->height.min = 500;
 
     layout->horizontal = ui::Alignment::Center;
-    layout->clamp_alignment = false;
     layout->animate_size = true;
     layout->animate_position = true;
 }
@@ -42,8 +41,6 @@ CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
 
 void CommandPalette::initialize() noexcept
 {
-    // TODO: add visualization of layout and component box
-
     top_layout = &add_child(context->factory.create_layout(Direction::Row, Layout::Metrics::centered()));
     top_layout->metrics.spacing = 4;
     top_layout->layout->width = LayoutSize::percent(0.4);
@@ -84,8 +81,33 @@ void CommandPalette::initialize() noexcept
 void CommandPalette::register_default_commands() const noexcept
 {
     for (const auto& action : App::actions->all())
-        list->add_command(action.name, action.execute);
+        list->add_command(action);
 }
+
+
+
+
+void CommandPalette::toggle_expansion() noexcept
+{
+    show();
+    list->toggle_expansion();
+}
+
+
+void CommandPalette::show_expanded() noexcept
+{
+    show();
+    list->expand();
+}
+
+
+void CommandPalette::show_shrinked() noexcept
+{
+    show();
+    list->shrink();
+}
+
+
 
 
 void CommandPalette::on_show() noexcept
@@ -113,4 +135,6 @@ void CommandPalette::on_hide() noexcept
     list->relative_position = HiddenListPosition;
     list->set_opacity(0);
     list->content.visible = false;
+
+    list->shrink();
 }

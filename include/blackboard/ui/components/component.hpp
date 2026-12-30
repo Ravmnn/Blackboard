@@ -204,12 +204,27 @@ protected:
     virtual void draw_debug() const noexcept; // Draw in screen coordinates, without component clipping.
 
 
-    template <typename T> requires ComponentDerived<T>
-    void for_each_children(const std::function<void (T*)>& function)
+    template <typename T, typename F>
+        requires ComponentDerived<T> && std::invocable<F&, T*>
+    void for_each_children(F&& function)
     {
         for (auto& child : children_)
             if (auto casted = dynamic_cast<T*>(child.get()))
                 function(casted);
+    }
+
+
+    template <typename T, typename F>
+        requires ComponentDerived<T> && std::invocable<F&, T*>
+    void for_each_children_recursive(F&& function)
+    {
+        for (auto& child : children_)
+        {
+            if (auto casted = dynamic_cast<T*>(child.get()))
+                std::invoke(function, casted);
+
+            child->for_each_children_recursive<T>(function);
+        }
     }
 };
 

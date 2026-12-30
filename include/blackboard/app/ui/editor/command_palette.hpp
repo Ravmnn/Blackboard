@@ -35,6 +35,11 @@ public:
     explicit CommandPalette(Component& focus_to_restore) noexcept;
 
 
+    void toggle_expansion() noexcept;
+    void show_expanded() noexcept;
+    void show_shrinked() noexcept;
+
+
 protected:
     void initialize() noexcept override;
 

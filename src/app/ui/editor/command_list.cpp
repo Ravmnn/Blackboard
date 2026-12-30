@@ -4,6 +4,8 @@
 
 #include <blackboard/ui/context.hpp>
 #include <blackboard/ui/layout_spec.hpp>
+#include <blackboard/app/actions.hpp>
+// #include <blackboard/app/ui/editor/command_entry.hpp>
 
 
 
@@ -22,9 +24,10 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
     padding = ui::Insets::symmetric(8, 6); // Keep the row viewport inside the panel's antialiased edge, even while resizing.
 
     layout = LayoutSpec::centered();
-    layout->width = LayoutSize::percent(0.5);
     layout->animate_size = true;
     layout->animate_position = true;
+
+    shrink();
 }
 
 
@@ -41,16 +44,17 @@ void CommandList::initialize() noexcept
 }
 
 
-void CommandList::add_command(std::string name, CommandEntry::Action action) noexcept
+void CommandList::add_command(const Action& action) noexcept
 {
-    if (!action)
+    if (!action.execute)
         return;
 
-    auto entry = context->factory.create_button<CommandEntry>(std::move(name), [this, action = std::move(action)]
+    auto entry = context->factory.create_button<CommandEntry>(action, [this, &action]
     {
         command_selected.trigger(); // Close the palette before the action can change window focus.
-        action();
+        action.execute();
     });
+
     content.add_child(std::move(entry));
     update_matches();
 }
@@ -133,4 +137,51 @@ void CommandList::execute_selection() noexcept
             entry->execute();
             return;
         }
+}
+
+
+
+
+void CommandList::toggle_expansion() noexcept
+{
+    if (!is_expanded_)
+        expand();
+    else
+        shrink();
+}
+
+
+void CommandList::expand() noexcept
+{
+    layout->width = LayoutSize::percent(0.9);
+    layout->height = LayoutSize::percent(0.9);
+    layout->width.min = 1000;
+    layout->height.min = 700;
+    is_expanded_ = true;
+
+    set_command_entries_show_details(true);
+}
+
+
+void CommandList::shrink() noexcept
+{
+    layout->width = LayoutSize::percent(0.5);
+    layout->height = LayoutSize::content();
+    layout->height.max = 700;
+    is_expanded_ = false;
+
+    set_command_entries_show_details(false);
+}
+
+
+
+
+void CommandList::set_command_entries_show_details(const bool show) noexcept
+{
+    for_each_children_recursive<CommandEntry>([show] (CommandEntry* const entry) {
+        if (show)
+            entry->show_details();
+        else
+            entry->hide_details();
+    });
 }

@@ -93,7 +93,7 @@ struct LayoutSpec
     Insets margin;
     std::optional<Alignment> horizontal;
     std::optional<Alignment> vertical;
-    bool clamp_alignment = true; // Keep the aligned origin at or after the slot start.
+    bool clamp_alignment = false; // Keep the aligned origin at or after the slot start.
     bool animate_position = false; // Animate changes to the position assigned by layout.
     bool animate_size = false; // Animate changes to the size assigned by layout.
     Animation animation;

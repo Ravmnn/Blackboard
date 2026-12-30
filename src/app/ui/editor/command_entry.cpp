@@ -3,22 +3,25 @@
 #include <cctype>
 
 #include <algorithm>
-#include <utility>
 
-#include <blackboard/app/ui/default_ui_style.hpp>
+#include <blackboard/ui/context.hpp>
 #include <blackboard/ui/components/text.hpp>
+#include <blackboard/app/actions.hpp>
+#include <blackboard/app/ui/default_ui_style.hpp>
 
 
 
 
-using bb::editor::CommandEntry;
+using
+bb::ui::Layout,
+bb::editor::CommandEntry;
 
 
 
 
-CommandEntry::CommandEntry(std::string name, Action action, const ui::ButtonStateStyle& button_style) noexcept :
+CommandEntry::CommandEntry(const Action& action, std::function<void()> custom_execute, const ui::ButtonStateStyle& button_style) noexcept :
     Button(
-        Label{ std::move(name) },
+        Label{ action.name },
         ui::Style::override(button_style, [](ui::ButtonStyle& state) {
             state.label.font_size = 20;
             state.background.color = { 255, 255, 255, 0 }; // Keep the same RGB so the highlight fades without changing hue.
@@ -26,7 +29,8 @@ CommandEntry::CommandEntry(std::string name, Action action, const ui::ButtonStat
             state.background.outline_thickness = 0;
         })),
 
-    action_(std::move(action))
+    action_(action),
+    custom_execute_(std::move(custom_execute))
 {
     for (auto* state : { &state_style.hovered, &state_style.pressed })
         if (*state)
@@ -35,10 +39,39 @@ CommandEntry::CommandEntry(std::string name, Action action, const ui::ButtonStat
     layout = ui::LayoutSpec{ .width = ui::LayoutSize::fill(), .height = ui::LayoutSize::fixed(28) };
     padding = ui::Insets::symmetric(0, 12);
 
-    auto& text = *text_content();
-    text.layout->horizontal = ui::Alignment::Start;
-    text.layout->width = ui::LayoutSize::fill();
-    text.overflow = ui::TextOverflow::EllipseEnd;
+    name_text_ = text_content();
+    name_text_->layout->horizontal = ui::Alignment::Start;
+    name_text_->layout->width = ui::LayoutSize::fill();
+    name_text_->overflow = ui::TextOverflow::EllipseEnd;
+}
+
+
+void CommandEntry::initialize() noexcept
+{
+    details_layout_ = &add_child(context->factory.create_layout(Layout::Direction::Row, Layout::Metrics::centered()));
+    details_layout_->layout = ui::LayoutSpec::aligned(ui::Alignment::End, ui::Alignment::Center);
+    details_layout_->metrics.spacing = 25;
+
+    type_text_ = &details_layout_->add_child(context->factory.create_text({}, action_.type));
+    origin_text_ = &details_layout_->add_child(context->factory.create_text({}, action_.origin));
+    type_text_->font_size = origin_text_->font_size = 20;
+
+    hide_details();
+    type_text_->color.finish();
+    origin_text_->color.finish();
+}
+
+
+
+void CommandEntry::show_details() noexcept
+{
+    type_text_->color.target.a = origin_text_->color.target.a = 160;
+}
+
+
+void CommandEntry::hide_details() noexcept
+{
+    type_text_->color.target.a = origin_text_->color.target.a = 0;
 }
 
 
@@ -67,6 +100,12 @@ void CommandEntry::update_self() noexcept
 
 void CommandEntry::execute() noexcept
 {
-    if (accepts_interaction() && action_)
-        action_();
+    if (!accepts_interaction())
+        return;
+
+    if (custom_execute_)
+        custom_execute_();
+
+    else if (action_.execute)
+        action_.execute();
 }

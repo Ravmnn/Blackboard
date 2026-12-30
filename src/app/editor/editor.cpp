@@ -78,6 +78,7 @@ void Editor::initialize() noexcept
 
 void Editor::initialize_keybindings() noexcept
 {
+    // TODO: move below to actions (after supporting keybinding for actions)
     keybindings.bind("blackboard.editor.command_palette.toggle", { KEY_ESCAPE }, [this] { command_palette->toggle(); });
     keybindings.bind("blackboard.editor.undo", { .key = KEY_Z, .ctrl = true }, [this] { undo(); });
     keybindings.bind("blackboard.editor.redo", { .key = KEY_Z, .ctrl = true, .shift = true }, [this] { redo(); });

@@ -9,6 +9,12 @@
 
 
 
+namespace bb
+{
+    struct Action;
+}
+
+
 namespace bb::editor
 {
 
@@ -21,6 +27,8 @@ private:
     std::string query_;
     ui::Text* empty_message_ = nullptr;
 
+    bool is_expanded_ = false;
+
 
 public:
     Event<> command_selected;
@@ -29,10 +37,17 @@ public:
     explicit CommandList(const ui::RoundedRectangleStyle& style = {}) noexcept;
 
 
-    void add_command(std::string name, CommandEntry::Action action) noexcept;
+    void add_command(const Action& action) noexcept;
     void filter(std::string_view query) noexcept;
     void move_selection(bool backwards) noexcept;
     void execute_selection() noexcept;
+
+
+    [[nodiscard]] bool is_expanded() const noexcept { return is_expanded_; }
+
+    void toggle_expansion() noexcept;
+    void expand() noexcept;
+    void shrink() noexcept;
 
 
 protected:
@@ -42,6 +57,8 @@ protected:
 private:
     void update_matches() noexcept;
     void select_entry(const CommandEntry* selected) noexcept;
+
+    void set_command_entries_show_details(bool show) noexcept;
 };
 
 

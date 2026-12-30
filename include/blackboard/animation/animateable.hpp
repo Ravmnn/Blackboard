@@ -41,6 +41,9 @@ public:
     }
 
 
+    void finish() noexcept { current = target; }
+
+
     virtual void set_value_immediately(const T& value) noexcept { current = target = value; }
 
     T& set_target_and_update(const T& target) noexcept
