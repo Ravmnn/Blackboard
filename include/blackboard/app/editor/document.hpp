@@ -49,6 +49,9 @@ public:
     // IDs must be sorted and unique. Restore only entries previously extracted.
     [[nodiscard]] std::vector<DocumentStroke> extract_strokes(std::span<const StrokeId> ids);
     void restore_strokes(std::vector<DocumentStroke> entries);
+
+
+    [[nodiscard]] std::vector<DocumentStroke> extract_all_strokes() noexcept;
 };
 
 

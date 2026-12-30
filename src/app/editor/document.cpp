@@ -82,3 +82,11 @@ void Document::restore_strokes(std::vector<DocumentStroke> entries)
     // IDs preserve drawing order even after branching the history.
     std::ranges::inplace_merge(strokes_, strokes_.begin() + (long)previous_size, {}, &DocumentStroke::id);
 }
+
+
+
+
+std::vector<DocumentStroke> Document::extract_all_strokes() noexcept
+{
+    return std::exchange(strokes_, { });
+}

@@ -8,6 +8,7 @@
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/ui/context.hpp>
 #include <blackboard/app/app.hpp>
+#include <blackboard/app/editor/actions/clear_canvas.hpp>
 #include <blackboard/app/editor/actions/new_stroke.hpp>
 #include <blackboard/app/editor/actions/remove_stroke.hpp>
 #include <blackboard/app/editor/actions/remove_strokes.hpp>
@@ -405,6 +406,12 @@ void Editor::remove_strokes(const std::span<const StrokeMesh* const> meshes) noe
         history_.execute(std::make_unique<RemoveStroke>(*this, ids.front()));
     else if (!ids.empty())
         history_.execute(std::make_unique<RemoveStrokes>(*this, std::move(ids)));
+}
+
+
+void Editor::clear_canvas() noexcept
+{
+    history_.execute(std::make_unique<ClearCanvas>(*this));
 }
 
 

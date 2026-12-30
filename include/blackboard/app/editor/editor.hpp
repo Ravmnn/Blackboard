@@ -118,6 +118,7 @@ public:
     void add_stroke(const Stroke& stroke) noexcept;
     void remove_stroke(const StrokeMesh& mesh) noexcept;
     void remove_strokes(std::span<const StrokeMesh* const> meshes) noexcept;
+    void clear_canvas() noexcept;
     void set_stroke_color(StrokeId id, Color color) noexcept;
 
 

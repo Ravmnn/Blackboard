@@ -35,6 +35,7 @@ Actions::Actions(editor::Editor& editor) :
 
         { "Undo", "editor", "native", [&editor](ActionTrigger) { editor.undo(); }, { { .key = KEY_Z, .ctrl = true } } },
         { "Redo", "editor", "native", [&editor](ActionTrigger) { editor.redo(); }, { { .key = KEY_Z, .ctrl = true, .shift = true }, { .key = KEY_Y, .ctrl = true } } },
+        { "Clear Canvas", "editor", "native", [&editor](ActionTrigger) { editor.clear_canvas(); } },
 
         { "Save Document", "document", "native", [&editor](ActionTrigger) { editor.save_document(); } },
         { "Save Document As", "document", "native", [&editor](ActionTrigger) { editor.save_document_as(); } },
