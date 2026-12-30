@@ -72,6 +72,10 @@ void CommandPalette::initialize() noexcept
 
     list = &add_child(context->factory.create_layout_frame<CommandList>());
 
+    const auto& animation = context->style.animation;
+    if (animation.interpolation_speed > 0)
+        list->opacity = animation.create_exponential_interpolation(0.0f);
+
     list->relative_position.set_value_immediately(HiddenListPosition);
     list->command_selected.subscribe([this] { hide(); }, "blackboard.command_palette.list.command_selected_callback");
     register_default_commands();
@@ -124,8 +128,7 @@ void CommandPalette::on_show() noexcept
     top_layout->relative_position = ShownTopLayoutPosition;
 
     list->relative_position = ShownListPosition;
-    list->set_opacity(255);
-    list->content.visible = true;
+    list->opacity = 1.0f;
 
 
     if (input->content.text().empty())
@@ -142,12 +145,7 @@ void CommandPalette::on_hide() noexcept
     top_layout->relative_position = HiddenTopLayoutPosition;
 
     list->relative_position = HiddenListPosition;
-    list->set_opacity(0);
-
-    // TODO: create Component::opacity, which should be used to multiply the Color::a of a component that has color.
-    // The final opacity of a child should be the factor of the final opacity of their parents. There should be a field
-    // for disabling the influence of the parent's opacity
-    list->content.visible = false;
+    list->opacity = 0.0f;
 
     was_expanded_before_hide_ = list->is_expanded();
     has_expansion_before_hide_ = true;

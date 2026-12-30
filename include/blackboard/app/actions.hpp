@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include <blackboard/ui/keybindings.hpp>
+
 
 
 
@@ -20,12 +22,20 @@ class Editor;
 }
 
 
+enum class ActionTrigger
+{
+    CommandPalette,
+    Keybinding
+};
+
+
 struct Action
 {
     std::string name;
     std::string type;
     std::string origin;
-    std::function<void()> execute;
+    std::function<void(ActionTrigger)> execute;
+    std::vector<ui::KeyChord> keybindings;
 };
 
 
@@ -40,6 +50,7 @@ public:
 
 
     [[nodiscard]] std::span<const Action> all() const noexcept { return actions_; }
+    [[nodiscard]] bool dispatch_keybinding(ui::KeyChord chord, bool repeated) const;
 };
 
 

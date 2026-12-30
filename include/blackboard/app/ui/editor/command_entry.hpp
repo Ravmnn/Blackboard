@@ -31,6 +31,7 @@ private:
     std::function<void()> custom_execute_ = nullptr;
 
     bool selected_ = false;
+    bool details_visible_ = false;
 
     ui::Text* name_text_ = nullptr;
 
@@ -49,8 +50,8 @@ public:
     void execute() noexcept;
 
 
-    void show_details() noexcept;
-    void hide_details() noexcept;
+    void show_details() noexcept { set_details_visible(true); }
+    void hide_details() noexcept { set_details_visible(false); }
 
 
 protected:
@@ -60,6 +61,10 @@ protected:
 
     void on_press(const MouseButtonEvent& /*unused*/) noexcept override {} // Keep keyboard focus in the input.
     void on_click(const MouseButtonEvent& /*unused*/) noexcept override { execute(); }
+
+
+private:
+    void set_details_visible(bool show) noexcept;
 };
 
 

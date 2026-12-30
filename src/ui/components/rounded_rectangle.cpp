@@ -102,7 +102,18 @@ void RoundedRectangle::draw_self() noexcept
 
 void RoundedRectangle::draw_both() noexcept
 {
-    Draw::sdf_rounded_rectangle(*effect_);
+    const float opacity = effective_opacity();
+    if (opacity <= 0)
+        return;
+
+    auto& effect = *effect_;
+    // Modulate only the visible pass; child clipping must still use the original stencil.
+    if (opacity < 1)
+    {
+        effect.color.set_value_and_update(modulate_alpha(effect.color.value, opacity));
+        effect.outline_color.set_value_and_update(modulate_alpha(effect.outline_color.value, opacity));
+    }
+    Draw::sdf_rounded_rectangle(effect);
 }
 
 

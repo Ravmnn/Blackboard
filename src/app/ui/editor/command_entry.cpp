@@ -56,22 +56,26 @@ void CommandEntry::initialize() noexcept
     origin_text_ = &details_layout_->add_child(context->factory.create_text({}, action_.origin));
     type_text_->font_size = origin_text_->font_size = 20;
 
-    hide_details();
+    set_details_visible(details_visible_);
     type_text_->color.finish();
     origin_text_->color.finish();
 }
 
 
 
-void CommandEntry::show_details() noexcept
+void CommandEntry::set_details_visible(bool show) noexcept
 {
-    type_text_->color.target.a = origin_text_->color.target.a = 160;
-}
+    details_visible_ = show;
+    if (!type_text_)
+        return;
 
-
-void CommandEntry::hide_details() noexcept
-{
-    type_text_->color.target.a = origin_text_->color.target.a = 0;
+    type_text_->color.target.a = origin_text_->color.target.a = show ? 160 : 0;
+    if (!visible)
+    {
+        // Filtered entries do not advance animations and may be shown again after the popup closes.
+        type_text_->color.finish();
+        origin_text_->color.finish();
+    }
 }
 
 
@@ -107,5 +111,5 @@ void CommandEntry::execute() noexcept
         custom_execute_();
 
     else if (action_.execute)
-        action_.execute();
+        action_.execute(ActionTrigger::CommandPalette);
 }

@@ -124,9 +124,9 @@ private:
     void update_pointer_selection() noexcept;
     void select_all() noexcept;
     void copy_selection() const noexcept;
-    void draw_selection(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept;
-    void draw_line(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept;
-    void draw_dots(const TextLayout& layout, Vector2 position) const noexcept;
+    void draw_selection(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret, float opacity) noexcept;
+    void draw_line(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret, float opacity) noexcept;
+    void draw_dots(const TextLayout& layout, Vector2 position, Color tint) const noexcept;
 };
 
 

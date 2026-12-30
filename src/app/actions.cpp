@@ -1,7 +1,8 @@
 #include <blackboard/app/actions.hpp>
 
+#include <algorithm>
+
 #include <blackboard/app/app.hpp>
-#include <blackboard/debug/logger.hpp>
 #include <blackboard/app/ui/editor/command_palette.hpp>
 
 
@@ -12,24 +13,46 @@ using bb::Actions;
 
 
 
-// TODO: actions should be able to be summoned by a keybinding, captured by Editor
 Actions::Actions(editor::Editor& editor) :
     actions_{
-        { "Exit Application", "app", "native", &App::request_exit },
+        { "Exit Application", "app", "native", [](ActionTrigger) { App::request_exit(); } },
 
-        { "Toggle Wide Command Palette", "editor", "native", [&editor] { editor.command_palette->toggle_expansion(); } },
-        { "Toggle Command Palette", "editor", "native", [] {
-            // TODO: when adding keybinding support for actions, check whether an action was summoned by it or not
+        { "Toggle Wide Command Palette", "editor", "native", [&editor](ActionTrigger) { editor.command_palette->toggle_expansion(); } },
+        { "Toggle Command Palette", "editor", "native", [&editor](ActionTrigger trigger)
+            {
+                if (trigger == ActionTrigger::Keybinding)
+                    editor.command_palette->toggle(); // The palette already closes when a command is selected.
+            }, { { KEY_ESCAPE } } },
 
-                // Does nothing currently.
-                // If this is not summoned by a keybinding (meaning it was summoned by the command palette), do nothing; else, toggle.
-            } },
+        { "Undo", "editor", "native", [&editor](ActionTrigger) { editor.undo(); }, { { .key = KEY_Z, .ctrl = true } } },
+        { "Redo", "editor", "native", [&editor](ActionTrigger) { editor.redo(); }, { { .key = KEY_Z, .ctrl = true, .shift = true }, { .key = KEY_Y, .ctrl = true } } },
 
-        { "Save Document", "document", "native", [&editor] { editor.save_document(); } },
-        { "Save Document As", "document", "native", [&editor] { editor.save_document_as(); } },
-        { "Open Document", "document", "native", [&editor] { editor.open_document(); } },
-        { "New Document", "document", "native", [&editor] { editor.new_document(); } }
+        { "Save Document", "document", "native", [&editor](ActionTrigger) { editor.save_document(); } },
+        { "Save Document As", "document", "native", [&editor](ActionTrigger) { editor.save_document_as(); } },
+        { "Open Document", "document", "native", [&editor](ActionTrigger) { editor.open_document(); } },
+        { "New Document", "document", "native", [&editor](ActionTrigger) { editor.new_document(); } },
+
+        { "Toggle Stroke Points", "debug", "native", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_points = !editor.stroke_debug_renderer.draw_points; }, { { KEY_ONE } } },
+        { "Toggle Stroke Samples", "debug", "native", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_samples = !editor.stroke_debug_renderer.draw_samples; }, { { KEY_TWO } } },
+        { "Toggle Stroke Edges", "debug", "native", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_edges = !editor.stroke_debug_renderer.draw_edges; }, { { KEY_THREE } } },
+        { "Toggle Wire Mode", "debug", "native", [&editor](ActionTrigger) { editor.wire_mode = !editor.wire_mode; }, { { KEY_FOUR } } }
     }
 
 {
+}
+
+
+bool Actions::dispatch_keybinding(ui::KeyChord chord, bool repeated) const
+{
+    const auto action = std::ranges::find_if(actions_, [chord](const Action& action)
+    {
+        return action.execute && std::ranges::any_of(action.keybindings, [chord](ui::KeyChord binding) { return binding.matches(chord); });
+    });
+    if (action == actions_.end())
+        return false;
+
+    if (!repeated) // A held key still belongs to the action, but executes only on the initial press.
+        action->execute(ActionTrigger::Keybinding);
+
+    return true;
 }

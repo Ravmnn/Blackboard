@@ -77,6 +77,9 @@ public:
     bool clip = true; // Shape stencil.
     bool clip_children = false; // Shared viewport for child drawing and hit testing.
 
+    animation::ExponentialInterpolation<float> self_opacity{ 1.0f }; // Visual multiplier (0–1) for this component only.
+    animation::ExponentialInterpolation<float> opacity{ 1.0f }; // Visual multiplier (0–1) for this component and its descendants.
+
 
     // Per-component visibility when the context's debug overlay is enabled.
     bool show_debug_bounds = true;
@@ -150,6 +153,8 @@ public:
 
     [[nodiscard]] const Component* parent() const noexcept { return parent_; }
     [[nodiscard]] bool accepts_interaction() const noexcept;
+    [[nodiscard]] float effective_opacity() const noexcept;
+    [[nodiscard]] static Color modulate_alpha(Color color, float opacity) noexcept;
 
 
     void update() noexcept override;
@@ -185,6 +190,7 @@ protected:
     void remove_required_child(Component& child) noexcept;
     [[nodiscard]] virtual bool can_remove_child(const Component&) const noexcept { return true; }
     virtual void initialize() noexcept {} // Called once, before layout and input on the first active update.
+    virtual bool on_unhandled_keybinding(KeyChord, bool) { return false; }
 
 
     virtual void begin_stencil() noexcept;

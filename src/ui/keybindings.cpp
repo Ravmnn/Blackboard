@@ -31,6 +31,20 @@ KeyChord KeyChord::current(KeyboardKey key) noexcept
 }
 
 
+bool KeyChord::matches(KeyChord input) const noexcept
+{
+    if (key != input.key)
+        return false;
+
+    if (any_modifiers)
+        return true;
+    if (shortcut_modifier)
+        return input.has_shortcut_modifier();
+
+    return *this == input;
+}
+
+
 
 
 bool Keybindings::overlaps(KeyChord first, KeyChord second) noexcept
@@ -41,12 +55,12 @@ bool Keybindings::overlaps(KeyChord first, KeyChord second) noexcept
     if (first.any_modifiers || second.any_modifiers)
         return true;
 
-    if (first.shortcut_modifier)
-        return second.shortcut_modifier || second.has_shortcut_modifier();
+    if (first.shortcut_modifier && second.shortcut_modifier)
+        return true;
     if (second.shortcut_modifier)
-        return first.has_shortcut_modifier();
+        return second.matches(first);
 
-    return first == second;
+    return first.matches(second);
 }
 
 
@@ -119,7 +133,7 @@ bool Keybindings::dispatch(KeyChord chord, bool repeated) const
 
     const auto binding = std::ranges::find_if(bindings_, [chord](const Binding& binding)
     {
-        return overlaps(binding.chord, chord);
+        return binding.chord.matches(chord);
     });
     if (binding == bindings_.end() || !binding->enabled || (binding->condition && !binding->condition()))
         return false;

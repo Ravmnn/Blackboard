@@ -374,7 +374,8 @@ void Text::on_unfocus() noexcept
 
 void Text::draw_self() noexcept
 {
-    if (!has_font_size())
+    const float opacity = effective_opacity();
+    if (opacity <= 0 || !has_font_size())
         return;
 
     const auto bounds = absolute_content_box();
@@ -395,7 +396,7 @@ void Text::draw_self() noexcept
         if (overflow != TextOverflow::None && position.y >= bounds.y + bounds.height)
             break;
 
-        draw_line(layout, line, position, selection_anchor_, selection_end_);
+        draw_line(layout, line, position, selection_anchor_, selection_end_, opacity);
         position.y += font_size;
     }
 
@@ -404,7 +405,7 @@ void Text::draw_self() noexcept
 }
 
 
-void Text::draw_selection(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept
+void Text::draw_selection(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret, float opacity) noexcept
 {
     if (!selection_rectangle_ || anchor == caret)
         return;
@@ -421,17 +422,22 @@ void Text::draw_selection(const TextLayout& layout, const Line& line, Vector2 po
     const float newline_width = selects_newline ? font_size / 4 : 0;
     const float width = (float)(end_glyph->x - start_glyph->x) + newline_width;
     if (width > 0)
-        selection_rectangle_->draw({ position.x + start_x, position.y, width, font_size });
+        selection_rectangle_->draw({ position.x + start_x, position.y, width, font_size }, opacity);
 }
 
 
-void Text::draw_line(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret) noexcept
+void Text::draw_line(const TextLayout& layout, const Line& line, Vector2 position, size_t anchor, size_t caret, float opacity) noexcept
 {
     const float leading_dots_width = line.dots_before ? layout.dots_width() : 0;
     const Vector2 glyph_origin{ position.x + leading_dots_width, position.y };
-    draw_selection(layout, line, glyph_origin, anchor, caret);
+    draw_selection(layout, line, glyph_origin, anchor, caret, opacity);
+
+    const auto tint = modulate_alpha(color.current, opacity);
+    if (tint.a == 0)
+        return;
+
     if (line.dots_before)
-        draw_dots(layout, position);
+        draw_dots(layout, position, tint);
 
     for (size_t i = line.first; i < line.last; ++i)
     {
@@ -440,19 +446,19 @@ void Text::draw_line(const TextLayout& layout, const Line& line, Vector2 positio
             continue;
 
         const Vector2 glyph_position{ glyph_origin.x + layout.width(line.first, i), glyph_origin.y };
-        DrawTextCodepoint(layout.font, codepoint, glyph_position, font_size, color);
+        DrawTextCodepoint(layout.font, codepoint, glyph_position, font_size, tint);
     }
 
     if (line.dots_after)
-        draw_dots(layout, { glyph_origin.x + layout.width(line.first, line.last), glyph_origin.y });
+        draw_dots(layout, { glyph_origin.x + layout.width(line.first, line.last), glyph_origin.y }, tint);
 }
 
 
-void Text::draw_dots(const TextLayout& layout, Vector2 position) const noexcept
+void Text::draw_dots(const TextLayout& layout, Vector2 position, Color tint) const noexcept
 {
     for (int i = 0; i < 3; ++i)
     {
-        DrawTextCodepoint(layout.font, '.', position, font_size, color);
+        DrawTextCodepoint(layout.font, '.', position, font_size, tint);
         position.x += layout.dot_advance;
     }
 }

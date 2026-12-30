@@ -138,9 +138,9 @@ private:
     void initialize() noexcept override;
     void initialize_color_menu() noexcept;
     void initialize_command_palette() noexcept;
-    void initialize_keybindings() noexcept;
 
 
+    bool on_unhandled_keybinding(ui::KeyChord chord, bool repeated) override;
     void on_pointer_cancelled() noexcept override;
 
 

@@ -1,5 +1,9 @@
 #include <blackboard/ui/components/component.hpp>
 
+#include <cmath>
+
+#include <algorithm>
+
 #include <blackboard/ui/context.hpp>
 #include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/components/component_stencil.hpp>
@@ -27,6 +31,8 @@ Component::Component(const Vector2& relative_position) noexcept :
 {
     this->relative_position.immediate = true;
     register_animation(this->relative_position);
+    register_animation(self_opacity);
+    register_animation(opacity);
 
     enable();
 }
@@ -130,6 +136,23 @@ void Component::draw() noexcept
 }
 
 
+float Component::effective_opacity() const noexcept
+{
+    float result = std::clamp(self_opacity.current, 0.0f, 1.0f);
+    for (const auto* node = this; node; node = node->parent_)
+        result *= std::clamp(node->opacity.current, 0.0f, 1.0f);
+
+    return result;
+}
+
+
+Color Component::modulate_alpha(Color color, float opacity) noexcept
+{
+    color.a = (unsigned char)std::round(color.a * std::clamp(opacity, 0.0f, 1.0f));
+    return color;
+}
+
+
 void Component::draw_debug() const noexcept
 {
     const bool draw_bounds = show_debug_bounds && (!context || context->show_debug_bounds);
@@ -162,6 +185,18 @@ void Component::draw_debug() const noexcept
             content.y += center.y;
             DrawRectangleLinesEx(content, 1, GOLD);
         }
+    }
+
+    if (draw_bounds && layout && allocation_ && allocation_->width > 0 && allocation_->height > 0)
+    {
+        auto box = *allocation_;
+        if (parent_)
+        {
+            const auto origin = parent_->absolute_position();
+            box.x += origin.x;
+            box.y += origin.y;
+        }
+        DrawRectangleLinesEx(box, 1, RED);
     }
 
     if (draw_bounds && bounds.width > 0 && bounds.height > 0)

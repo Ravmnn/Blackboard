@@ -46,5 +46,5 @@ void WindowBackground::draw() noexcept
 
 void WindowBackground::draw_self() noexcept
 {
-    Draw::rounded_rectangle({ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, 0, color);
+    Draw::rounded_rectangle({ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, 0, modulate_alpha(color, effective_opacity()));
 }

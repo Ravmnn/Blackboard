@@ -26,7 +26,7 @@ public:
 
 
     virtual void update() noexcept {}
-    virtual void draw(Rectangle bounds) noexcept; // Called behind the glyphs, once per selected visual line.
+    virtual void draw(Rectangle bounds, float opacity = 1) noexcept; // Called behind the glyphs, once per selected visual line.
 };
 
 

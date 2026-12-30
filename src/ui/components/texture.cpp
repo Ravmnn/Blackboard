@@ -42,6 +42,6 @@ void TextureComponent::draw_self() noexcept
 
     begin_stencil();
     const Rectangle source{0, 0, (float)texture_.width, (float)texture_.height};
-    DrawTexturePro(texture_, source, absolute_bounding_box(), {}, 0, tint);
+    DrawTexturePro(texture_, source, absolute_bounding_box(), {}, 0, modulate_alpha(tint, effective_opacity()));
     end_stencil();
 }

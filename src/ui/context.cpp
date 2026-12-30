@@ -151,13 +151,25 @@ void Context::route_keyboard_input() noexcept
 
 void Context::dispatch_keybinding(KeyChord chord, bool repeated) noexcept
 {
+    const Component* blocked_scope = nullptr;
     for (auto* scope = component_with_focus_; scope; scope = scope->parent_)
     {
-        if (scope->keybindings.dispatch(chord, repeated) || scope->keybindings.block_parent_scopes)
+        if (scope->keybindings.dispatch(chord, repeated))
             return;
+        if (scope->keybindings.block_parent_scopes)
+        {
+            blocked_scope = scope;
+            break;
+        }
     }
 
-    (void)keybindings.dispatch(chord, repeated);
+    if (!blocked_scope && keybindings.dispatch(chord, repeated))
+        return;
+
+    // Only unclaimed chords reach fallback handlers, within the same scope boundary.
+    for (auto* scope = component_with_focus_; scope; scope = scope->parent_)
+        if ((scope->keybindings.enabled && scope->on_unhandled_keybinding(chord, repeated)) || scope == blocked_scope)
+            return;
 }
 
 

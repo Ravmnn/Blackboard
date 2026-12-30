@@ -52,7 +52,7 @@ void CommandList::add_command(const Action& action) noexcept
     auto entry = context->factory.create_button<CommandEntry>(action, [this, &action]
     {
         command_selected.trigger(); // Close the palette before the action can change window focus.
-        action.execute();
+        action.execute(ActionTrigger::CommandPalette);
     });
 
     content.add_child(std::move(entry));

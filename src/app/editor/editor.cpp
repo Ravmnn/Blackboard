@@ -7,6 +7,7 @@
 #include <blackboard/camera_matrix.hpp>
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/ui/context.hpp>
+#include <blackboard/app/app.hpp>
 #include <blackboard/app/editor/actions/new_stroke.hpp>
 #include <blackboard/app/editor/actions/remove_stroke.hpp>
 #include <blackboard/app/editor/actions/remove_strokes.hpp>
@@ -70,26 +71,14 @@ Editor::Editor(std::unique_ptr<Canvas> canvas) noexcept :
 
 void Editor::initialize() noexcept
 {
-    initialize_keybindings();
     initialize_color_menu();
     initialize_command_palette();
 }
 
 
-void Editor::initialize_keybindings() noexcept
+bool Editor::on_unhandled_keybinding(ui::KeyChord chord, bool repeated)
 {
-    // TODO: add a way of capturing only not registered keybindings and use them to summon actions
-
-    // TODO: move below to actions (after supporting keybinding for actions)
-    keybindings.bind("blackboard.editor.command_palette.toggle", { KEY_ESCAPE }, [this] { command_palette->toggle(); });
-    keybindings.bind("blackboard.editor.undo", { .key = KEY_Z, .ctrl = true }, [this] { undo(); });
-    keybindings.bind("blackboard.editor.redo", { .key = KEY_Z, .ctrl = true, .shift = true }, [this] { redo(); });
-    keybindings.bind("blackboard.editor.redo_alternate", { .key = KEY_Y, .ctrl = true }, [this] { redo(); });
-
-    keybindings.bind("blackboard.debug.points", { KEY_ONE }, [this] { stroke_debug_renderer.draw_points = !stroke_debug_renderer.draw_points; });
-    keybindings.bind("blackboard.debug.samples", { KEY_TWO }, [this] { stroke_debug_renderer.draw_samples = !stroke_debug_renderer.draw_samples; });
-    keybindings.bind("blackboard.debug.edges", { KEY_THREE }, [this] { stroke_debug_renderer.draw_edges = !stroke_debug_renderer.draw_edges; });
-    keybindings.bind("blackboard.debug.wire_mode", { KEY_FOUR }, [this] { wire_mode = !wire_mode; });
+    return App::actions && App::actions->dispatch_keybinding(chord, repeated);
 }
 
 

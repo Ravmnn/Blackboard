@@ -31,6 +31,7 @@ struct KeyChord
 
     [[nodiscard]] static KeyChord current(KeyboardKey key) noexcept;
     [[nodiscard]] bool has_shortcut_modifier() const noexcept { return super || (ctrl && !alt); }
+    [[nodiscard]] bool matches(KeyChord input) const noexcept; // Match a binding against the current modifier state.
     bool operator==(const KeyChord&) const noexcept = default;
 };
 

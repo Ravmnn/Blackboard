@@ -433,6 +433,10 @@ void LineTextInput::apply_text_style(const LineTextInputStyle& style) noexcept
 
 void LineTextInput::draw_self() noexcept
 {
+    const float opacity = effective_opacity();
+    if (opacity <= 0)
+        return;
+
     // Inactive components can still draw without going through update_self().
     const auto& style = update_state_style();
     apply_text_style(style);
@@ -461,11 +465,11 @@ void LineTextInput::draw_self() noexcept
     if (layout.can_draw())
     {
         const float label_y = viewport.y + std::max(0.0f, viewport.height - label.font_size) / 2;
-        label.draw_line(layout, layout.lines.front(), { origin.x, label_y }, anchor_position_, caret_position_);
+        label.draw_line(layout, layout.lines.front(), { origin.x, label_y }, anchor_position_, caret_position_, opacity);
     }
 
     if (context && context->has_input_focus(*this) && can_receive_input())
-        caret_->draw({ origin.x + caret_x, origin.y, CaretWidth, text_.font_size }, text_.color);
+        caret_->draw({ origin.x + caret_x, origin.y, CaretWidth, text_.font_size }, modulate_alpha(text_.color.current, opacity));
 
     if (mask)
         Stencil::disable();
