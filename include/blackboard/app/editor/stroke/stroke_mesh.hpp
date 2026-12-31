@@ -67,12 +67,13 @@ public:
     float outline_thickness = 0;
     Color outline_color = WHITE;
 
-    float curvature;
+    float curvature = 0;
     bool is_begin = false;
     bool is_end = false;
 
 
     StrokeSample() = default;
+    explicit StrokeSample(const StrokePoint& point) noexcept;
     StrokeSample(const Vector2& position, float thickness, const Color& color, float outline_thickness = 0, const Color& outline_color = WHITE) noexcept;
     StrokeSample(const StrokePointInterpolation& segment, int index, int max_index) noexcept;
 
@@ -183,6 +184,7 @@ public:
 
 
     bool fade = false;
+    StrokeGeometry geometry = StrokeGeometry::Legacy;
 
 
     void set_color(const Color& color) noexcept;

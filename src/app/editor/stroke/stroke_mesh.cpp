@@ -26,6 +26,11 @@ StrokePointInterpolation::StrokePointInterpolation(const std::vector<StrokePoint
 
 
 
+StrokeSample::StrokeSample(const StrokePoint& point) noexcept
+    : StrokeSample(point.position, point.thickness, point.color, point.outline_thickness, point.outline_color)
+{}
+
+
 StrokeSample::StrokeSample(const Vector2& position, const float thickness, const Color& color, const float outline_thickness, const Color& outline_color) noexcept :
     position(position),
     thickness(thickness),

@@ -27,6 +27,11 @@ struct StrokeMeshGLVertex
 
     float border_distance;
 
+    Vector2 span_position{};
+    Vector2 span_axis{};
+    Vector3 span_dimensions{ -1, 0, 0 };
+    Color span_end_color{};
+
 
     StrokeMeshGLVertex(const StrokeMeshNode& node, const Vector2& position, float border_distance) noexcept;
 };
@@ -43,6 +48,7 @@ private:
 public:
     std::unique_ptr<StrokeMesh> source;
     std::vector<StrokeMeshGLVertex> vertices;
+    Rectangle bounds{};
 
 
     ~StrokeMeshGL() noexcept override { unload_gl_data(); }

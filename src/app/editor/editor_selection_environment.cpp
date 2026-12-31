@@ -56,8 +56,12 @@ void EditorSelectionEnvironment::draw_selected_strokes() noexcept
     selection_mesh_outline_renderer_.overwrite_outline_thickness = SelectionOutlineBaseThickness / editor.canvas().raylib_camera().zoom;
 
     selection_effect.enable();
-    renderer_rl_.draw_stroke_meshes(in_selection_strokes_);
-    renderer_rl_.draw_stroke_meshes(selected_strokes);
+    for (const auto* mesh : in_selection_strokes_)
+        if (mesh->geometry == StrokeGeometry::Legacy)
+            renderer_rl_.draw_stroke_mesh(*mesh);
+    for (const auto* mesh : selected_strokes)
+        if (mesh->geometry == StrokeGeometry::Legacy)
+            renderer_rl_.draw_stroke_mesh(*mesh);
     selection_effect.disable();
 }
 
@@ -85,6 +89,12 @@ void EditorSelectionEnvironment::forget_stroke(const StrokeMesh& mesh) noexcept
 {
     std::erase(selected_strokes, &mesh);
     std::erase(in_selection_strokes_, &mesh);
+}
+
+
+bool EditorSelectionEnvironment::highlights(const StrokeMesh& mesh) const noexcept
+{
+    return std::ranges::contains(selected_strokes, &mesh) || std::ranges::contains(in_selection_strokes_, &mesh);
 }
 
 

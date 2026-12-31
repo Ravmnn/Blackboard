@@ -1,6 +1,9 @@
 #include <blackboard/app/editor/stroke/stroke_mesh_gl_builder.hpp>
 
+#include <algorithm>
+
 #include <blackboard/app/editor/stroke/stroke_mesh.hpp>
+#include <blackboard/app/editor/stroke/stroke_span.hpp>
 
 
 
@@ -24,15 +27,25 @@ std::unique_ptr<StrokeMeshGL> StrokeMeshGLBuilder::build(std::unique_ptr<StrokeM
 std::unique_ptr<StrokeMeshGL> StrokeMeshGLBuilder::build(const StrokeMesh& mesh) noexcept
 {
     std::unique_ptr<StrokeMeshGL> mesh_gl = std::make_unique<StrokeMeshGL>();
-    mesh_gl->vertices.reserve(mesh.size() * 12);
-
-    if (!mesh.size())
+    if (mesh.empty())
         return mesh_gl;
 
-    add_cap_vertices_from_stroke(mesh_gl->vertices, mesh);
-    add_vertices_from_stroke(mesh_gl->vertices, mesh);
+    mesh_gl->bounds = bounds(mesh);
+    if (mesh.geometry == StrokeGeometry::Swept)
+    {
+        mesh_gl->vertices.reserve(mesh.size() * 6);
+        add_swept_vertices(mesh_gl->vertices, mesh.front(), mesh.size() == 1 ? mesh.front() : mesh[1]);
+        for (size_t i = 2; i < mesh.size(); ++i)
+            add_swept_vertices(mesh_gl->vertices, mesh[i - 1], mesh[i]);
+    }
+    else
+    {
+        mesh_gl->vertices.reserve(mesh.size() * 12);
+        add_cap_vertices_from_stroke(mesh_gl->vertices, mesh);
+        add_vertices_from_stroke(mesh_gl->vertices, mesh);
+    }
 
-    if (load_gl_data_automatically)
+    if (load_gl_data_automatically && !mesh_gl->vertices.empty())
         mesh_gl->load_gl_data();
 
     return mesh_gl;
@@ -111,4 +124,42 @@ void StrokeMeshGLBuilder::add_triangle_vertices(std::vector<StrokeMeshGLVertex>&
     vertices.emplace_back(node, triangle.center, 1);
     vertices.emplace_back(node, triangle.current, 0);
     vertices.emplace_back(node, triangle.next, 0);
+}
+
+
+
+
+void StrokeMeshGLBuilder::add_swept_vertices(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& first, const StrokeMeshNode& second) noexcept
+{
+    const StrokeSpan span(first, second);
+    const float radius = std::max(span.start_radius, span.end_radius);
+    if (radius <= 0)
+        return;
+
+    const float right = span.length + radius;
+    const Vector2 corners[] = { { -radius, -radius }, { right, -radius }, { right, radius }, { -radius, radius } };
+    for (const int index : { 0, 1, 2, 0, 2, 3 })
+    {
+        const Vector2 local = corners[index];
+        auto& vertex = vertices.emplace_back(first, span.world_position(local), 0);
+        vertex.span_position = local;
+        vertex.span_axis = span.axis;
+        vertex.span_dimensions = { span.length, span.start_radius, span.end_radius };
+        vertex.span_end_color = second.color();
+    }
+}
+
+
+Rectangle StrokeMeshGLBuilder::bounds(const StrokeMesh& mesh) noexcept
+{
+    Vector2 low = mesh.front().position();
+    Vector2 high = low;
+    for (const auto& node : mesh)
+    {
+        const Vector2 position = node.position();
+        const float radius = node.half_thickness();
+        low = { std::min(low.x, position.x - radius), std::min(low.y, position.y - radius) };
+        high = { std::max(high.x, position.x + radius), std::max(high.y, position.y + radius) };
+    }
+    return { low.x, low.y, high.x - low.x, high.y - low.y };
 }

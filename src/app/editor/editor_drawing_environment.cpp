@@ -21,6 +21,14 @@ EditorDrawingEnvironment::EditorDrawingEnvironment(Editor& editor) noexcept : Ed
     set_current_tool(brush);
 
 
+    brush.stroke_settings.pressure_width_variation = 0.6;
+    brush.stroke_settings.pressure_reference_speed = 600;
+    brush.stroke_settings.pressure_response_seconds = 0.1f;
+    brush.stroke_settings.thickness_backfill_strength = 3;
+    brush.stroke_settings.thickness_backfill_distance_factor = 2;
+    brush.stroke_settings.
+
+
     right_button.min_drag_distance = 75;
     right_button.time_to_enter_late_mode = std::chrono::milliseconds(150);
     right_button.enable_late_mode = true;

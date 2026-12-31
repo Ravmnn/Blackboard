@@ -20,7 +20,8 @@ StrokeEffect::StrokeEffect() noexcept :
     smoothness_max(shader(), "u_smoothness_max", 0.9),
     smoothness_thickness_influence(shader(), "u_smoothness_thickness_influence", 3),
     fade(shader(), "u_fade", 0),
-    write_coverage(shader(), "u_write_coverage", 0)
+    write_coverage(shader(), "u_write_coverage", 0),
+    highlight(shader(), "u_highlight", 0)
 {
     use_raylib_batch_system = false;
 }
@@ -40,4 +41,5 @@ void StrokeEffect::update() noexcept
     smoothness_thickness_influence.update();
     fade.update();
     write_coverage.update();
+    highlight.update();
 }

@@ -55,8 +55,12 @@ void Selection::update_selection() noexcept
 
 size_t Selection::selected_mesh_nodes_for_stroke(const StrokeMesh& mesh) noexcept
 {
+    const Rectangle area = selection_area();
     return std::ranges::count_if(mesh, [&](const auto& mesh_node) {
-        return Collisions::point_inside_rectangle(mesh_node.position(), selection_area());
+        if (mesh.geometry == StrokeGeometry::Swept)
+            return CheckCollisionCircleRec(mesh_node.position(), mesh_node.half_thickness(), area);
+
+        return Collisions::point_inside_rectangle(mesh_node.position(), area);
     });
 }
 
@@ -85,7 +89,8 @@ void Selection::draw() noexcept
 
 Vector2 Selection::position() const noexcept
 {
-    return editor().canvas().mouse_position();
+    const auto& canvas = editor().canvas();
+    return canvas.map_point_using_interpolated_camera(canvas.screen_mouse_position());
 }
 
 

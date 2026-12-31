@@ -30,6 +30,8 @@ public:
 
 private:
     [[nodiscard]] static std::unique_ptr<StrokeMesh> generate_single_point_mesh(const Stroke& stroke) noexcept;
+    [[nodiscard]] static std::unique_ptr<StrokeMesh> generate_swept_mesh(const Stroke& stroke) noexcept;
+    static void add_quadratic_samples(std::vector<StrokeSample>& samples, const StrokePoint& start, const StrokePoint& control, const StrokePoint& end) noexcept;
 
     static std::vector<StrokePoint> add_ghost_points(const std::vector<StrokePoint>& points) noexcept;
     [[nodiscard]] std::vector<StrokeSample> create_samples(const std::vector<StrokePoint>& points) const noexcept;

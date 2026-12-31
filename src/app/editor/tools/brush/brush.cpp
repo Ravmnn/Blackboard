@@ -5,18 +5,14 @@
 
 
 
-using
-bb::editor::StrokePoint,
-bb::editor::Brush;
+using bb::editor::Brush;
 
 
 
 
 Brush::Brush(EditorEnvironment& environment, const float thickness) noexcept : Tool(environment),
-    stroke_({}),
     color_(environment.editor.palette.current_color()),
     thickness(thickness),
-    cursor(1.01),
     body(*this)
 {}
 
@@ -25,14 +21,9 @@ Brush::Brush(EditorEnvironment& environment, const float thickness) noexcept : T
 
 void Brush::update() noexcept
 {
-    Tool::update();
-
     color_ = editor().palette.current_color();
-
-    update_cursor();
+    Tool::update();
     body.update();
-
-    current_thickness_ = thickness_from_speed();
 }
 
 
@@ -41,44 +32,28 @@ void Brush::update_when_active() noexcept
     if (got_active.triggered())
         return;
 
-    add_stroke_point();
+    sample_pointer();
 }
 
 
-void Brush::update_cursor() noexcept
+void Brush::sample_pointer() noexcept
 {
-    cursor.target_position = editor().canvas().mouse_position();
-    cursor.immediate = !active();
-    cursor.update();
+    const auto& canvas = editor().canvas();
+    const Vector2 screen = canvas.screen_mouse_position();
+    input_.sample(screen, canvas.map_point_using_interpolated_camera(screen), GetTime(), color_);
 }
 
 
-void Brush::add_stroke_point(const bool forced) noexcept
+void Brush::finish_stroke() noexcept
 {
-    if (!forced && editor().canvas().mouse_speed() <= 0)
-        return;
-
-    stroke_.points.push_back(create_stroke_point());
-    modify_previous_points_thickness(current_thickness_);
+    editor().add_stroke(stroke());
+    clear_stroke();
 }
 
 
-void Brush::modify_previous_points_thickness(const float thickness) noexcept
+float Brush::current_thickness() const noexcept
 {
-    const int minimum_index = ((int)stroke_.points.size()) - point_thickness_back_iterating_amount_;
-
-    for (int i = (int)stroke_.points.size() - 1; i > minimum_index && i >= 0; i--)
-        stroke_.points[i].thickness = thickness;
-}
-
-
-StrokePoint Brush::create_stroke_point() const noexcept
-{
-    return StrokePoint{
-        .position = cursor.position(),
-        .thickness = current_thickness_,
-        .color = color_
-    };
+    return stroke().points.empty() ? thickness : stroke().points.back().thickness;
 }
 
 
@@ -86,14 +61,28 @@ StrokePoint Brush::create_stroke_point() const noexcept
 
 void Brush::on_got_active() noexcept
 {
-    add_stroke_point(true);
+    const auto& canvas = editor().canvas();
+    const Vector2 screen = canvas.screen_mouse_position();
+    input_.begin(screen, canvas.map_point_using_interpolated_camera(screen), GetTime(), thickness, color_, stroke_settings);
 }
 
 
 void Brush::on_got_inactive() noexcept
 {
-    editor().add_stroke(stroke_);
-    stroke_.points.clear();
+    if (environment.left_button.release.triggered())
+        sample_pointer();
+
+    finish_stroke();
+}
+
+
+void Brush::on_changed_out() noexcept
+{
+    if (active())
+        disable();
+
+    was_active_ = false;
+    on_got_inactive();
 }
 
 
@@ -109,5 +98,6 @@ void Brush::draw() noexcept
 
 Vector2 Brush::position() const noexcept
 {
-    return active() ? cursor.position() : editor().canvas().mouse_position();
+    const auto& canvas = editor().canvas();
+    return canvas.map_point_using_interpolated_camera(canvas.screen_mouse_position());
 }

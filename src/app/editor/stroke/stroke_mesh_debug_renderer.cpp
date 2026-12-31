@@ -10,11 +10,11 @@ using bb::editor::StrokeMeshDebugRenderer;
 
 
 
-void StrokeMeshDebugRenderer::draw(const StrokeMesh& mesh) const noexcept
+void StrokeMeshDebugRenderer::draw(const StrokeMesh& mesh, const Stroke& stroke) const noexcept
 {
     for (const auto& node : mesh)
     {
-        if (draw_points)
+        if (draw_points && mesh.geometry == StrokeGeometry::Legacy)
             debug_draw_point(node);
 
         if (draw_samples)
@@ -23,6 +23,10 @@ void StrokeMeshDebugRenderer::draw(const StrokeMesh& mesh) const noexcept
         if (draw_edges)
             debug_draw_edge(node);
     }
+
+    if (draw_points && mesh.geometry == StrokeGeometry::Swept)
+        for (const auto& point : stroke.points)
+            DrawCircleV(point.position, DebugCircleRadius, RED);
 }
 
 

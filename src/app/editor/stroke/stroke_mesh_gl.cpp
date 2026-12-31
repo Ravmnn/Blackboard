@@ -47,11 +47,19 @@ void StrokeMeshGL::load_gl_data() noexcept
     rlSetVertexAttribute(1, 4, GL_UNSIGNED_BYTE, true, sizeof(StrokeMeshGLVertex), offsetof(StrokeMeshGLVertex, color));
     rlSetVertexAttribute(2, 1, GL_FLOAT, false, sizeof(StrokeMeshGLVertex), offsetof(StrokeMeshGLVertex, thickness));
     rlSetVertexAttribute(3, 1, GL_FLOAT, false, sizeof(StrokeMeshGLVertex), offsetof(StrokeMeshGLVertex, border_distance));
+    rlSetVertexAttribute(4, 2, GL_FLOAT, false, sizeof(StrokeMeshGLVertex), offsetof(StrokeMeshGLVertex, span_position));
+    rlSetVertexAttribute(5, 2, GL_FLOAT, false, sizeof(StrokeMeshGLVertex), offsetof(StrokeMeshGLVertex, span_axis));
+    rlSetVertexAttribute(6, 3, GL_FLOAT, false, sizeof(StrokeMeshGLVertex), offsetof(StrokeMeshGLVertex, span_dimensions));
+    rlSetVertexAttribute(7, 4, GL_UNSIGNED_BYTE, true, sizeof(StrokeMeshGLVertex), offsetof(StrokeMeshGLVertex, span_end_color));
 
     rlEnableVertexAttribute(0);
     rlEnableVertexAttribute(1);
     rlEnableVertexAttribute(2);
     rlEnableVertexAttribute(3);
+    rlEnableVertexAttribute(4);
+    rlEnableVertexAttribute(5);
+    rlEnableVertexAttribute(6);
+    rlEnableVertexAttribute(7);
 
     rlDisableVertexArray();
 

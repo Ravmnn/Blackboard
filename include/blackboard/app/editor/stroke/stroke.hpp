@@ -15,6 +15,13 @@ namespace bb::editor
 
 
 
+enum class StrokeGeometry : uint8_t
+{
+    Legacy,
+    Swept
+};
+
+
 struct StrokePoint
 {
     Vector2 position = {};
@@ -25,6 +32,9 @@ struct StrokePoint
 
 
     operator Vector2() const noexcept { return position; }
+
+
+    [[nodiscard]] static StrokePoint interpolate(const StrokePoint& first, const StrokePoint& second, float t) noexcept;
 };
 
 
@@ -32,6 +42,7 @@ class Stroke
 {
 public:
     std::vector<StrokePoint> points;
+    StrokeGeometry geometry = StrokeGeometry::Legacy;
 
 
     Stroke(const std::initializer_list<StrokePoint>& points) : points(points) {}

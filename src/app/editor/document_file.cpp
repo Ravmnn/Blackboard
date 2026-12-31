@@ -18,6 +18,7 @@
 using
 bb::editor::Document,
 bb::editor::DocumentFile,
+bb::editor::StrokeGeometry,
 bb::editor::StrokeId,
 bb::editor::StrokePoint;
 
@@ -28,7 +29,8 @@ namespace
 {
 
 constexpr std::array Magic = { 'B', 'B', 'R', 'D' }; // Blackboard Raw Document
-constexpr std::uint32_t Version = 1;
+constexpr std::uint32_t LegacyVersion = 1;
+constexpr std::uint32_t Version = 2;
 
 static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559);
 
@@ -109,6 +111,12 @@ struct Binary
     }
 
 
+    static bool valid_geometry(const StrokeGeometry geometry) noexcept
+    {
+        return geometry == StrokeGeometry::Legacy || geometry == StrokeGeometry::Swept;
+    }
+
+
     static bool write_document(std::ostream& output, const Document& document, StrokeId next_id)
     {
         if (!valid_header(next_id, document.strokes().size()))
@@ -122,11 +130,12 @@ struct Binary
         StrokeId previous = 0;
         for (const auto& entry : document.strokes())
         {
-            if (!output || entry.id <= previous || entry.id >= next_id)
+            if (!output || entry.id <= previous || entry.id >= next_id || !valid_geometry(entry.stroke.geometry))
                 return false;
 
             previous = entry.id;
             write(output, entry.id);
+            write(output, (uint8_t)entry.stroke.geometry);
             write(output, (std::uint64_t)entry.stroke.points.size());
             for (const auto& point : entry.stroke.points)
             {
@@ -183,7 +192,7 @@ std::expected<Document, DocumentFile::Error> DocumentFile::load(const std::files
     const auto version = Binary::read<std::uint32_t>(input);
     if (!input || magic != Magic)
         return read_error();
-    if (version != Version)
+    if (version != LegacyVersion && version != Version)
         return std::unexpected(Error::UnsupportedVersion);
 
     Document document;
@@ -197,12 +206,14 @@ std::expected<Document, DocumentFile::Error> DocumentFile::load(const std::files
     for (std::uint64_t i = 0; i < count; ++i)
     {
         const auto id = Binary::read<StrokeId>(input);
+        const auto geometry = version == LegacyVersion ? StrokeGeometry::Legacy : (StrokeGeometry)Binary::read<uint8_t>(input);
         const auto point_count = Binary::read<std::uint64_t>(input);
-        if (!input || id <= previous || id >= document.next_stroke_id_)
+        if (!input || id <= previous || id >= document.next_stroke_id_ || !Binary::valid_geometry(geometry))
             return read_error();
 
         previous = id;
         Stroke stroke{};
+        stroke.geometry = geometry;
         for (std::uint64_t j = 0; j < point_count; ++j)
         {
             const auto point = Binary::read_point(input);

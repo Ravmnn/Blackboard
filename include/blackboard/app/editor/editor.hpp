@@ -72,6 +72,8 @@ private:
     ActionHistory history_;
 
     std::unordered_map<StrokeId, std::unique_ptr<StrokeMeshGL>> stroke_meshes_; // One derived mesh per non-empty stroke; drawing order comes from the document.
+    std::unique_ptr<StrokeMeshGL> brush_preview_;
+    uint64_t brush_preview_revision_ = 0;
 
 
 public:
@@ -108,7 +110,7 @@ public:
 
     StrokeMesh* get_stroke_under_point(const Vector2& point) noexcept;
     StrokeMesh* get_stroke_intersecting_segment(const math::Segment& segment) noexcept;
-    StrokeMesh* get_stroke_under_mouse() noexcept { return get_stroke_under_point(canvas().mouse_position()); }
+    StrokeMesh* get_stroke_under_mouse() noexcept;
 
     StrokeMeshNode* get_stroke_mesh_node_under_point(const Vector2& point) noexcept;
 
@@ -172,7 +174,7 @@ private:
     void draw_vanish_animations() noexcept;
 
 
-    [[nodiscard]] std::unique_ptr<StrokeMesh> brush_stroke_mesh() const noexcept;
+    void update_brush_preview() noexcept;
 
 
     void on_environment_changed() noexcept;

@@ -32,6 +32,9 @@ void Eraser::update() noexcept
 
 void Eraser::update_when_active() noexcept
 {
+    if (got_active.triggered())
+        last_position_ = position();
+
     update_strokes_to_remove();
 }
 
@@ -49,6 +52,9 @@ void Eraser::update_strokes_to_remove() noexcept
 
 void Eraser::on_got_inactive() noexcept
 {
+    if (environment.left_button.release.triggered())
+        update_strokes_to_remove();
+
     remove_strokes_in_remove_queue();
 }
 
@@ -65,7 +71,8 @@ void Eraser::draw() noexcept
 
 Vector2 Eraser::position() const noexcept
 {
-    return editor().canvas().mouse_position();
+    const auto& canvas = editor().canvas();
+    return canvas.map_point_using_interpolated_camera(canvas.screen_mouse_position());
 }
 
 

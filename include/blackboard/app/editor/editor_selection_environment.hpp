@@ -41,6 +41,7 @@ public:
     void draw() noexcept override;
 
     void forget_stroke(const StrokeMesh& mesh) noexcept;
+    [[nodiscard]] bool highlights(const StrokeMesh& mesh) const noexcept;
 
 
 private:

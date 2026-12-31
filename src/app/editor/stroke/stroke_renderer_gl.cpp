@@ -1,7 +1,12 @@
 #include <blackboard/app/editor/stroke/stroke_renderer_gl.hpp>
 
+#include <cmath>
+
+#include <algorithm>
+
 #include <rlgl.h>
 
+#include <blackboard/camera_matrix.hpp>
 #include <blackboard/window.hpp>
 #include <blackboard/app/editor/stroke/stroke_mesh_gl_builder.hpp>
 
@@ -33,6 +38,14 @@ void StrokeRendererGL::update() noexcept
 }
 
 
+void StrokeRendererGL::set_camera(const Camera2D& camera) noexcept
+{
+    camera_ = camera;
+    effect.mvp = CameraMatrix::get_orthographic_matrix_from_camera(camera);
+    effect.camera_zoom = camera.zoom;
+}
+
+
 
 
 void StrokeRendererGL::draw_composition() const noexcept
@@ -57,16 +70,71 @@ void StrokeRendererGL::draw_stroke_mesh(const StrokeMesh& mesh) noexcept
 }
 
 
-void StrokeRendererGL::draw_stroke_mesh_gl(StrokeMeshGL& mesh) noexcept
+void StrokeRendererGL::draw_stroke_mesh_gl(StrokeMeshGL& mesh, const bool highlight) noexcept
 {
-    draw_stroke_layer(mesh);
+    if (mesh.vertices.empty() || (view_area && !CheckCollisionRecs(*view_area, mesh.bounds)))
+        return;
+
+    const Rectangle region = screen_bounds(mesh.bounds);
+    if (region.width <= 0 || region.height <= 0)
+        return;
+
+    // Clear, resolve and compose only where this stroke can contribute.
+    rlDrawRenderBatchActive();
+    const bool restore_scissor = glIsEnabled(GL_SCISSOR_TEST);
+    GLint previous_scissor[4];
+    if (restore_scissor)
+        glGetIntegerv(GL_SCISSOR_BOX, previous_scissor);
+
+    glEnable(GL_SCISSOR_TEST);
+    glScissor((int)region.x, (int)(composition_.resolution().y - region.y - region.height), (int)region.width, (int)region.height);
+
+    draw_stroke_layer(mesh, highlight);
     compose_stroke_layer(mesh.source && mesh.source->fade);
+
+    if (restore_scissor)
+        glScissor(previous_scissor[0], previous_scissor[1], previous_scissor[2], previous_scissor[3]);
+    else
+        glDisable(GL_SCISSOR_TEST);
+}
+
+
+Rectangle StrokeRendererGL::screen_bounds(const Rectangle& bounds) const noexcept
+{
+    const Vector2 resolution = composition_.resolution();
+    if (!camera_)
+        return { 0, 0, resolution.x, resolution.y };
+
+    const Vector2 corners[] = {
+        { bounds.x, bounds.y },
+        { bounds.x + bounds.width, bounds.y },
+        { bounds.x, bounds.y + bounds.height },
+        { bounds.x + bounds.width, bounds.y + bounds.height }
+    };
+    Vector2 low = GetWorldToScreen2D(corners[0], *camera_);
+    Vector2 high = low;
+    for (const auto& corner : corners)
+    {
+        const Vector2 point = GetWorldToScreen2D(corner, *camera_);
+        low = { std::min(low.x, point.x), std::min(low.y, point.y) };
+        high = { std::max(high.x, point.x), std::max(high.y, point.y) };
+    }
+
+    if (!std::isfinite(low.x) || !std::isfinite(low.y) || !std::isfinite(high.x) || !std::isfinite(high.y))
+        return { 0, 0, resolution.x, resolution.y };
+
+    constexpr float EdgePadding = 2; // Includes subpixel coverage outside the geometric silhouette.
+    low = { std::clamp(std::floor(low.x - EdgePadding), 0.0f, resolution.x),
+        std::clamp(std::floor(low.y - EdgePadding), 0.0f, resolution.y) };
+    high = { std::clamp(std::ceil(high.x + EdgePadding), 0.0f, resolution.x),
+        std::clamp(std::ceil(high.y + EdgePadding), 0.0f, resolution.y) };
+    return { low.x, low.y, high.x - low.x, high.y - low.y };
 }
 
 
 
 
-void StrokeRendererGL::draw_stroke_layer(StrokeMeshGL& mesh) noexcept
+void StrokeRendererGL::draw_stroke_layer(StrokeMeshGL& mesh, const bool highlight) noexcept
 {
     if (!stroke_layer_)
         stroke_layer_ = std::make_unique<rendering::TextureRenderer>(composition_.resolution(), 0, true);
@@ -79,7 +147,7 @@ void StrokeRendererGL::draw_stroke_layer(StrokeMeshGL& mesh) noexcept
     if (wire_mode)
         rlEnableWireMode();
 
-    draw_mesh(mesh, false, true);
+    draw_mesh(mesh, false, true, highlight);
 
     if (wire_mode)
         rlDisableWireMode();
@@ -110,10 +178,11 @@ void StrokeRendererGL::draw_stroke_mesh_gl_immediate(StrokeMeshGL& mesh) noexcep
 }
 
 
-void StrokeRendererGL::draw_mesh(StrokeMeshGL& mesh, const bool should_fade, const bool write_coverage) noexcept
+void StrokeRendererGL::draw_mesh(StrokeMeshGL& mesh, const bool should_fade, const bool write_coverage, const bool highlight) noexcept
 {
     effect.fade.set_value_and_update(should_fade);
     effect.write_coverage.set_value_and_update(write_coverage);
+    effect.highlight.set_value_and_update(highlight);
 
     effect.enable();
     mesh.draw();

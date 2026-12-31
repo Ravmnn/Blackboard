@@ -13,28 +13,45 @@ const char* const Shaders::StrokeVertex = R"(
 
 
 uniform mat4 u_mvp;
+uniform float u_camera_zoom;
 
 
 layout(location = 0) in vec2 vertex_position;
 layout(location = 1) in vec4 vertex_color;
 layout(location = 2) in float vertex_thickness;
 layout(location = 3) in float vertex_border_distance;
+layout(location = 4) in vec2 vertex_span_position;
+layout(location = 5) in vec2 vertex_span_axis;
+layout(location = 6) in vec3 vertex_span_dimensions;
+layout(location = 7) in vec4 vertex_span_end_color;
 
 
-out vec2 position;
 out vec4 color;
 out float thickness;
 out float border_distance;
+out vec2 span_position;
+flat out vec3 span_dimensions;
+flat out vec4 span_end_color;
 
 
 void main()
 {
-    gl_Position = u_mvp * vec4(vertex_position, 0.0, 1.0);
-
-    position = vertex_position;
+    vec2 position = vertex_position;
+    span_position = vertex_span_position;
+    if (vertex_span_dimensions.x >= 0.0)
+    {
+        // Leave a screen pixel around the span for partial coverage outside its boundary.
+        vec2 padding = sign(span_position) / u_camera_zoom;
+        vec2 axis = vertex_span_axis;
+        position += axis * padding.x + vec2(-axis.y, axis.x) * padding.y;
+        span_position += padding;
+    }
+    gl_Position = u_mvp * vec4(position, 0.0, 1.0);
     color = vertex_color;
     thickness = vertex_thickness;
     border_distance = vertex_border_distance;
+    span_dimensions = vertex_span_dimensions;
+    span_end_color = vertex_span_end_color;
 }
 )";
 
@@ -52,38 +69,89 @@ uniform float u_smoothness_max;
 uniform float u_smoothness_thickness_influence;
 uniform int u_fade;
 uniform int u_write_coverage;
+uniform int u_highlight;
 
 
-in vec2 position;
 in vec4 color;
 in float thickness;
 in float border_distance;
+in vec2 span_position;
+flat in vec3 span_dimensions;
+flat in vec4 span_end_color;
 
 
 out vec4 out_color;
 
 
+float swept_distance(vec2 point, vec3 dimensions)
+{
+    float span_length = dimensions.x;
+    float start_radius = dimensions.y;
+    float end_radius = dimensions.z;
+    float radius_difference = start_radius - end_radius;
+    vec2 end_offset = point - vec2(span_length, 0.0);
+    if (span_length <= abs(radius_difference))
+        return radius_difference >= 0.0 ? length(point) - start_radius : length(end_offset) - end_radius;
+
+    float slope = radius_difference / span_length;
+    float perpendicular = sqrt(1.0 - slope * slope);
+    float across = abs(point.y);
+    float tangent_position = perpendicular * point.x - slope * across;
+    if (tangent_position < 0.0)
+        return length(point) - start_radius;
+    if (tangent_position > perpendicular * span_length)
+        return length(end_offset) - end_radius;
+
+    return perpendicular * across + slope * point.x - start_radius;
+}
+
+
 void main()
 {
-    float thickness_influence = thickness / u_smoothness_thickness_influence;
-    float final_smoothness = (u_smoothness / u_camera_zoom) / thickness_influence;
-    final_smoothness = clamp(final_smoothness, u_smoothness_min, u_smoothness_max);
+    vec4 ink = color;
+    float fade = 1.0;
+    if (span_dimensions.x >= 0.0)
+    {
+        float t = clamp(span_position.x / max(span_dimensions.x, 0.0001), 0.0, 1.0);
+        float radius = mix(span_dimensions.y, span_dimensions.z, t);
+        bool is_disk = span_dimensions.x <= abs(span_dimensions.y - span_dimensions.z);
+        if (is_disk)
+            radius = max(span_dimensions.y, span_dimensions.z);
 
-    float fade = final_smoothness > 0.0 ? smoothstep(0.0, final_smoothness, border_distance) : 1.0;
+        float radius_px = radius * u_camera_zoom;
+        float edge = 0.5 - swept_distance(span_position, span_dimensions) * u_camera_zoom;
+        // A subpixel stroke has two edges within the filter, not half a pixel of ink at its center.
+        fade = clamp(edge, 0.0, 1.0) - clamp(edge - 2.0 * radius_px, 0.0, 1.0);
+        if (is_disk)
+            fade = min(fade, 3.141593 * radius_px * radius_px);
+        ink = mix(color, span_end_color, t);
+        if (u_highlight != 0)
+            ink.rgb = mix(ink.rgb, vec3(1.0, 0.2, 0.2), 0.55);
+    }
+    else
+    {
+        float thickness_influence = thickness / u_smoothness_thickness_influence;
+        float final_smoothness = (u_smoothness / u_camera_zoom) / thickness_influence;
+        final_smoothness = clamp(final_smoothness, u_smoothness_min, u_smoothness_max);
+        fade = final_smoothness > 0.0 ? smoothstep(0.0, final_smoothness, border_distance) : 1.0;
+    }
 
     if (u_fade >= 1)
         fade /= 1.5;
 
-    float alpha = color.a * fade;
+    float alpha = ink.a * fade;
+    if (alpha <= 0.0)
+        discard;
+
     if (u_write_coverage != 0)
     {
         gl_FragDepth = 1.0 - alpha;
-        out_color = vec4(color.rgb * alpha, alpha);
+        out_color = vec4(ink.rgb * alpha, alpha);
     }
     else
     {
         gl_FragDepth = gl_FragCoord.z;
-        out_color = vec4(color.rgb, alpha);
+        out_color = vec4(ink.rgb, alpha);
     }
 }
 )";

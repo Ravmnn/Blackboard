@@ -1,5 +1,9 @@
 #include <blackboard/app/editor/stroke/stroke_mesh_generator.hpp>
 
+#include <cmath>
+
+#include <algorithm>
+
 #include <raymath.h>
 
 #include <blackboard/app/editor/stroke/stroke_mesh_gl_builder.hpp>
@@ -9,6 +13,7 @@
 
 using
 bb::editor::StrokePoint,
+bb::editor::StrokeGeometry,
 bb::editor::StrokeSample,
 bb::editor::StrokeEdge,
 bb::editor::StrokeMesh,
@@ -34,6 +39,9 @@ std::unique_ptr<StrokeMesh> StrokeMeshGenerator::generate_mesh(const Stroke& str
     if (stroke.points.empty())
         return nullptr;
 
+    if (stroke.geometry == StrokeGeometry::Swept)
+        return generate_swept_mesh(stroke);
+
     if (stroke.points.size() == 1)
         return generate_single_point_mesh(stroke);
 
@@ -50,11 +58,65 @@ std::unique_ptr<StrokeMesh> StrokeMeshGenerator::generate_single_point_mesh(cons
     const auto point = stroke.points.front();
 
     return create_mesh({
-        StrokeSample(point.position, point.thickness, point.color, point.outline_thickness, point.outline_color)
+        StrokeSample(point)
     }, {
         StrokeEdge({ point.position }, { point.position })
     });
 }
+
+
+std::unique_ptr<StrokeMesh> StrokeMeshGenerator::generate_swept_mesh(const Stroke& stroke) noexcept
+{
+    if (stroke.points.size() == 1)
+    {
+        auto mesh = generate_single_point_mesh(stroke);
+        mesh->geometry = StrokeGeometry::Swept;
+        return mesh;
+    }
+
+    const auto& points = stroke.points;
+    std::vector<StrokeSample> samples;
+    samples.reserve(points.size());
+
+    samples.emplace_back(points.front());
+    if (points.size() > 2)
+    {
+        // Adjacent quadratics meet at shared midpoints with a common tangent.
+        auto start = StrokePoint::interpolate(points[0], points[1], 0.5f);
+        samples.emplace_back(start);
+        for (size_t i = 1; i + 1 < points.size(); ++i)
+        {
+            const auto end = StrokePoint::interpolate(points[i], points[i + 1], 0.5f);
+            add_quadratic_samples(samples, start, points[i], end);
+            start = end;
+        }
+    }
+    samples.emplace_back(points.back());
+
+    auto mesh = create_mesh(samples, create_edges(samples));
+    mesh->geometry = StrokeGeometry::Swept;
+    return mesh;
+}
+
+
+void StrokeMeshGenerator::add_quadratic_samples(std::vector<StrokeSample>& samples, const StrokePoint& start, const StrokePoint& control,
+    const StrokePoint& end) noexcept
+{
+    const float center_error = Vector2Distance(control.position, Vector2Lerp(start.position, end.position, 0.5f));
+    const float width_error = std::abs(control.thickness - std::lerp(start.thickness, end.thickness, 0.5f));
+    const float deviation = 0.5f * std::max(center_error, width_error * 0.5f);
+    constexpr float ChordTolerance = 0.035f;
+    const int subdivisions = (int)std::clamp(std::ceil(std::sqrt(deviation / ChordTolerance)), 1.0f, 32.0f);
+    for (int i = 1; i < subdivisions; ++i)
+    {
+        const float t = (float)i / (float)subdivisions;
+        samples.emplace_back(StrokePoint::interpolate(StrokePoint::interpolate(start, control, t),
+            StrokePoint::interpolate(control, end, t), t));
+    }
+    samples.emplace_back(end);
+}
+
+
 
 
 std::vector<StrokePoint> StrokeMeshGenerator::add_ghost_points(const std::vector<StrokePoint>& points) noexcept

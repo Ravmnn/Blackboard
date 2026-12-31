@@ -11,6 +11,7 @@ namespace bb::editor
 
 class StrokeMesh;
 class StrokeMeshNode;
+class Stroke;
 
 
 class StrokeMeshDebugRenderer
@@ -23,7 +24,7 @@ public:
     bool draw_edges = false;
 
 
-    void draw(const StrokeMesh& mesh) const noexcept;
+    void draw(const StrokeMesh& mesh, const Stroke& stroke) const noexcept;
 
 
     [[nodiscard]] bool any_draw_enabled() const noexcept { return draw_points || draw_samples || draw_edges; }

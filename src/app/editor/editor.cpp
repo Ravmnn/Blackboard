@@ -4,7 +4,6 @@
 
 #include <rlgl.h>
 
-#include <blackboard/camera_matrix.hpp>
 #include <blackboard/debug/profiler.hpp>
 #include <blackboard/ui/context.hpp>
 #include <blackboard/app/app.hpp>
@@ -193,9 +192,7 @@ void Editor::update_vanish_animations() noexcept
 
 void Editor::update_effects() noexcept
 {
-    stroke_renderer.effect.mvp = CameraMatrix::get_orthographic_matrix_from_camera(canvas_->raylib_camera()   );
-    stroke_renderer.effect.camera_zoom = canvas_->raylib_camera().zoom;
-
+    stroke_renderer.set_camera(canvas_->raylib_camera());
     stroke_renderer.effect.update();
 }
 
@@ -264,12 +261,18 @@ void Editor::draw_strokes() noexcept
 void Editor::draw_cached_and_brush_strokes() noexcept
 {
     for (const auto& entry : document_.strokes())
-        if (!entry.stroke.points.empty())
-            stroke_renderer.draw_stroke_mesh_gl(*stroke_meshes_.at(entry.id));
+    {
+        if (entry.stroke.points.empty())
+            continue;
 
-    if (!draw_environment.brush.draw_finished())
-        if (auto brush_stroke = brush_stroke_mesh())
-            stroke_renderer.draw_stroke_mesh(*brush_stroke);
+        auto& cached = *stroke_meshes_.at(entry.id);
+        const bool highlight = entry.stroke.geometry == StrokeGeometry::Swept && selection_environment.highlights(*cached.source);
+        stroke_renderer.draw_stroke_mesh_gl(cached, highlight);
+    }
+
+    update_brush_preview();
+    if (brush_preview_)
+        stroke_renderer.draw_stroke_mesh_gl(*brush_preview_);
 }
 
 
@@ -280,12 +283,10 @@ void Editor::draw_debug_strokes() noexcept
 
     for (const auto& entry : document_.strokes())
         if (!entry.stroke.points.empty())
-            stroke_debug_renderer.draw(stroke_mesh(entry.id));
+            stroke_debug_renderer.draw(stroke_mesh(entry.id), entry.stroke);
 
-    const auto brush_mesh = stroke_mesh_generator.generate_mesh(draw_environment.brush.stroke());
-
-    if (brush_mesh)
-        stroke_debug_renderer.draw(*brush_mesh);
+    if (brush_preview_)
+        stroke_debug_renderer.draw(*brush_preview_->source, draw_environment.brush.stroke());
 }
 
 
@@ -299,10 +300,14 @@ void Editor::draw_vanish_animations() noexcept
 
 
 
-std::unique_ptr<StrokeMesh> Editor::brush_stroke_mesh() const noexcept
- {
-    const Stroke clean_stroke = StrokeCleaner().clean(draw_environment.brush.stroke());
-    return stroke_mesh_generator.generate_mesh(clean_stroke);
+void Editor::update_brush_preview() noexcept
+{
+    const auto& brush = draw_environment.brush;
+    if (brush_preview_revision_ == brush.stroke_revision())
+        return;
+
+    brush_preview_ = stroke_mesh_generator.generate_mesh_gl(brush.stroke());
+    brush_preview_revision_ = brush.stroke_revision();
 }
 
 
@@ -320,6 +325,12 @@ void Editor::set_current_environment(EditorEnvironment& environment) noexcept
 }
 
 
+
+
+StrokeMesh* Editor::get_stroke_under_mouse() noexcept
+{
+    return get_stroke_under_point(canvas().map_point_using_interpolated_camera(canvas().screen_mouse_position()));
+}
 
 
 StrokeMesh* Editor::get_stroke_under_point(const Vector2& point) noexcept
@@ -442,8 +453,10 @@ void Editor::cache_stroke_mesh(const DocumentStroke& entry) noexcept
     if (entry.stroke.points.empty())
         return;
 
-    const Stroke clean_stroke = StrokeCleaner().clean(entry.stroke);
-    stroke_meshes_.emplace(entry.id, stroke_mesh_generator.generate_mesh_gl(clean_stroke));
+    auto mesh = entry.stroke.geometry == StrokeGeometry::Legacy
+        ? stroke_mesh_generator.generate_mesh_gl(StrokeCleaner().clean(entry.stroke))
+        : stroke_mesh_generator.generate_mesh_gl(entry.stroke);
+    stroke_meshes_.emplace(entry.id, std::move(mesh));
 }
 
 

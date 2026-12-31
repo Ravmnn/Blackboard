@@ -1,6 +1,7 @@
 #include <blackboard/app/editor/stroke/stroke_mesh_collider.hpp>
 
 #include <blackboard/math/collisions.hpp>
+#include <blackboard/app/editor/stroke/stroke_span.hpp>
 
 
 
@@ -55,6 +56,18 @@ StrokeMeshNode* StrokeMeshCollider::get_stroke_mesh_node_segment_colliding_with_
     if (stroke.empty())
         return nullptr;
 
+    if (stroke.geometry == StrokeGeometry::Swept)
+    {
+        if (stroke.size() == 1)
+            return StrokeSpan(stroke.front(), stroke.front()).contains(point) ? stroke.data() : nullptr;
+
+        for (size_t i = 1; i < stroke.size(); ++i)
+            if (StrokeSpan(stroke[i - 1], stroke[i]).contains(point))
+                return &stroke[i - 1];
+
+        return nullptr;
+    }
+
     if (stroke.size() == 1 && Collisions::point_inside_circle(point, stroke[0].position(), stroke[0].half_thickness()))
         return stroke.data();
 
@@ -70,6 +83,18 @@ StrokeMeshNode* StrokeMeshCollider::get_stroke_mesh_node_intersecting_with_segme
 {
     if (stroke.empty())
         return nullptr;
+
+    if (stroke.geometry == StrokeGeometry::Swept)
+    {
+        if (stroke.size() == 1)
+            return StrokeSpan(stroke.front(), stroke.front()).intersects(segment) ? stroke.data() : nullptr;
+
+        for (size_t i = 1; i < stroke.size(); ++i)
+            if (StrokeSpan(stroke[i - 1], stroke[i]).intersects(segment))
+                return &stroke[i - 1];
+
+        return nullptr;
+    }
 
     if (stroke.size() == 1 && Segment::is_point_in_segment(segment, stroke[0].position(), stroke[0].half_thickness()))
         return stroke.data();

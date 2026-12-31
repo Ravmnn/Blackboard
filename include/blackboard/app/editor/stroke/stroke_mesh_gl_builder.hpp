@@ -32,6 +32,8 @@ private:
     static void add_end_cap_vertices(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node, bool is_start) noexcept;
 
     static void add_triangle_vertices(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& node, const SectionTriangle& triangle) noexcept;
+    static void add_swept_vertices(std::vector<StrokeMeshGLVertex>& vertices, const StrokeMeshNode& first, const StrokeMeshNode& second) noexcept;
+    [[nodiscard]] static Rectangle bounds(const StrokeMesh& mesh) noexcept;
 
 };
 

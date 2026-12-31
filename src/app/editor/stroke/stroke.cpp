@@ -1,9 +1,31 @@
 #include <blackboard/app/editor/stroke/stroke.hpp>
 
+#include <raymath.h>
+
+#include <blackboard/animation/interpolate.hpp>
 
 
 
-using bb::editor::Stroke;
+
+using
+bb::editor::Stroke,
+bb::editor::StrokePoint;
+
+
+
+
+StrokePoint StrokePoint::interpolate(const StrokePoint& first, const StrokePoint& second, const float t) noexcept
+{
+    using bb::animation::Interpolate;
+
+    return {
+        Vector2Lerp(first.position, second.position, t),
+        Interpolate::linear(first.thickness, second.thickness, t),
+        Interpolate::linear(first.color, second.color, t),
+        Interpolate::linear(first.outline_thickness, second.outline_thickness, t),
+        Interpolate::linear(first.outline_color, second.outline_color, t)
+    };
+}
 
 
 
