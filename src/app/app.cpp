@@ -14,6 +14,7 @@
 #include <blackboard/debug/logger_imgui.hpp>
 #include <blackboard/debug/system_info_imgui.hpp>
 #include <blackboard/app/debug/inspector_imgui.hpp>
+#include <blackboard/app/debug/statistics_imgui.hpp>
 #include <blackboard/app/editor/editor.hpp>
 #include <blackboard/app/ui/default_ui_style.hpp>
 #include <blackboard/app/ui/editor/command_palette.hpp>
@@ -33,6 +34,7 @@ bb::debug::ProfilerImGui,
 bb::debug::LoggerImGui,
 bb::debug::SystemInfoImGui,
 bb::debug::InspectorImGui,
+bb::debug::StatisticsImGui,
 bb::rendering::WindowRenderer,
 bb::ui::Context,
 bb::editor::Editor,
@@ -41,7 +43,6 @@ bb::App;
 
 
 
-// TODO: add statistics IMGUI window, containing info like, stroke mesh count, etc.
 // TODO: lazy rendering
 
 
@@ -120,6 +121,7 @@ void App::initialize_keybindings() noexcept
     bindings.bind("blackboard.debug.logger", { KEY_F2 }, [] { LoggerImGui::is_open = !LoggerImGui::is_open; });
     bindings.bind("blackboard.debug.system_info", { KEY_F3 }, [] { SystemInfoImGui::is_open = !SystemInfoImGui::is_open; });
     bindings.bind("blackboard.debug.inspector", { KEY_F4 }, [] { InspectorImGui::is_open = !InspectorImGui::is_open; });
+    bindings.bind("blackboard.debug.statistics", { KEY_F5 }, [] { StatisticsImGui::is_open = !StatisticsImGui::is_open; });
 
     bindings.bind("blackboard.debug.ui_wires", { KEY_F6 }, [] { ui_context->show_debug_wires = !ui_context->show_debug_wires; });
     bindings.bind("blackboard.debug.ui_bounds", { .key = KEY_F7 }, [] { ui_context->show_debug_bounds = !ui_context->show_debug_bounds; });
@@ -267,5 +269,6 @@ void App::draw_imgui() noexcept
     LoggerImGui::draw();
     SystemInfoImGui::draw();
     InspectorImGui::draw();
+    StatisticsImGui::draw(*editor);
     rlImGuiEnd();
 }

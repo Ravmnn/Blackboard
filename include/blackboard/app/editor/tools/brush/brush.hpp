@@ -17,6 +17,7 @@ class Brush : public Tool
 {
 private:
     BrushStrokeInput input_;
+    BrushStabilizer stabilizer_;
 
 
 protected:
@@ -48,12 +49,18 @@ public:
     [[nodiscard]] uint64_t stroke_revision() const noexcept { return input_.revision(); }
     void clear_stroke() noexcept { input_.clear(); }
 
+    [[nodiscard]] Vector2 drawing_speed() const noexcept { return input_.speed(); }
+    [[nodiscard]] double stroke_screen_distance() const noexcept { return input_.screen_distance(); }
+    [[nodiscard]] double stroke_canvas_distance() const noexcept { return input_.canvas_distance(); }
+    [[nodiscard]] float nominal_thickness() const noexcept { return stroke().points.empty() ? thickness : input_.nominal_width(); }
+    [[nodiscard]] float thickness_variation() const noexcept;
+    [[nodiscard]] float current_thickness() const noexcept;
+
 
 private:
     void update_when_active() noexcept override;
     void sample_pointer() noexcept;
     void finish_stroke() noexcept;
-    [[nodiscard]] float current_thickness() const noexcept;
 
 
 protected:

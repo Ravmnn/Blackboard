@@ -42,6 +42,7 @@ void BrushStrokeInput::begin(const Vector2 screen_position, const Vector2 positi
     fast_start_distance_ = std::max(0.0, (double)width * settings_.fast_start_distance_factor);
     fast_start_ = fast_start_distance_ > 0 ? FastStart::Waiting : FastStart::Finished;
     travelled_distance_ = 0;
+    travelled_screen_distance_ = 0;
     last_world_position_ = position;
     last_width_ = width_at_pressure(pressure_);
     stroke_.points.push_back({ position, last_width_, color });
@@ -59,6 +60,7 @@ void BrushStrokeInput::sample(const Vector2 screen_position, const Vector2 posit
     const float screen_distance = Vector2Distance(last_screen_position_, screen_position);
     const double duration = std::max(time - last_time_, 0.001);
     last_time_ = time;
+    speed_ = {};
     if (screen_distance == 0)
     {
         constexpr double IdleGraceSeconds = 0.05; // Allow for repeated pointer positions between input reports.
@@ -69,19 +71,22 @@ void BrushStrokeInput::sample(const Vector2 screen_position, const Vector2 posit
     }
 
     const float startup_speed = screen_distance / (float)std::max(time - last_motion_time_, 0.001);
+    update_fast_start_speed(startup_speed); // The first raw movement decides, even inside a stabilizer's dead zone.
     last_screen_position_ = screen_position;
     last_motion_time_ = time;
+    travelled_screen_distance_ += screen_distance;
     const float speed = screen_distance / (float)duration;
     const float target_pressure = 1.0f / (1.0f + speed / settings_.pressure_reference_speed);
     const double step = Vector2Distance(last_world_position_, position);
+    speed_ = { speed, (float)(step / duration) };
     if (step <= 0)
         return;
 
     if (has_preview_tip_)
         stroke_.points.pop_back();
 
-    const bool uniform_start = update_fast_start(startup_speed, target_pressure, duration, step);
-    pressure_ = approach_pressure(target_pressure, duration);
+    const bool uniform_start = update_fast_start(target_pressure, duration, step);
+    pressure_ = approach_pressure(target_pressure, duration, step);
     const float width = width_at_pressure(pressure_);
     if (backfill_distance_ > 0 && !uniform_start)
         update_recent_widths(step, width);
@@ -113,30 +118,32 @@ void BrushStrokeInput::clear() noexcept
     stroke_.points.clear();
     recent_points_.clear();
     has_preview_tip_ = false;
+    speed_ = {};
 }
 
 
 
 
-bool BrushStrokeInput::update_fast_start(const float speed, const float target_pressure, const double duration, const double step) noexcept
+void BrushStrokeInput::update_fast_start_speed(const float speed) noexcept
 {
     if (fast_start_ == FastStart::Finished)
+        return;
+
+    const float minimum_speed = fast_start_ == FastStart::Waiting ? settings_.fast_start_enter_speed : settings_.fast_start_exit_speed;
+    fast_start_ = speed < minimum_speed ? FastStart::Finished : FastStart::Uniform;
+}
+
+
+bool BrushStrokeInput::update_fast_start(const float target_pressure, const double duration, const double step) noexcept
+{
+    if (fast_start_ != FastStart::Uniform)
         return false;
 
     const double remaining = fast_start_distance_ - travelled_distance_;
-    const float minimum_speed = fast_start_ == FastStart::Waiting ? settings_.fast_start_enter_speed : settings_.fast_start_exit_speed;
-    if (speed < minimum_speed)
-    {
-        if (fast_start_ == FastStart::Uniform || step >= remaining)
-            fast_start_ = FastStart::Finished;
-
-        return false;
-    }
-
     // A sample can cross the cutoff. Freeze the prefix at the pressure on that boundary,
     // but keep the real sample beyond it at its normal width.
     const double portion = std::min(1.0, remaining / step);
-    const float width = width_at_pressure(approach_pressure(target_pressure, duration * portion));
+    const float width = width_at_pressure(approach_pressure(target_pressure, duration * portion, step * portion));
     for (auto& point : stroke_.points)
         point.thickness = width;
 
@@ -175,7 +182,15 @@ float BrushStrokeInput::width_at_pressure(const float pressure) const noexcept
 }
 
 
-float BrushStrokeInput::approach_pressure(const float target, const double duration) const noexcept
+float BrushStrokeInput::approach_pressure(const float target, const double duration, const double distance) const noexcept
 {
-    return std::lerp(pressure_, target, (float)-std::expm1(-duration / settings_.pressure_response_seconds));
+    const float next = std::lerp(pressure_, target, (float)-std::expm1(-duration / settings_.pressure_response_seconds));
+    const float max_width_per_pressure = 3.0f * nominal_width_ * settings_.pressure_width_variation; // Peak slope of the width easing.
+    if (next <= pressure_ || max_width_per_pressure <= 0)
+        return next;
+
+    // A short step before a stop must not lay down a much wider disk at the tip.
+    constexpr double MaxWideningPerCanvasUnit = 0.20;
+    const float allowed_increase = (float)(distance * MaxWideningPerCanvasUnit / max_width_per_pressure);
+    return std::min(next, pressure_ + allowed_increase);
 }

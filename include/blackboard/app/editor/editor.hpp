@@ -101,6 +101,8 @@ public:
     [[nodiscard]] const Canvas& canvas() const noexcept { return *canvas_; }
     [[nodiscard]] bool has_input_focus() const noexcept;
     [[nodiscard]] const Document& document() const noexcept { return document_; }
+    [[nodiscard]] size_t document_triangle_count() const noexcept;
+    [[nodiscard]] size_t preview_triangle_count() const noexcept;
     [[nodiscard]] const EditorEnvironment& current_environment() const noexcept { return *current_environment_; }
 
     [[nodiscard]] bool is_point_over(const Vector2& /* unused */) const noexcept override { return true; }

@@ -380,6 +380,22 @@ StrokeMeshNode* Editor::get_stroke_mesh_node_under_point(const Vector2& point) n
 }
 
 
+size_t Editor::document_triangle_count() const noexcept
+{
+    size_t count = 0;
+    for (const auto& entry : stroke_meshes_)
+        count += entry.second->vertices.size() / 3;
+
+    return count;
+}
+
+
+size_t Editor::preview_triangle_count() const noexcept
+{
+    return brush_preview_ ? brush_preview_->vertices.size() / 3 : 0;
+}
+
+
 StrokeMesh& Editor::stroke_mesh(const StrokeId id) noexcept
 {
     return *stroke_meshes_[id]->source;

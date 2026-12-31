@@ -1,5 +1,7 @@
 #include <blackboard/app/editor/tools/brush/brush.hpp>
 
+#include <algorithm>
+
 #include <blackboard/app/editor/editor.hpp>
 
 
@@ -40,7 +42,9 @@ void Brush::sample_pointer() noexcept
 {
     const auto& canvas = editor().canvas();
     const Vector2 screen = canvas.screen_mouse_position();
-    input_.sample(screen, canvas.map_point_using_interpolated_camera(screen), GetTime(), color_);
+    const double time = GetTime();
+    const Vector2 stabilized = stabilizer_.sample(screen, time);
+    input_.sample(screen, canvas.map_point_using_interpolated_camera(stabilized), time, color_);
 }
 
 
@@ -57,13 +61,21 @@ float Brush::current_thickness() const noexcept
 }
 
 
+float Brush::thickness_variation() const noexcept
+{
+    return stroke().points.empty() ? std::clamp(stroke_settings.pressure_width_variation, 0.0f, 1.0f) : input_.width_variation();
+}
+
+
 
 
 void Brush::on_got_active() noexcept
 {
     const auto& canvas = editor().canvas();
     const Vector2 screen = canvas.screen_mouse_position();
-    input_.begin(screen, canvas.map_point_using_interpolated_camera(screen), GetTime(), thickness, color_, stroke_settings);
+    const double time = GetTime();
+    stabilizer_.begin(screen, time, stroke_settings.stabilization);
+    input_.begin(screen, canvas.map_point_using_interpolated_camera(screen), time, thickness, color_, stroke_settings);
 }
 
 
@@ -98,6 +110,9 @@ void Brush::draw() noexcept
 
 Vector2 Brush::position() const noexcept
 {
+    if (active() && stabilizer_.enabled() && !stroke().points.empty())
+        return stroke().points.back().position;
+
     const auto& canvas = editor().canvas();
     return canvas.map_point_using_interpolated_camera(canvas.screen_mouse_position());
 }

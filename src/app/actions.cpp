@@ -15,36 +15,36 @@ using bb::Actions;
 
 Actions::Actions(editor::Editor& editor) :
     actions_{
-        { "Exit Application", "app", "native", [](ActionTrigger) { App::request_exit(); } },
-        { "Settings", "app", "native", [](ActionTrigger) {  } },
-        { "About", "app", "native", [](ActionTrigger) {  } },
+        { "Exit Application", "app", "built-in", [](ActionTrigger) { App::request_exit(); } },
+        { "Settings", "app", "built-in", [](ActionTrigger) {  } },
+        { "About", "app", "built-in", [](ActionTrigger) {  } },
 
 
-        { "Toggle Wide Command Palette", "editor", "native", [&editor](ActionTrigger)
+        { "Toggle Wide Command Palette", "editor", "built-in", [&editor](ActionTrigger)
             {
                 editor.command_palette->toggle_expansion();
             }, { { .key = KEY_ESCAPE, .shift = true } }, false },
 
-        { "Toggle Command Palette", "editor", "native", [&editor](ActionTrigger trigger)
+        { "Toggle Command Palette", "editor", "built-in", [&editor](ActionTrigger trigger)
             {
                 if (trigger == ActionTrigger::Keybinding)
                     editor.command_palette->toggle(); // The palette already closes when a command is selected.
             }, { { KEY_ESCAPE } } },
 
 
-        { "Undo", "editor", "native", [&editor](ActionTrigger) { editor.undo(); }, { { .key = KEY_Z, .ctrl = true } } },
-        { "Redo", "editor", "native", [&editor](ActionTrigger) { editor.redo(); }, { { .key = KEY_Z, .ctrl = true, .shift = true }, { .key = KEY_Y, .ctrl = true } } },
-        { "Clear Canvas", "editor", "native", [&editor](ActionTrigger) { editor.clear_canvas(); } },
+        { "Undo", "editor", "built-in", [&editor](ActionTrigger) { editor.undo(); }, { { .key = KEY_Z, .ctrl = true } } },
+        { "Redo", "editor", "built-in", [&editor](ActionTrigger) { editor.redo(); }, { { .key = KEY_Z, .ctrl = true, .shift = true }, { .key = KEY_Y, .ctrl = true } } },
+        { "Clear Canvas", "editor", "built-in", [&editor](ActionTrigger) { editor.clear_canvas(); } },
 
-        { "Save Document", "document", "native", [&editor](ActionTrigger) { editor.save_document(); } },
-        { "Save Document As", "document", "native", [&editor](ActionTrigger) { editor.save_document_as(); } },
-        { "Open Document", "document", "native", [&editor](ActionTrigger) { editor.open_document(); } },
-        { "New Document", "document", "native", [&editor](ActionTrigger) { editor.new_document(); } },
+        { "Save Document", "document", "built-in", [&editor](ActionTrigger) { editor.save_document(); } },
+        { "Save Document As", "document", "built-in", [&editor](ActionTrigger) { editor.save_document_as(); } },
+        { "Open Document", "document", "built-in", [&editor](ActionTrigger) { editor.open_document(); } },
+        { "New Document", "document", "built-in", [&editor](ActionTrigger) { editor.new_document(); } },
 
-        { "Toggle Stroke Points", "debug", "native", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_points = !editor.stroke_debug_renderer.draw_points; }, { { KEY_ONE } } },
-        { "Toggle Stroke Samples", "debug", "native", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_samples = !editor.stroke_debug_renderer.draw_samples; }, { { KEY_TWO } } },
-        { "Toggle Stroke Edges", "debug", "native", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_edges = !editor.stroke_debug_renderer.draw_edges; }, { { KEY_THREE } } },
-        { "Toggle Wire Mode", "debug", "native", [&editor](ActionTrigger) { editor.wire_mode = !editor.wire_mode; }, { { KEY_FOUR } } }
+        { "Toggle Stroke Points", "debug", "built-in", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_points = !editor.stroke_debug_renderer.draw_points; }, { { KEY_ONE } } },
+        { "Toggle Stroke Samples", "debug", "built-in", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_samples = !editor.stroke_debug_renderer.draw_samples; }, { { KEY_TWO } } },
+        { "Toggle Stroke Edges", "debug", "built-in", [&editor](ActionTrigger) { editor.stroke_debug_renderer.draw_edges = !editor.stroke_debug_renderer.draw_edges; }, { { KEY_THREE } } },
+        { "Toggle Wire Mode", "debug", "built-in", [&editor](ActionTrigger) { editor.wire_mode = !editor.wire_mode; }, { { KEY_FOUR } } }
     }
 
 {

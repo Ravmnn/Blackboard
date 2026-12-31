@@ -24,8 +24,6 @@ public:
     void end_render() noexcept override;
 
 
-    // TODO: detect window resizing and update buffer texture size
-
     [[nodiscard]] Vector2 resolution() const noexcept override { return screen_resolution(); }
 
     static Vector2 screen_resolution() noexcept { return { (float)GetScreenWidth(), (float)GetScreenHeight() }; }

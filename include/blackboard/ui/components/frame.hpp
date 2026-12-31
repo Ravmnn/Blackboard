@@ -23,8 +23,6 @@ public:
 
 
 protected:
-    // TODO: Frame<T> should initialize its child by itself
-
     explicit Frame(std::unique_ptr<T> child, const RoundedRectangleStyle& style) noexcept :
         Frame({ }, { }, std::move(child), style)
     {
