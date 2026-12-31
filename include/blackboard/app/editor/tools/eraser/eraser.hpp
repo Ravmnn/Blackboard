@@ -15,6 +15,11 @@ namespace bb::editor
 
 
 
+class StrokeMesh;
+
+
+
+
 class Eraser : public Tool
 {
 private:

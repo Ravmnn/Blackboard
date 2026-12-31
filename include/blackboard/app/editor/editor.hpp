@@ -14,7 +14,9 @@
 #include <blackboard/app/editor/document_file.hpp>
 #include <blackboard/app/editor/actions/action_history.hpp>
 #include <blackboard/app/editor/stroke/stroke_mesh_debug_renderer.hpp>
+#include <blackboard/app/editor/stroke/stroke_mesh_generator.hpp>
 #include <blackboard/app/editor/stroke/stroke_mesh_gl.hpp>
+#include <blackboard/app/editor/stroke/stroke_renderer_gl.hpp>
 #include <blackboard/app/editor/editor_background.hpp>
 #include <blackboard/app/editor/editor_drawing_environment.hpp>
 #include <blackboard/app/editor/editor_selection_environment.hpp>

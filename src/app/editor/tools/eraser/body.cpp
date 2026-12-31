@@ -19,7 +19,6 @@ EraserBody::EraserBody(Eraser& eraser) noexcept :
 
     trail.decay = 1;
     trail.fraction_decay = 0.3;
-    sync_trail_color = false;
 
     eraser.changed_in.subscribe([this]() noexcept { on_eraser_changed_in(); }, "blackboard.editor.tool.eraser_body.eraser_changed_in_callback");
 }
@@ -37,10 +36,10 @@ void EraserBody::update() noexcept
 
 void EraserBody::update_trail() noexcept
 {
-    trail.set_color(eraser.environment.editor.palette.current_color());
-    trail.set_alpha(150);
-
     Bubble::update_trail();
+
+    trail.color = eraser.environment.editor.palette.current_color();
+    trail.color.a = 150;
 }
 
 
@@ -76,5 +75,5 @@ void EraserBody::on_eraser_changed_in() noexcept
     last_rotation_ = 0;
     stretch.set_value_immediately(0);
 
-    trail.points.clear();
+    trail.clear();
 }

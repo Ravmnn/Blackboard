@@ -1,5 +1,7 @@
 #include <blackboard/rendering/effects/ellipse.hpp>
 
+#include <string>
+
 #include <blackboard/rendering/effects/shaders.hpp>
 
 
@@ -13,7 +15,24 @@ bb::rendering::EllipseEffect;
 
 
 EllipseEffect::EllipseEffect() noexcept :
-    rendering::Effect(LoadShaderFromMemory(Shaders::RoundedRectangleVertex, Shaders::EllipseFragment)),
+    EllipseEffect(LoadShaderFromMemory(Shaders::RoundedRectangleVertex,
+        (std::string("#version 330\n") + Shaders::EllipseSampling + R"(
+in vec2 vertex_local_position;
+out vec4 out_color;
+
+void main()
+{
+    float coverage;
+    out_color = sample_ellipse(vertex_local_position, coverage);
+    if (out_color.a <= 0.01)
+        discard;
+}
+)").c_str()))
+{}
+
+
+EllipseEffect::EllipseEffect(const Shader& program) noexcept :
+    rendering::Effect(program),
 
     position(shader(), "u_position", {}),
     size(shader(), "u_size", { 10, 10}),

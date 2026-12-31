@@ -20,6 +20,7 @@ public:
     rendering::EffectProperty<float> smoothness;
     rendering::EffectProperty<Color> color;
     rendering::EffectProperty<Color> background_color;
+    rendering::EffectProperty<int> compose_stroke;
 
 
     SelectionEffect() noexcept;

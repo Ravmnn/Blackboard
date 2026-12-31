@@ -26,6 +26,7 @@ public:
 
 
     EllipseEffect() noexcept;
+    explicit EllipseEffect(const Shader& program) noexcept;
 
 
     void update() noexcept override;

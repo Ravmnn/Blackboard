@@ -115,21 +115,15 @@ void main()
 
 
 
-const char* const Shaders::EllipseFragment = R"(
-#version 330
-
+const char* const Shaders::EllipseSampling = R"(
 uniform vec2 u_size;
-uniform float u_rotation; // in degrees
+uniform float u_rotation; // in radians
 uniform vec4 u_color;
 uniform vec4 u_outline_color;
 uniform float u_outline_thickness;
 uniform float u_antialiasing;
 uniform int u_outline_only;
 uniform int u_fill_only;
-
-
-in vec2 vertex_local_position;
-out vec4 out_color;
 
 
 // fast, but not the best
@@ -148,15 +142,13 @@ mat2 rotate(float a)
 }
 
 
-void main()
+vec4 sample_ellipse(vec2 local_position, out float outer_coverage)
 {
-    vec2 half_size = u_size / 2.0;
-    vec2 ab = half_size - u_antialiasing;
+    vec2 ab = max(u_size / 2.0 - u_antialiasing, vec2(1e-4));
 
-    float d = sd_ellipse_approx(rotate(u_rotation) * vertex_local_position, ab);
-    float aa = fwidth(d) * u_antialiasing;
-
-    float outer_coverage = 1.0 - smoothstep(0.0, aa, d);
+    float d = sd_ellipse_approx(rotate(u_rotation) * local_position, ab);
+    float aa = max(fwidth(d) * u_antialiasing, 1e-4);
+    outer_coverage = 1.0 - smoothstep(0.0, aa, d);
 
     float d_inner = d + u_outline_thickness;
     float inner_coverage = 1.0 - smoothstep(0.0, aa, d_inner);
@@ -183,9 +175,6 @@ void main()
         alpha = outer_coverage * mix(u_color.a, u_outline_color.a, outline_mix);
     }
 
-    out_color = vec4(rgb, alpha);
-
-    if (out_color.a <= 0.01)
-        discard;
+    return vec4(rgb, alpha);
 }
 )";

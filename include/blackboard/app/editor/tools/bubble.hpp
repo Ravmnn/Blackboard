@@ -42,7 +42,6 @@ public:
     animation::ExponentialInterpolation<Color> outline_color;
 
     Trail trail;
-    bool sync_trail_color = true;
 
 
     Bubble(const Camera2D& camera, float thickness) noexcept;
@@ -66,14 +65,6 @@ protected:
     virtual void update_stretch() noexcept;
     virtual void update_color() noexcept;
     virtual void update_effect() noexcept;
-
-    [[nodiscard]] StrokePoint create_stroke_point() const noexcept;
-
-    void draw_trail() noexcept;
-    void draw_body() noexcept;
-    void draw_rotated_stretched_ellipse(float rotation) noexcept;
-
-    void draw_ellipse() noexcept;
 };
 
 

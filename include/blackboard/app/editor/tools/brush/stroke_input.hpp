@@ -23,6 +23,7 @@ struct BrushStrokeSettings
     float pressure_response_seconds = 0.1f;
     float pressure_reference_speed = 400.0f; // Logical screen pixels per second.
     float pressure_width_variation = 0.30f; // Fraction of nominal width above and below the midpoint.
+    float widening_distance_per_unit = 5.0f; // Canvas distance required per unit of width gained. Zero removes the distance limit.
     float thickness_backfill_distance_factor = 1.5f; // Look-behind distance in nominal brush widths. Zero disables it.
     float thickness_backfill_strength = 0.45f; // Maximum share of the width contributed by later samples.
     float fast_start_distance_factor = 4.0f; // Maximum startup distance in nominal brush widths. Zero disables it.

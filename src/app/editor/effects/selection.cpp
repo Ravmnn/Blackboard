@@ -16,7 +16,8 @@ SelectionEffect::SelectionEffect() noexcept : rendering::Effect(Shaders::StrokeS
     thickness(shader(), "u_thickness", 4),
     smoothness(shader(), "u_smoothness", 2),
     color(shader(), "u_color", RED),
-    background_color(shader(), "u_background_color", ColorAlpha(RED, 0.3))
+    background_color(shader(), "u_background_color", ColorAlpha(RED, 0.3)),
+    compose_stroke(shader(), "u_compose_stroke", 0)
 {}
 
 

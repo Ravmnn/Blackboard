@@ -267,7 +267,7 @@ void Editor::draw_cached_and_brush_strokes() noexcept
 
         auto& cached = *stroke_meshes_.at(entry.id);
         const bool highlight = entry.stroke.geometry == StrokeGeometry::Swept && selection_environment.highlights(*cached.source);
-        stroke_renderer.draw_stroke_mesh_gl(cached, highlight);
+        stroke_renderer.draw_stroke_mesh_gl(cached, highlight ? &selection_environment.selection_effect : nullptr);
     }
 
     update_brush_preview();

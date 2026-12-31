@@ -26,6 +26,7 @@ void BrushStrokeInput::begin(const Vector2 screen_position, const Vector2 positi
     settings_.pressure_response_seconds = std::max(0.001f, settings_.pressure_response_seconds);
     settings_.pressure_reference_speed = std::max(1.0f, settings_.pressure_reference_speed);
     settings_.pressure_width_variation = std::clamp(settings_.pressure_width_variation, 0.0f, 1.0f);
+    settings_.widening_distance_per_unit = std::max(0.0f, settings_.widening_distance_per_unit);
     settings_.thickness_backfill_strength = std::clamp(settings_.thickness_backfill_strength, 0.0f, 1.0f);
     settings_.fast_start_enter_speed = std::max(0.0f, settings_.fast_start_enter_speed);
     settings_.fast_start_exit_speed = std::clamp(settings_.fast_start_exit_speed, 0.0f, settings_.fast_start_enter_speed);
@@ -186,11 +187,11 @@ float BrushStrokeInput::approach_pressure(const float target, const double durat
 {
     const float next = std::lerp(pressure_, target, (float)-std::expm1(-duration / settings_.pressure_response_seconds));
     const float max_width_per_pressure = 3.0f * nominal_width_ * settings_.pressure_width_variation; // Peak slope of the width easing.
-    if (next <= pressure_ || max_width_per_pressure <= 0)
+    if (next <= pressure_ || max_width_per_pressure <= 0 || settings_.widening_distance_per_unit == 0)
         return next;
 
     // A short step before a stop must not lay down a much wider disk at the tip.
-    constexpr double MaxWideningPerCanvasUnit = 0.20;
-    const float allowed_increase = (float)(distance * MaxWideningPerCanvasUnit / max_width_per_pressure);
+    const double allowed_widening = distance / settings_.widening_distance_per_unit;
+    const float allowed_increase = (float)(allowed_widening / max_width_per_pressure);
     return std::min(next, pressure_ + allowed_increase);
 }

@@ -14,6 +14,7 @@ const char* const Shaders::StrokeVertex = R"(
 
 uniform mat4 u_mvp;
 uniform float u_camera_zoom;
+uniform float u_selection_border;
 
 
 layout(location = 0) in vec2 vertex_position;
@@ -41,7 +42,7 @@ void main()
     if (vertex_span_dimensions.x >= 0.0)
     {
         // Leave a screen pixel around the span for partial coverage outside its boundary.
-        vec2 padding = sign(span_position) / u_camera_zoom;
+        vec2 padding = sign(span_position) * (1.0 + u_selection_border) / u_camera_zoom;
         vec2 axis = vertex_span_axis;
         position += axis * padding.x + vec2(-axis.y, axis.x) * padding.y;
         span_position += padding;
@@ -69,7 +70,7 @@ uniform float u_smoothness_max;
 uniform float u_smoothness_thickness_influence;
 uniform int u_fade;
 uniform int u_write_coverage;
-uniform int u_highlight;
+uniform float u_selection_border;
 
 
 in vec4 color;
@@ -120,13 +121,24 @@ void main()
 
         float radius_px = radius * u_camera_zoom;
         float edge = 0.5 - swept_distance(span_position, span_dimensions) * u_camera_zoom;
+        if (u_selection_border > 0.0)
+        {
+            float expanded_edge = edge + u_selection_border;
+            if (expanded_edge <= 0.0)
+                discard;
+
+            // Resolve by distance, not ring opacity, so crossing spans hide internal borders.
+            gl_FragDepth = 1.0 - clamp(expanded_edge / (u_selection_border + 1.0), 0.0, 1.0);
+            float coverage = clamp(expanded_edge, 0.0, 1.0) - clamp(edge, 0.0, 1.0);
+            out_color = vec4(0.0, 0.0, 0.0, coverage);
+            return;
+        }
+
         // A subpixel stroke has two edges within the filter, not half a pixel of ink at its center.
         fade = clamp(edge, 0.0, 1.0) - clamp(edge - 2.0 * radius_px, 0.0, 1.0);
         if (is_disk)
             fade = min(fade, 3.141593 * radius_px * radius_px);
         ink = mix(color, span_end_color, t);
-        if (u_highlight != 0)
-            ink.rgb = mix(ink.rgb, vec3(1.0, 0.2, 0.2), 0.55);
     }
     else
     {
@@ -176,8 +188,12 @@ uniform float u_thickness;
 uniform float u_smoothness;
 uniform vec4 u_color;
 uniform vec4 u_background_color;
+uniform int u_compose_stroke;
+uniform sampler2D texture0;
 
 
+in vec2 fragTexCoord;
+in vec4 fragColor;
 out vec4 out_color;
 
 
@@ -194,7 +210,13 @@ void main()
 
     vec4 final_color = mix(u_background_color, u_color, color_factor);
 
-    out_color = final_color;
+    if (u_compose_stroke != 0)
+    {
+        float alpha = final_color.a * texture(texture0, fragTexCoord).a;
+        out_color = vec4(final_color.rgb * alpha, alpha) * fragColor;
+    }
+    else
+        out_color = final_color;
 }
 )";
 

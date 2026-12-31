@@ -1,17 +1,11 @@
 #include <blackboard/app/editor/tools/bubble.hpp>
 
-#include <rlgl.h>
-
 #include <blackboard/draw.hpp>
-#include <blackboard/rendering/stencil.hpp>
 
 
 
 
-using
-bb::rendering::Stencil,
-bb::editor::StrokePoint,
-bb::editor::Bubble;
+using bb::editor::Bubble;
 
 
 
@@ -24,11 +18,11 @@ Bubble::Bubble(const Camera2D& camera, const float thickness) noexcept :
     outline_thickness(2, 5),
 
     color(WHITE, 5),
-    outline_color(WHITE, 5),
-
-    trail(camera, StrokePoint({}, 0), 0.8, 0.5)
+    outline_color(WHITE, 5)
 {
     stretch.max = 45;
+    trail.decay = 0.8;
+    trail.fraction_decay = 0.5;
 }
 
 
@@ -39,18 +33,20 @@ void Bubble::update() noexcept
     last_position_ = position_;
     position_ = target;
 
-    update_trail();
     update_thickness();
     update_stretch();
     update_color();
+    update_trail();
     update_effect();
 }
 
 
 void Bubble::update_trail() noexcept
 {
-    trail.origin = create_stroke_point();
-    trail.update();
+    // Anchor the head inside the cursor's unstretched silhouette, not its AA fringe.
+    const float radius = (half_thickness - effect_.antialiasing) * 0.85f;
+    trail.color = color;
+    trail.update(position_, radius);
 }
 
 
@@ -91,61 +87,16 @@ void Bubble::update_effect() noexcept
 
 
 
-StrokePoint Bubble::create_stroke_point() const noexcept
-{
-    return StrokePoint{
-        .position = position_,
-        .thickness = half_thickness * 1.75f, // stroke thickness seems to have a different meter from other places
-        .color = color,
-        .outline_thickness = 0
-    };
-}
-
-
-
-
 void Bubble::draw() noexcept
-{
-    draw_body();
-    draw_trail();
-}
-
-
-void Bubble::draw_trail() noexcept
-{
-    Stencil::enable();
-        Stencil::begin_mask(GL_NOTEQUAL, 1);
-        trail.draw();
-    Stencil::disable();
-}
-
-
-void Bubble::draw_body() noexcept
 {
     const Vector2 velocity = this->velocity();
     const Vector2 direction = Vector2Normalize(velocity);
     const float direction_length = Vector2Length(velocity);
 
-    // in degrees
     const float rotation = direction_length > 1 ? atan2f(direction.y, direction.x) : last_rotation_;
     last_rotation_ = rotation;
 
-    draw_rotated_stretched_ellipse(rotation);
-}
-
-
-void Bubble::draw_rotated_stretched_ellipse(const float rotation) noexcept
-{
     effect_.rotation.set_value_and_update(rotation);
-
-    draw_ellipse();
-}
-
-
-void Bubble::draw_ellipse() noexcept
-{
-    Stencil::enable();
-        Stencil::begin_write(GL_ALWAYS, 1, GL_REPLACE);
+    if (!trail.draw_with_body(effect_, stretch))
         Draw::sdf_stretched_ellipse(stretch, effect_);
-    Stencil::disable();
 }

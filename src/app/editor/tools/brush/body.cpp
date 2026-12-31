@@ -68,5 +68,5 @@ void BrushBody::on_brush_changed_in() noexcept
     last_rotation_ = 0;
     stretch.set_value_immediately(0);
 
-    trail.points.clear();
+    trail.clear();
 }

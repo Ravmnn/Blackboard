@@ -1,74 +1,218 @@
 #include <blackboard/app/editor/stroke/trail.hpp>
 
-#include <blackboard/camera_matrix.hpp>
-#include <blackboard/app/editor/stroke/stroke_cleaner.hpp>
+#include <algorithm>
+#include <string>
+
+#include <raymath.h>
+#include <rlgl.h>
+
+#include <blackboard/rendering/effects/shaders.hpp>
 
 
 
 
-using bb::editor::Trail;
+using
+bb::rendering::Shaders,
+bb::editor::Trail;
 
 
 
 
-Trail::Trail(const Camera2D& camera, const StrokePoint& origin, const float decay, const float fraction_decay) noexcept : Stroke({}),
-    trail_mesh_generator_(4),
-    camera(camera),
-    origin(origin),
-    decay(decay),
-    fraction_decay(fraction_decay)
-{}
+Trail::Trail() noexcept :
+    effect_(LoadShaderFromMemory(Shaders::RoundedRectangleVertex,
+        (std::string("#version 330\n") + Shaders::EllipseSampling + R"(
+uniform vec3 u_samples[144]; // xy = position, z = radius; matches Trail::MaxSamples.
+uniform int u_sample_count;
+uniform vec4 u_trail_color;
+uniform int u_draw_body;
+uniform vec2 u_position;
+in vec2 vertex_local_position;
+out vec4 out_color;
 
 
-
-
-void Trail::update() noexcept
+// Minimize distance to the center minus radius along a linearly tapered segment.
+float segment_coverage(vec2 position, vec3 first, vec3 last, float pixel)
 {
-    update_renderer();
-    update_points_decayment();
+    float reach = max(first.z, last.z) + pixel;
+    if (any(lessThan(position, min(first.xy, last.xy) - reach)) ||
+        any(greaterThan(position, max(first.xy, last.xy) + reach)))
+        return 0.0;
 
-    remove_points_with_no_thickness();
-
-    if (emit)
-        points.push_back(origin);
-}
-
-
-void Trail::update_renderer() noexcept
-{
-    trail_renderer_.effect.mvp = CameraMatrix::get_orthographic_matrix_from_camera(camera);
-    trail_renderer_.effect.update();
-}
-
-
-void Trail::update_points_decayment() noexcept
-{
-    for (auto& point : points)
+    vec2 delta = last.xy - first.xy;
+    float span = length(delta);
+    float radius_change = last.z - first.z;
+    float t;
+    if (span <= abs(radius_change))
+        t = radius_change >= 0.0 ? 1.0 : 0.0; // The larger end already contains the sweep.
+    else
     {
-        if (Vector2Distance(point.position, origin.position) <= 0)
-            continue;
-
-        point.thickness -= point.thickness * fraction_decay;
-        point.thickness -= decay;
+        vec2 direction = delta / span;
+        vec2 offset = position - first.xy;
+        float along = dot(offset, direction);
+        float across = abs(direction.x * offset.y - direction.y * offset.x);
+        float slope = radius_change / span;
+        t = clamp((along + across * slope / sqrt(max(1.0 - slope * slope, 1e-6))) / span, 0.0, 1.0);
     }
+
+    vec3 closest = mix(first, last, t);
+    float distance_to_edge = distance(position, closest.xy) - closest.z;
+    float edge = 1.0 - smoothstep(-0.5 * pixel, 0.5 * pixel, distance_to_edge);
+    return edge * smoothstep(0.0, pixel, closest.z); // Fade the tip out as it becomes subpixel.
 }
 
 
-void Trail::remove_points_with_no_thickness() noexcept
+void main()
 {
-    points.erase(std::remove_if(points.begin(), points.end(),
-        [](const auto& point) { return point.thickness <= 0; }
-    ), points.end());
+    float body_coverage = 0.0;
+    vec4 body = vec4(0.0);
+    if (u_draw_body != 0)
+        body = sample_ellipse(vertex_local_position, body_coverage);
+
+    vec2 position = vertex_local_position + u_position;
+    float pixel = length(dFdx(vertex_local_position));
+    float trail_coverage = 0.0;
+    for (int i = 1; i < u_sample_count && body_coverage < 1.0 && trail_coverage < 1.0; ++i)
+        trail_coverage = max(trail_coverage, segment_coverage(position, u_samples[i - 1], u_samples[i], pixel));
+
+    // Coverage partitions the pixel; material opacity must not reveal the trail under the body.
+    float trail_alpha = u_trail_color.a * trail_coverage * (1.0 - body_coverage);
+    float alpha = body.a + trail_alpha;
+    if (alpha <= 0.0)
+        discard;
+
+    vec3 premultiplied = body.rgb * body.a + u_trail_color.rgb * trail_alpha;
+    out_color = vec4(premultiplied / alpha, alpha);
+}
+)").c_str()))
+{
 }
 
 
+
+
+void Trail::update(const Vector2 position, const float radius) noexcept
+{
+    if (!emit || radius <= 0)
+    {
+        clear();
+        return;
+    }
+
+    for (auto& point : points_)
+        point.radius = std::max(0.0f, point.radius * (1.0f - fraction_decay) - decay);
+
+    const auto first_live = std::find_if(points_.begin(), points_.end(),
+        [](const Point& point) { return point.radius > 0; });
+    // Keep one zero-radius anchor for the taper or the next movement from rest.
+    const auto tail = first_live == points_.begin() ? first_live : first_live - 1;
+    points_.erase(points_.begin(), tail);
+
+    // Refreshing the head at rest would keep the final segment visible indefinitely.
+    if (!points_.empty() && Vector2DistanceSqr(points_.back().position, position) == 0)
+        return;
+
+    if (points_.size() == MaxPoints)
+        points_.erase(points_.begin());
+
+    points_.push_back({ position, radius });
+}
+
+
+
+
+int Trail::sample_curve(std::array<Vector3, MaxSamples>& samples) const noexcept
+{
+    Vector3 previous{ points_.front().position.x, points_.front().position.y, 0 };
+    int count = 0;
+    samples[count++] = previous;
+
+    for (size_t i = 1; i + 1 < points_.size(); ++i)
+    {
+        const Point& point = points_[i];
+        const Point& next_point = points_[i + 1];
+        const Vector3 control{ point.position.x, point.position.y, point.radius };
+        const Vector3 next{ next_point.position.x, next_point.position.y, next_point.radius };
+        const Vector3 start = Vector3Lerp(previous, control, 0.5f);
+        const Vector3 end = Vector3Lerp(control, next, 0.5f);
+
+        // Round each corner between the midpoints of its neighboring segments.
+        if (i == 1)
+            samples[count++] = start;
+
+        for (int step = 1; step <= CurveSteps; ++step)
+        {
+            const float t = (float)step / CurveSteps;
+            samples[count++] = Vector3Lerp(Vector3Lerp(start, control, t), Vector3Lerp(control, end, t), t);
+        }
+
+        previous = control;
+    }
+
+    const Point& head = points_.back();
+    samples[count++] = { head.position.x, head.position.y, head.radius };
+    return count;
+}
 
 
 void Trail::draw() noexcept
 {
-    const Stroke clean_stroke = StrokeCleaner().clean(*this);
-    const std::unique_ptr<StrokeMeshGL> mesh_gl = trail_mesh_generator_.generate_mesh_gl(clean_stroke);
+    draw_path(nullptr, 0);
+}
 
-    if (mesh_gl)
-        trail_renderer_.draw_stroke_mesh_gl_immediate(*mesh_gl);
+
+bool Trail::draw_with_body(const rendering::EllipseEffect& body, const float stretch) noexcept
+{
+    return draw_path(&body, stretch);
+}
+
+
+bool Trail::draw_path(const rendering::EllipseEffect* body, const float stretch) noexcept
+{
+    if (points_.size() < 2 || color.a == 0)
+        return false;
+
+    std::array<Vector3, MaxSamples> samples;
+    const int count = sample_curve(samples);
+
+    Vector2 low{ samples[0].x, samples[0].y };
+    Vector2 high = low;
+    for (int i = 0; i < count; ++i)
+    {
+        const auto& [x, y, radius] = samples[i];
+        low = { std::min(low.x, x - radius), std::min(low.y, y - radius) };
+        high = { std::max(high.x, x + radius), std::max(high.y, y + radius) };
+    }
+
+    // Pad the draw bounds by one screen pixel to include the outside AA fringe.
+    const Matrix view = rlGetMatrixModelview();
+    const float padding = 1.0f / Vector2Length({ view.m0, view.m1 });
+
+    if (body)
+    {
+        const Vector2 size{ body->size.value.x + stretch, body->size.value.y };
+        const float extent = std::max(size.x, size.y); // Enclose the rotated ellipse and its AA fringe.
+        const auto& [x, y] = body->position.value;
+        low = { std::min(low.x, x - extent), std::min(low.y, y - extent) };
+        high = { std::max(high.x, x + extent), std::max(high.y, y + extent) };
+
+        effect_.position = body->position.value;
+        effect_.size = size;
+        effect_.rotation = body->rotation.value;
+        effect_.color = body->color.value;
+        effect_.outline_color = body->outline_color.value;
+        effect_.outline_thickness = body->outline_thickness.value;
+        effect_.antialiasing = body->antialiasing.value;
+        effect_.outline_only = body->outline_only.value;
+        effect_.fill_only = body->fill_only.value;
+        effect_.update();
+    }
+
+    effect_.enable();
+    SetShaderValueV(effect_.shader(), samples_location_, samples.data(), SHADER_UNIFORM_VEC3, count);
+    sample_count_.set_value_and_update(count);
+    color_uniform_.set_value_and_update(color);
+    draw_body_.set_value_and_update(body != nullptr);
+    DrawRectangleRec({ low.x - padding, low.y - padding, high.x - low.x + 2 * padding, high.y - low.y + 2 * padding }, WHITE);
+    effect_.disable();
+    return true;
 }

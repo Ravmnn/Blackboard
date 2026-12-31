@@ -21,14 +21,15 @@ EditorDrawingEnvironment::EditorDrawingEnvironment(Editor& editor) noexcept : Ed
     set_current_tool(brush);
 
 
-    brush.stroke_settings.pressure_width_variation = 0.6;
-    brush.stroke_settings.pressure_reference_speed = 600;
+    brush.stroke_settings.pressure_width_variation = 0.7;
+    brush.stroke_settings.pressure_reference_speed = 800;
     brush.stroke_settings.pressure_response_seconds = 0.1f;
     brush.stroke_settings.thickness_backfill_strength = 1.5;
     brush.stroke_settings.thickness_backfill_distance_factor = 1.5;
+    brush.stroke_settings.widening_distance_per_unit = 2.25;
     brush.stroke_settings.fast_start_distance_factor = 10;
-    brush.stroke_settings.fast_start_enter_speed = 700;
-    brush.stroke_settings.fast_start_exit_speed = 600;
+    brush.stroke_settings.fast_start_enter_speed = 600;
+    brush.stroke_settings.fast_start_exit_speed = 500;
 
 
     right_button.min_drag_distance = 75;
