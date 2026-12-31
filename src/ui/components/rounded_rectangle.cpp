@@ -32,6 +32,7 @@ RoundedRectangle::RoundedRectangle(const Vector2& position, const Vector2& size,
     size(size),
     radius(style.radius)
 {
+    Component::set_style(style.component);
     register_animation(this->size);
     register_animation(radius);
 }
@@ -66,6 +67,7 @@ void RoundedRectangle::update_effect() noexcept
 
 void RoundedRectangle::set_style(const RoundedRectangleStyle& style) noexcept
 {
+    Component::set_style(style.component);
     const auto apply = [](auto& property, const auto& value) noexcept
     {
         if (property.speed > 0)
@@ -81,8 +83,9 @@ void RoundedRectangle::set_style(const RoundedRectangleStyle& style) noexcept
 }
 
 
-void RoundedRectangle::draw_self() noexcept
+void RoundedRectangle::begin_stencil() noexcept
 {
+    Component::begin_stencil();
     update_effect(); // A disabled component can still be resized by its parent.
     const uint8_t stencil_id = this->stencil_id();
 
@@ -95,12 +98,10 @@ void RoundedRectangle::draw_self() noexcept
 
     Stencil::begin_write(GL_LEQUAL, stencil_id, GL_KEEP);
     Stencil::enable_color();
-
-    draw_both();
 }
 
 
-void RoundedRectangle::draw_both() noexcept
+void RoundedRectangle::draw_self() noexcept
 {
     const float opacity = effective_opacity();
     if (opacity <= 0)

@@ -3,8 +3,9 @@
 #include <string>
 #include <string_view>
 
+#include <blackboard/ui/components/scroll.hpp>
 #include <blackboard/app/ui/editor/command_entry.hpp>
-#include <blackboard/ui/components/layout_frame.hpp>
+#include <blackboard/ui/components/frame.hpp>
 
 
 
@@ -21,7 +22,7 @@ namespace bb::editor
 
 
 
-class CommandList : public ui::LayoutFrame
+class CommandList : public ui::Frame<ui::Scroll>
 {
 private:
     std::string query_;
@@ -34,7 +35,7 @@ public:
     Event<> command_selected;
 
 
-    explicit CommandList(const ui::RoundedRectangleStyle& style = {}) noexcept;
+    CommandList(std::unique_ptr<ui::Scroll> scroll, const ui::RoundedRectangleStyle& style = { }) noexcept;
 
 
     void add_command(const Action& action) noexcept;
@@ -57,6 +58,7 @@ protected:
 private:
     void update_matches() noexcept;
     void select_entry(const CommandEntry* selected) noexcept;
+    void reveal_entry(const CommandEntry& entry) noexcept;
 
     void set_command_entries_show_details(bool show) noexcept;
 };

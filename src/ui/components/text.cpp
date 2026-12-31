@@ -25,6 +25,7 @@ Text::Text(const Vector2& position, std::string text, bool selectable, const Tex
     font_size(style.font_size),
     color(style.color)
 {
+    Component::set_style(style.component);
     clip = false; // Text reads its ancestors' stencil without adding a mask of its own.
     register_animation(font_size);
     register_animation(color);
@@ -52,6 +53,7 @@ void Text::set_text(std::string text) noexcept
 
 void Text::set_style(const TextStyle& style) noexcept
 {
+    Component::set_style(style.component);
     // An inactive parent skips animation updates for its children during layout.
     const bool animate = accepts_interaction();
     const auto apply = [animate](auto& property, const auto& value) noexcept

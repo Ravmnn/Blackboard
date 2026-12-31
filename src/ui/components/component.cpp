@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include <blackboard/ui/context.hpp>
+#include <blackboard/rendering/rlgl.hpp>
 #include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/components/component_stencil.hpp>
 
@@ -27,12 +28,14 @@ Component::Component() noexcept :
 
 
 Component::Component(const Vector2& relative_position) noexcept :
-    relative_position(relative_position, 0, 0)
+    relative_position(relative_position)
 {
     this->relative_position.immediate = true;
     register_animation(this->relative_position);
     register_animation(self_opacity);
     register_animation(opacity);
+    register_animation(self_scale);
+    register_animation(scale);
 
     enable();
 }
@@ -50,7 +53,7 @@ Component& Component::add_child(std::unique_ptr<Component> child) noexcept
 Component& Component::add_required_child(std::unique_ptr<Component> child) noexcept
 {
     child->required_by_parent_ = true;
-    return add_child(std::move(child));
+    return Component::add_child(std::move(child));
 }
 
 
@@ -130,9 +133,68 @@ void Component::draw() noexcept
     if (!visible)
         return;
 
-    begin_stencil();
-    draw_self();
+    const auto transform = visual_transform(false);
+    if (transform.scale <= 0)
+        return;
+
+    const rendering::ScopedVisualScale subtree(transform.scale, transform.offset);
+    begin_stencil(); // Descendant masks must not inherit self_scale.
+    if (self_scale.current > 0)
+    {
+        const auto offset = self_scale.current == 1 ? Vector2{ } : absolute_position() * (1 - self_scale.current);
+        const rendering::ScopedVisualScale local(self_scale.current, offset);
+        draw_self();
+    }
     end_stencil();
+}
+
+
+void Component::set_style(const ComponentStyle& style) noexcept
+{
+    const bool animate = accepts_interaction();
+    const auto apply = [animate](auto& property, float value)
+    {
+        if (animate && property.speed > 0)
+            property = value;
+        else
+            property.set_value_immediately(value);
+    };
+
+    apply(self_opacity, style.self_opacity);
+    apply(opacity, style.opacity);
+    apply(self_scale, style.self_scale);
+    apply(scale, style.scale);
+}
+
+
+Rectangle Component::VisualTransform::apply(Rectangle bounds) const noexcept
+{
+    return { bounds.x * scale + offset.x, bounds.y * scale + offset.y, bounds.width * scale, bounds.height * scale };
+}
+
+
+Component::VisualTransform Component::visual_transform(bool include_self) const noexcept
+{
+    VisualTransform transform;
+    for (auto* node = this; node; node = node->parent_)
+    {
+        float factor = std::max(0.0f, node->scale.current);
+        if (node == this && include_self)
+            factor *= std::max(0.0f, self_scale.current);
+        if (factor == 1)
+            continue;
+
+        // Compose from the innermost pivot outwards, including each child's displacement.
+        transform.offset = transform.offset * factor + node->absolute_position() * (1 - factor);
+        transform.scale *= factor;
+    }
+    return transform;
+}
+
+
+float Component::effective_scale() const noexcept
+{
+    return visual_transform(true).scale;
 }
 
 
@@ -356,8 +418,9 @@ void Component::measure(Vector2 available, bool animate) noexcept
     }
 
     const auto inner = Vector2Max({}, limit - insets);
+    const auto child_limit = child_measure_limit(inner);
     for (size_t index = 0; index < children_.size(); ++index)
-        children_[index]->measure(inner, animate && active()); // Initialization can append children during measurement.
+        children_[index]->measure(child_limit, animate && active()); // Initialization can append children during measurement.
 
     if (!layout)
     {

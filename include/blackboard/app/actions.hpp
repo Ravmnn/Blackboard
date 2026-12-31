@@ -36,6 +36,7 @@ struct Action
     std::string origin;
     std::function<void(ActionTrigger)> execute;
     std::vector<ui::KeyChord> keybindings;
+    bool closes_command_palette = true;
 };
 
 

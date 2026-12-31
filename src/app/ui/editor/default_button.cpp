@@ -11,6 +11,8 @@ using bb::editor::DefaultButton;
 DefaultButton::DefaultButton(const ui::RoundedRectangleStyle& style) noexcept :
     DefaultButton({ }, { }, style.radius, style.color, style.outline_thickness, style.outline_color)
 {
+    state_style.normal.background = style;
+    Component::set_style(style.component);
     layout.emplace();
 }
 

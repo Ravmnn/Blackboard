@@ -19,7 +19,8 @@ CommandInput::CommandInput(const ui::LineTextInputStateStyle& style) noexcept
         {
             state.background.radius = 50;
             state.text.font_size = 22;
-        }))
+        })
+    )
 {
     layout = LayoutSpec::centered();
     layout->width = LayoutSize::fill();

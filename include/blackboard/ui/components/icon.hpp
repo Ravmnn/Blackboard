@@ -14,6 +14,8 @@ namespace bb::ui
 
 
 
+// TODO: create IconFrame : Frame<Icon>
+// TODO: create ScrollFrame : Frame<Scroll>
 class Icon : public TextureComponent
 {
 public:
@@ -28,7 +30,12 @@ public:
     Icon(const Vector2& position, const Vector2& size, Texture texture, const IconStyle& style = { }) noexcept;
 
 
-    void set_style(const IconStyle& style) noexcept { tint = style.tint; }
+    void set_style(const IconStyle& style) noexcept
+    {
+        Component::set_style(style.component);
+        tint = style.tint;
+    }
+
     void set_color(Color color) noexcept { tint = color; }
     void set_size(const Vector2& display_size) noexcept { size = display_size; }
 

@@ -10,6 +10,7 @@
 #include <blackboard/ui/components/layout_frame.hpp>
 #include <blackboard/ui/components/line_text_input_frame.hpp>
 #include <blackboard/ui/components/radial_layout.hpp>
+#include <blackboard/ui/components/scroll.hpp>
 #include <blackboard/ui/components/text_frame.hpp>
 #include <blackboard/ui/components/text_link_frame.hpp>
 #include <blackboard/ui/components/text_web_link_frame.hpp>
@@ -58,6 +59,37 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_layout(Args&&... args) const noexcept
     {
         return create<T>(std::forward<Args>(args)...);
+    }
+
+
+
+
+    template <typename T = Scroll, typename... Args>
+        requires std::derived_from<T, Scroll> && std::constructible_from<T, Args..., const ScrollStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_scroll(Args&&... args) const noexcept
+    {
+        auto scroll = create<T>(std::forward<Args>(args)..., theme().scroll);
+        initialize_scroll_animation(*scroll);
+        return scroll;
+    }
+
+    template <typename T = Scroll>
+        requires std::same_as<T, Scroll>
+    [[nodiscard]] std::unique_ptr<T> create_scroll() const noexcept
+    {
+        return create_scroll<T>(ScrollBars::Vertical);
+    }
+
+    template <typename T = Scroll>
+        requires std::same_as<T, Scroll>
+    [[nodiscard]] std::unique_ptr<T> create_scroll(Vector2 position, Vector2 size) const noexcept
+    {
+        return create_scroll<T>(position, size, ScrollBars::Vertical);
+    }
+
+    [[nodiscard]] std::unique_ptr<Scroll> create_scroll(Vector2 position, Vector2 size, ScrollBars bars) const noexcept
+    {
+        return create_scroll<Scroll>(position, size, bars);
     }
 
 
@@ -180,7 +212,7 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_icon_button(const std::filesystem::path& stem, Args&&... args) const
     {
         auto button = create_button<T>(std::forward<Args>(args)...);
-        button->set_icon(stem);
+        initialize_component_animation(button->set_icon(stem));
         return button;
     }
 
@@ -225,7 +257,7 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_icon_toggle_button(const std::filesystem::path& stem, Args&&... args) const
     {
         auto button = create_toggle_button<T>(std::forward<Args>(args)...);
-        button->set_icon(stem);
+        initialize_component_animation(button->set_icon(stem));
         return button;
     }
 
@@ -235,7 +267,7 @@ public:
         const std::filesystem::path& toggled, Args&&... args) const
     {
         auto button = create_icon_toggle_button<T>(untoggled, std::forward<Args>(args)...);
-        button->set_toggled_icon(toggled);
+        initialize_component_animation(button->set_toggled_icon(toggled));
         return button;
     }
 
@@ -390,6 +422,7 @@ private:
 
     void initialize_component_animation(Component& component) const noexcept;
     void initialize_radial_layout_animation(RadialLayout& layout) const noexcept;
+    void initialize_scroll_animation(Scroll& scroll) const noexcept;
     void initialize_shape_animation(Shape& shape) const noexcept;
     void initialize_rounded_rectangle_animation(RoundedRectangle& rectangle) const noexcept;
     void initialize_button_animation(Button& button) const noexcept;

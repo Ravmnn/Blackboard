@@ -40,8 +40,20 @@ struct AnimationStyle
 
 
 
+struct ComponentStyle
+{
+    float self_opacity = 1;
+    float opacity = 1;
+    float self_scale = 1;
+    float scale = 1;
+};
+
+
+
+
 struct RoundedRectangleStyle
 {
+    ComponentStyle component;
     float radius = 0;
     Color color = WHITE;
     float outline_thickness = 0;
@@ -56,6 +68,7 @@ class VariableFont;
 
 struct TextStyle
 {
+    ComponentStyle component;
     float font_size = 20;
     Color color = WHITE;
     RoundedRectangleStyle selection{.radius = 2, .color = {48, 106, 190, 255}};
@@ -65,6 +78,7 @@ struct TextStyle
 
 struct IconStyle
 {
+    ComponentStyle component;
     Color tint = WHITE;
 };
 
@@ -133,6 +147,21 @@ struct LineTextInputStateStyle
 
 
 
+struct ScrollStyle
+{
+    float thickness = 12;
+    float min_thumb_length = 24;
+    RoundedRectangleStyle bar{ .radius = 6, .color = { 128, 128, 128, 48 } };
+    ButtonStateStyle thumb{
+        .normal = { .background = { .radius = 6, .color = { 128, 128, 128, 180 } } },
+        .hovered = ButtonStyle{ .background = { .radius = 6, .color = { 110, 110, 110, 220 } } },
+        .pressed = ButtonStyle{ .background = { .radius = 6, .color = { 90, 90, 90, 255 } } }
+    };
+};
+
+
+
+
 struct Style
 {
     AnimationStyle animation;
@@ -165,6 +194,7 @@ struct Style
     TextLinkStateStyle text_web_link;
 
     LineTextInputStateStyle line_text_input;
+    ScrollStyle scroll;
 
 
     template <typename StyleType, typename Update>

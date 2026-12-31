@@ -1,0 +1,1 @@
+Factory methods in `ContextComponentFactory` should have at least one base template variadic overload.

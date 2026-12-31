@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <blackboard/math/collisions.hpp>
+#include <blackboard/rendering/rlgl.hpp>
 #include <blackboard/rendering/stencil.hpp>
 #include <blackboard/ui/context.hpp>
 
@@ -416,18 +417,13 @@ const bb::ui::LineTextInputStyle& LineTextInput::update_state_style() noexcept
 
 void LineTextInput::apply_text_style(const LineTextInputStyle& style) noexcept
 {
-    text_.variable_font = style.text.variable_font;
-    text_.font_size.set_value_immediately(style.text.font_size); // Internal labels are measured and drawn without their own update cycle.
-    text_.color.set_value_immediately(style.text.color);
-    text_.selection_rectangle()->style = style.text.selection;
+    text_.set_style(style.text); // Internal labels have no animation cycle.
 
     auto placeholder_style = style.placeholder.value_or(style.text);
     if (!style.placeholder)
         placeholder_style.color.a /= 2;
 
-    placeholder_.variable_font = placeholder_style.variable_font;
-    placeholder_.font_size.set_value_immediately(placeholder_style.font_size);
-    placeholder_.color.set_value_immediately(placeholder_style.color);
+    placeholder_.set_style(placeholder_style);
 }
 
 
@@ -461,15 +457,18 @@ void LineTextInput::draw_self() noexcept
     const float caret_x = layout.x_at_offset(caret_position_);
     scroll_to_caret(caret_x, layout.natural_width, viewport.width);
     const Vector2 origin{ viewport.x - scroll_x_, viewport.y + std::max(0.0f, viewport.height - text_.font_size) / 2 };
+    const auto label_scale = label.effective_scale();
+    const auto label_opacity = opacity * label.effective_opacity();
+    const rendering::ScopedVisualScale transform(label_scale, absolute_position() * (1 - label_scale));
 
     if (layout.can_draw())
     {
         const float label_y = viewport.y + std::max(0.0f, viewport.height - label.font_size) / 2;
-        label.draw_line(layout, layout.lines.front(), { origin.x, label_y }, anchor_position_, caret_position_, opacity);
+        label.draw_line(layout, layout.lines.front(), { origin.x, label_y }, anchor_position_, caret_position_, label_opacity);
     }
 
     if (context && context->has_input_focus(*this) && can_receive_input())
-        caret_->draw({ origin.x + caret_x, origin.y, CaretWidth, text_.font_size }, modulate_alpha(text_.color.current, opacity));
+        caret_->draw({ origin.x + caret_x, origin.y, CaretWidth, text_.font_size }, modulate_alpha(text_.color.current, label_opacity));
 
     if (mask)
         Stencil::disable();

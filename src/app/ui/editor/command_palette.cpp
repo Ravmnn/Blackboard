@@ -2,8 +2,7 @@
 
 #include <algorithm>
 #include <string>
-
-#include <raylib.h>
+#include <utility>
 
 #include <blackboard/app/app.hpp>
 #include <blackboard/app/ui/editor/command_entry.hpp>
@@ -30,7 +29,7 @@ CommandPalette::CommandPalette(Component& focus_to_restore) noexcept :
 
     layout->width = LayoutSize::fill();
     layout->height = LayoutSize::fill();
-    layout->width.min = 700;
+    layout->width.min = 1100;
     layout->height.min = 500;
 
     layout->horizontal = ui::Alignment::Center;
@@ -62,20 +61,22 @@ void CommandPalette::initialize() noexcept
     {
         return std::ranges::any_of(context->components_with_mouse_input(), [this](Component* component)
         {
-            const auto* entry = component->as<CommandEntry>();
-            return entry && entry->is_child_of(*list) && entry->captures_button(CommandEntry::MainButtonId);
+            if (!component->is_child_of(*list))
+                return false;
+
+            const auto* bar = list->content.vertical_bar();
+            return (component->as<CommandEntry>() || component == bar || (bar && component == &bar->thumb))
+                && component->as<ui::Clickable>()->captures_button(MOUSE_BUTTON_LEFT);
         });
     };
 
 
 
 
-    list = &add_child(context->factory.create_layout_frame<CommandList>());
+    auto scroll = context->factory.create_scroll<ui::Scroll>(ui::ScrollBars::Vertical);
+    list = &add_child(context->factory.create_rounded_rectangle<CommandList>(std::move(scroll), context->style.panel));
 
-    const auto& animation = context->style.animation;
-    if (animation.interpolation_speed > 0)
-        list->opacity = animation.create_exponential_interpolation(0.0f);
-
+    list->opacity.set_value_immediately(0.0f);
     list->relative_position.set_value_immediately(HiddenListPosition);
     list->command_selected.subscribe([this] { hide(); }, "blackboard.command_palette.list.command_selected_callback");
     register_default_commands();
@@ -93,16 +94,13 @@ void CommandPalette::register_default_commands() const noexcept
 
 void CommandPalette::toggle_expansion() noexcept
 {
-    const bool was_expanded = is_shown() ? list->is_expanded()
-        : (has_expansion_before_hide_ ? was_expanded_before_hide_ : list->is_expanded());
+    if (!is_shown())
+    {
+        show_expanded();
+        return;
+    }
 
-    show();
-    if (was_expanded)
-        list->shrink();
-    else
-        list->expand();
-
-    has_expansion_before_hide_ = false;
+    list->toggle_expansion();
 }
 
 
@@ -146,7 +144,5 @@ void CommandPalette::on_hide() noexcept
     list->relative_position = HiddenListPosition;
     list->opacity = 0.0f;
 
-    was_expanded_before_hide_ = list->is_expanded();
-    has_expansion_before_hide_ = true;
     list->shrink();
 }

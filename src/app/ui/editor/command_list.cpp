@@ -1,11 +1,8 @@
 #include <blackboard/app/ui/editor/command_list.hpp>
 
-#include <utility>
-
 #include <blackboard/ui/context.hpp>
 #include <blackboard/ui/layout_spec.hpp>
 #include <blackboard/app/actions.hpp>
-// #include <blackboard/app/ui/editor/command_entry.hpp>
 
 
 
@@ -18,14 +15,15 @@ bb::editor::CommandList;
 
 
 
-CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
-    ui::LayoutFrame(ui::Layout::Direction::Column, { }, style)
+CommandList::CommandList(std::unique_ptr<ui::Scroll> scroll, const ui::RoundedRectangleStyle& style) noexcept :
+    Frame(std::move(scroll), style)
 {
-    padding = ui::Insets::symmetric(8, 6); // Keep the row viewport inside the panel's antialiased edge, even while resizing.
+    content.tolerance = 15;
 
+    padding = ui::Insets::symmetric(8, 6); // Keep the row viewport inside the panel's antialiased edge, even while resizing.
     layout = LayoutSpec::centered();
-    layout->animate_size = true;
     layout->animate_position = true;
+    layout->animate_size = true;
 
     shrink();
 }
@@ -34,8 +32,10 @@ CommandList::CommandList(const ui::RoundedRectangleStyle& style) noexcept :
 void CommandList::initialize() noexcept
 {
     auto message = context->factory.create_text("No matching commands", false);
-    message->padding = ui::Insets::symmetric(3);
+    message->padding = ui::Insets::symmetric(8, 3);
     message->layout = LayoutSpec::centered();
+    message->layout->width = LayoutSize::fill();
+    message->text_alignment = ui::Alignment::Center;
     message->overflow = ui::TextOverflow::EllipseEnd;
 
     empty_message_ = message.get();
@@ -49,13 +49,16 @@ void CommandList::add_command(const Action& action) noexcept
     if (!action.execute)
         return;
 
-    auto entry = context->factory.create_button<CommandEntry>(action, [this, &action]
+    auto& entry = content.add_child(context->factory.create_button<CommandEntry>(action, [this, &action]
     {
-        command_selected.trigger(); // Close the palette before the action can change window focus.
+        if (action.closes_command_palette)
+            command_selected.trigger(); // Close the palette before the action can change window focus.
         action.execute(ActionTrigger::CommandPalette);
-    });
+    }));
 
-    content.add_child(std::move(entry));
+    if (is_expanded_)
+        entry.show_details();
+
     update_matches();
 }
 
@@ -63,6 +66,7 @@ void CommandList::add_command(const Action& action) noexcept
 void CommandList::filter(std::string_view query) noexcept
 {
     query_ = query;
+    content.scroll_to({ });
     update_matches();
 }
 
@@ -71,7 +75,7 @@ void CommandList::update_matches() noexcept
 {
     bool layout_changed = false;
     CommandEntry* first_match = nullptr;
-    for (const auto& child : content.children())
+    for (const auto& child : content.content.children())
         if (auto* entry = child->as<CommandEntry>())
         {
             const bool matches = entry->matches(query_);
@@ -99,7 +103,7 @@ void CommandList::move_selection(bool backwards) noexcept
 {
     CommandEntry* first_match = nullptr;
     CommandEntry* previous_match = nullptr;
-    for (const auto& child : content.children())
+    for (const auto& child : content.content.children())
     {
         auto* entry = child->as<CommandEntry>();
         if (!entry || !entry->accepts_interaction())
@@ -123,15 +127,34 @@ void CommandList::move_selection(bool backwards) noexcept
 
 void CommandList::select_entry(const CommandEntry* selected) noexcept
 {
-    for (const auto& child : content.children())
+    for (const auto& child : content.content.children())
         if (auto* entry = child->as<CommandEntry>())
             entry->set_selected(entry == selected);
+
+    if (selected)
+        reveal_entry(*selected);
+}
+
+
+void CommandList::reveal_entry(const CommandEntry& entry) noexcept
+{
+    const auto bounds = entry.absolute_bounding_box();
+    const float top = bounds.y - content.content.top_left_absolute_position().y;
+    const float bottom = top + bounds.height;
+    const float height = content.box_size().y;
+    auto offset = content.offset();
+    if (top < offset.y)
+        offset.y = top;
+    else if (bottom > offset.y + height)
+        offset.y = bottom - height;
+
+    content.scroll_to(offset);
 }
 
 
 void CommandList::execute_selection() noexcept
 {
-    for (const auto& child : content.children())
+    for (const auto& child : content.content.children())
         if (auto* entry = child->as<CommandEntry>(); entry && entry->is_selected() && entry->accepts_interaction())
         {
             entry->execute();
@@ -167,7 +190,8 @@ void CommandList::shrink() noexcept
 {
     layout->width = LayoutSize::percent(0.5);
     layout->height = LayoutSize::content();
-    layout->height.max = 700;
+    layout->height.min = 30;
+    layout->height.max = 350;
     is_expanded_ = false;
 
     set_command_entries_show_details(false);

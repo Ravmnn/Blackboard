@@ -47,8 +47,8 @@ protected:
     [[nodiscard]] float corner_radius() const noexcept;
     void update_effect() noexcept;
 
+    void begin_stencil() noexcept override;
     void draw_self() noexcept override;
-    void draw_both() noexcept;
     void draw_fill() noexcept;
     void draw_outline() noexcept;
 

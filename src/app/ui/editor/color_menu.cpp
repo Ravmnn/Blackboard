@@ -62,7 +62,7 @@ void ColorMenu::add_colors(const std::initializer_list<Color>& colors) noexcept
 
 void ColorMenu::add_color(const Color& color) noexcept
 {
-    auto button = std::make_unique<ColorMenuButton>(color);
+    auto button = context->factory.create_button<ColorMenuButton>(color);
     button->set_opacity((uint8_t)std::round(opacity_.current));
     add_child(std::move(button));
 }

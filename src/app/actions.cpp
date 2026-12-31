@@ -16,15 +16,14 @@ using bb::Actions;
 Actions::Actions(editor::Editor& editor) :
     actions_{
         { "Exit Application", "app", "native", [](ActionTrigger) { App::request_exit(); } },
+        { "Settings", "app", "native", [](ActionTrigger) {  } },
+        { "About", "app", "native", [](ActionTrigger) {  } },
 
 
         { "Toggle Wide Command Palette", "editor", "native", [&editor](ActionTrigger)
             {
-                if (!editor.command_palette->is_shown())
-                    editor.command_palette->show_expanded();
-                else
-                    editor.command_palette->toggle_expansion();
-            }, { { .key = KEY_ESCAPE, .shift = true } } },
+                editor.command_palette->toggle_expansion();
+            }, { { .key = KEY_ESCAPE, .shift = true } }, false },
 
         { "Toggle Command Palette", "editor", "native", [&editor](ActionTrigger trigger)
             {

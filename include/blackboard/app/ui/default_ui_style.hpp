@@ -117,6 +117,16 @@ struct DefaultUiStyle
                 .pressed = ui::LineTextInputStyle{ rectangle(pressed, accent_pressed), text(foreground, variable_font) },
                 .focused = ui::LineTextInputStyle{ rectangle(field, accent), text(foreground, variable_font) },
                 .disabled = ui::LineTextInputStyle{ rectangle(surface, raised), text(muted, variable_font) }
+            },
+
+            .scroll = {
+                .thickness = 8,
+                .bar = { .radius = 4, .color = field },
+                .thumb = {
+                    .normal = { .background = { .radius = 4, .color = border } },
+                    .hovered = ui::ButtonStyle{ .background = { .radius = 4, .color = muted } },
+                    .pressed = ui::ButtonStyle{ .background = { .component = { .scale = 0.98 }, .radius = 4, .color = accent_pressed } }
+                }
             }
         };
     }

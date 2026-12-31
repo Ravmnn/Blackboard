@@ -92,6 +92,13 @@ void Context::update() noexcept
     for (size_t i = components_.size(); i > 0; --i)
         route_mouse_input(*components_[i - 1], viewport, window_focused);
 
+    // Bubble from the frontmost hit so interactive children do not swallow their parent's wheel.
+    const auto wheel = GetMouseWheelMoveV();
+    if (!components_with_mouse_input_.empty() && (wheel.x != 0 || wheel.y != 0))
+        for (auto* node = components_with_mouse_input_.front(); node; node = node->parent_)
+            if (node->on_mouse_wheel(wheel))
+                break;
+
     for (size_t i = components_.size(); i > 0; --i)
         update_component(*components_[i - 1]);
 
@@ -311,7 +318,7 @@ void Context::draw_component(Component& component, Rectangle viewport, bool scis
 
     if (const auto bounds = component.draw_clip_box())
     {
-        const auto clipped = intersect_viewport(*bounds, viewport);
+        const auto clipped = intersect_viewport(component.visual_transform(true).apply(*bounds), viewport);
         if (clipped.width > 0 && clipped.height > 0)
         {
             BeginScissorMode((int)clipped.x, (int)clipped.y, (int)clipped.width, (int)clipped.height);
@@ -328,7 +335,9 @@ void Context::draw_component(Component& component, Rectangle viewport, bool scis
     if (component.children_.empty())
         return;
 
-    const auto clipped = child_viewport(component, viewport);
+    const auto clipped = component.clip_children
+        ? intersect_viewport(component.visual_transform(false).apply(component.absolute_bounding_box()), viewport)
+        : viewport;
     if (clipped.width <= 0 || clipped.height <= 0)
         return;
 

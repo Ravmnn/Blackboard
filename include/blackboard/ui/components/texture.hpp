@@ -37,6 +37,7 @@ protected:
 
 
     [[nodiscard]] Vector2 intrinsic_size() const noexcept override { return size; }
+    void begin_stencil() noexcept override;
     void draw_self() noexcept override;
 };
 

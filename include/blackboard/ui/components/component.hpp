@@ -24,6 +24,7 @@ namespace bb::ui
 
 class Component;
 class Context;
+struct ComponentStyle;
 
 
 template <typename T>
@@ -36,6 +37,8 @@ private:
     friend class Context;
     friend class Focusable;
     friend class Layout;
+    friend class Scroll;
+    friend class ScrollBar;
     friend class RadialLayout;
 
     Component* parent_ = nullptr;
@@ -47,6 +50,16 @@ private:
 
     Vector2 desired_size_ = {};
     std::optional<Rectangle> allocation_; // In the parent's centered coordinate system.
+
+    struct VisualTransform
+    {
+        float scale = 1;
+        Vector2 offset = { };
+
+        [[nodiscard]] Rectangle apply(Rectangle bounds) const noexcept;
+    };
+
+    [[nodiscard]] VisualTransform visual_transform(bool include_self) const noexcept;
 
     void set_context(Context* context) noexcept;
     void initialize_impl() noexcept final;
@@ -78,6 +91,8 @@ public:
 
     animation::ExponentialInterpolation<float> self_opacity{ 1.0f }; // Visual multiplier (0–1) for this component only.
     animation::ExponentialInterpolation<float> opacity{ 1.0f }; // Visual multiplier (0–1) for this component and its descendants.
+    animation::ExponentialInterpolation<float> self_scale{ 1.0f }; // Centered on this component, without moving its children.
+    animation::ExponentialInterpolation<float> scale{ 1.0f }; // Scales this component and its subtree around the same center.
 
 
     // Per-component visibility when the context's debug overlay is enabled.
@@ -95,7 +110,7 @@ public:
     Component() noexcept; // Starts with a LayoutSpec instead of a manual position.
     explicit Component(const Vector2& position) noexcept;
 
-    Component& add_child(std::unique_ptr<Component> child) noexcept;
+    virtual Component& add_child(std::unique_ptr<Component> child) noexcept;
 
     template <ComponentDerived T>
     T& add_child(std::unique_ptr<T> child) noexcept
@@ -152,7 +167,9 @@ public:
 
     [[nodiscard]] const Component* parent() const noexcept { return parent_; }
     [[nodiscard]] bool accepts_interaction() const noexcept;
+    void set_style(const ComponentStyle& style) noexcept;
     [[nodiscard]] float effective_opacity() const noexcept;
+    [[nodiscard]] float effective_scale() const noexcept;
     [[nodiscard]] static Color modulate_alpha(Color color, float opacity) noexcept;
 
 
@@ -196,6 +213,8 @@ protected:
     virtual void end_stencil() noexcept;
 
 
+    virtual bool on_mouse_wheel(Vector2) noexcept { return false; }
+    [[nodiscard]] virtual Vector2 child_measure_limit(Vector2 available) const noexcept { return available; }
     virtual void update_geometry() noexcept;
     [[nodiscard]] virtual Vector2 intrinsic_size() const noexcept { return {}; }
     [[nodiscard]] virtual Vector2 measure_content(Vector2 available) const noexcept;
