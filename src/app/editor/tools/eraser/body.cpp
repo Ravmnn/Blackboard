@@ -71,9 +71,5 @@ void EraserBody::update_color() noexcept
 
 void EraserBody::on_eraser_changed_in() noexcept
 {
-    last_position_ = position_ = eraser.position();
-    last_rotation_ = 0;
-    stretch.set_value_immediately(0);
-
-    trail.clear();
+    reset_motion(eraser.position());
 }

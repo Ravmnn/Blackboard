@@ -20,14 +20,53 @@ bb::editor::Trail;
 
 Trail::Trail() noexcept :
     effect_(LoadShaderFromMemory(Shaders::RoundedRectangleVertex,
-        (std::string("#version 330\n") + Shaders::EllipseSampling + R"(
-uniform vec3 u_samples[144]; // xy = position, z = radius; matches Trail::MaxSamples.
+        (std::string("#version 330\n#define NODE_COUNT ") + std::to_string(Body::NodeCount) +
+        "\n#define MAX_SAMPLES " + std::to_string(MaxSamples) + R"(
+
+uniform vec3 u_samples[MAX_SAMPLES]; // xy = position, z = radius.
 uniform int u_sample_count;
 uniform vec4 u_trail_color;
+
 uniform int u_draw_body;
 uniform vec2 u_position;
+uniform float u_radii[NODE_COUNT];
+uniform vec4 u_color;
+uniform vec4 u_outline_color;
+uniform float u_outline_thickness;
+
 in vec2 vertex_local_position;
 out vec4 out_color;
+
+
+float membrane_radius(vec2 position)
+{
+    float angle = atan(position.y, position.x == 0.0 ? 1e-8 : position.x);
+    float node = angle * (float(NODE_COUNT) / 6.28318530718);
+    int index = int(floor(node)) + NODE_COUNT;
+    float t = fract(node);
+
+    // Periodic Catmull–Rom interpolation keeps the membrane smooth across nodes.
+    float p0 = u_radii[(index - 1) % NODE_COUNT];
+    float p1 = u_radii[index % NODE_COUNT];
+    float p2 = u_radii[(index + 1) % NODE_COUNT];
+    float p3 = u_radii[(index + 2) % NODE_COUNT];
+    return p1 + 0.5 * t * (p2 - p0 + t * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3
+        + t * (3.0 * (p1 - p2) + p3 - p0)));
+}
+
+
+vec4 sample_body(vec2 position, out float coverage)
+{
+    float distance_to_edge = length(position) - membrane_radius(position);
+    float half_pixel = max(0.5 * fwidth(distance_to_edge), 1e-5);
+    coverage = 1.0 - smoothstep(-half_pixel, half_pixel, distance_to_edge);
+
+    float inner_distance = distance_to_edge + max(u_outline_thickness, 0.0);
+    float fill_coverage = 1.0 - smoothstep(-half_pixel, half_pixel, inner_distance);
+    float fill_alpha = fill_coverage * u_color.a;
+    float outline_alpha = (coverage - fill_coverage) * u_outline_color.a;
+    return vec4(u_color.rgb * fill_alpha + u_outline_color.rgb * outline_alpha, fill_alpha + outline_alpha);
+}
 
 
 // Minimize distance to the center minus radius along a linearly tapered segment.
@@ -64,9 +103,9 @@ float segment_coverage(vec2 position, vec3 first, vec3 last, float pixel)
 void main()
 {
     float body_coverage = 0.0;
-    vec4 body = vec4(0.0);
+    vec4 body = vec4(0.0); // Premultiplied until the final output.
     if (u_draw_body != 0)
-        body = sample_ellipse(vertex_local_position, body_coverage);
+        body = sample_body(vertex_local_position, body_coverage);
 
     vec2 position = vertex_local_position + u_position;
     float pixel = length(dFdx(vertex_local_position));
@@ -80,7 +119,7 @@ void main()
     if (alpha <= 0.0)
         discard;
 
-    vec3 premultiplied = body.rgb * body.a + u_trail_color.rgb * trail_alpha;
+    vec3 premultiplied = body.rgb + u_trail_color.rgb * trail_alpha;
     out_color = vec4(premultiplied / alpha, alpha);
 }
 )").c_str()))
@@ -156,26 +195,29 @@ int Trail::sample_curve(std::array<Vector3, MaxSamples>& samples) const noexcept
 
 void Trail::draw() noexcept
 {
-    draw_path(nullptr, 0);
+    draw_path(nullptr);
 }
 
 
-bool Trail::draw_with_body(const rendering::EllipseEffect& body, const float stretch) noexcept
+void Trail::draw_with_body(const Body& body) noexcept
 {
-    return draw_path(&body, stretch);
+    draw_path(body.extent > 0 ? &body : nullptr);
 }
 
 
-bool Trail::draw_path(const rendering::EllipseEffect* body, const float stretch) noexcept
+void Trail::draw_path(const Body* body) noexcept
 {
-    if (points_.size() < 2 || color.a == 0)
-        return false;
+    const bool draw_trail = points_.size() >= 2 && color.a > 0;
+    if (!body && !draw_trail)
+        return;
 
     std::array<Vector3, MaxSamples> samples;
-    const int count = sample_curve(samples);
+    const int count = draw_trail ? sample_curve(samples) : 0;
 
-    Vector2 low{ samples[0].x, samples[0].y };
-    Vector2 high = low;
+    const Vector2 origin = body ? body->position : points_.front().position;
+    const float extent = body ? body->extent : 0;
+    Vector2 low = { origin.x - extent, origin.y - extent };
+    Vector2 high = { origin.x + extent, origin.y + extent };
     for (int i = 0; i < count; ++i)
     {
         const auto& [x, y, radius] = samples[i];
@@ -187,32 +229,24 @@ bool Trail::draw_path(const rendering::EllipseEffect* body, const float stretch)
     const Matrix view = rlGetMatrixModelview();
     const float padding = 1.0f / Vector2Length({ view.m0, view.m1 });
 
-    if (body)
+    effect_.enable();
+    sample_count_.set_value_and_update(count);
+    if (draw_trail)
     {
-        const Vector2 size{ body->size.value.x + stretch, body->size.value.y };
-        const float extent = std::max(size.x, size.y); // Enclose the rotated ellipse and its AA fringe.
-        const auto& [x, y] = body->position.value;
-        low = { std::min(low.x, x - extent), std::min(low.y, y - extent) };
-        high = { std::max(high.x, x + extent), std::max(high.y, y + extent) };
-
-        effect_.position = body->position.value;
-        effect_.size = size;
-        effect_.rotation = body->rotation.value;
-        effect_.color = body->color.value;
-        effect_.outline_color = body->outline_color.value;
-        effect_.outline_thickness = body->outline_thickness.value;
-        effect_.antialiasing = body->antialiasing.value;
-        effect_.outline_only = body->outline_only.value;
-        effect_.fill_only = body->fill_only.value;
-        effect_.update();
+        SetShaderValueV(effect_.shader(), samples_location_, samples.data(), SHADER_UNIFORM_VEC3, count);
+        color_uniform_.set_value_and_update(color);
     }
 
-    effect_.enable();
-    SetShaderValueV(effect_.shader(), samples_location_, samples.data(), SHADER_UNIFORM_VEC3, count);
-    sample_count_.set_value_and_update(count);
-    color_uniform_.set_value_and_update(color);
+    body_position_.set_value_and_update(origin);
     draw_body_.set_value_and_update(body != nullptr);
+    if (body)
+    {
+        SetShaderValueV(effect_.shader(), radii_location_, body->radii.data(), SHADER_UNIFORM_FLOAT, Body::NodeCount);
+        body_color_.set_value_and_update(body->color);
+        outline_color_.set_value_and_update(body->outline_color);
+        outline_thickness_.set_value_and_update(body->outline_thickness);
+    }
+
     DrawRectangleRec({ low.x - padding, low.y - padding, high.x - low.x + 2 * padding, high.y - low.y + 2 * padding }, WHITE);
     effect_.disable();
-    return true;
 }
