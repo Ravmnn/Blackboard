@@ -14,8 +14,6 @@ namespace bb::ui
 
 
 
-// TODO: create IconFrame : Frame<Icon>
-// TODO: create ScrollFrame : Frame<Scroll>
 class Icon : public TextureComponent
 {
 public:

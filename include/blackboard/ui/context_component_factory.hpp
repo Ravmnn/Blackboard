@@ -6,11 +6,11 @@
 #include <utility>
 
 #include <blackboard/ui/components/button.hpp>
-#include <blackboard/ui/components/icon.hpp>
+#include <blackboard/ui/components/icon_frame.hpp>
 #include <blackboard/ui/components/layout_frame.hpp>
 #include <blackboard/ui/components/line_text_input_frame.hpp>
 #include <blackboard/ui/components/radial_layout.hpp>
-#include <blackboard/ui/components/scroll.hpp>
+#include <blackboard/ui/components/scroll_frame.hpp>
 #include <blackboard/ui/components/text_frame.hpp>
 #include <blackboard/ui/components/text_link_frame.hpp>
 #include <blackboard/ui/components/text_web_link_frame.hpp>
@@ -95,6 +95,39 @@ public:
 
 
 
+    template <typename T = ScrollFrame, typename... Args>
+        requires std::derived_from<T, ScrollFrame> &&
+            std::constructible_from<T, Args..., const ScrollStyle&, const RoundedRectangleStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_scroll_frame(Args&&... args) const noexcept
+    {
+        auto frame = create_rounded_rectangle<T>(std::forward<Args>(args)..., theme().scroll, theme().panel);
+        initialize_component_animation(frame->content);
+        initialize_scroll_animation(frame->content);
+        return frame;
+    }
+
+    template <typename T = ScrollFrame>
+        requires std::same_as<T, ScrollFrame>
+    [[nodiscard]] std::unique_ptr<T> create_scroll_frame() const noexcept
+    {
+        return create_scroll_frame<T>(ScrollBars::Vertical);
+    }
+
+    template <typename T = ScrollFrame>
+        requires std::same_as<T, ScrollFrame>
+    [[nodiscard]] std::unique_ptr<T> create_scroll_frame(Vector2 position, Vector2 size) const noexcept
+    {
+        return create_scroll_frame<T>(position, size, ScrollBars::Vertical);
+    }
+
+    [[nodiscard]] std::unique_ptr<ScrollFrame> create_scroll_frame(Vector2 position, Vector2 size, ScrollBars bars) const noexcept
+    {
+        return create_scroll_frame<ScrollFrame>(position, size, bars);
+    }
+
+
+
+
     template <typename T = RadialLayout, typename... Args>
         requires std::derived_from<T, RadialLayout> && std::constructible_from<T, Args...>
     [[nodiscard]] std::unique_ptr<T> create_radial_layout(Args&&... args) const noexcept
@@ -134,6 +167,30 @@ public:
     [[nodiscard]] std::unique_ptr<T> create_icon(Args&&... args) const
     {
         return create<T>(std::forward<Args>(args)..., theme().icon);
+    }
+
+
+
+
+    template <typename T = IconFrame, typename... Args>
+        requires std::derived_from<T, IconFrame> &&
+            std::constructible_from<T, Args..., const IconStyle&, const RoundedRectangleStyle&>
+    [[nodiscard]] std::unique_ptr<T> create_icon_frame(Args&&... args) const
+    {
+        auto frame = std::make_unique<T>(std::forward<Args>(args)..., theme().icon, theme().panel);
+        initialize_rounded_rectangle_animation(*frame);
+        initialize_component_animation(frame->content);
+        return frame;
+    }
+
+    [[nodiscard]] std::unique_ptr<IconFrame> create_icon_frame(Vector2 position, Vector2 size, const std::filesystem::path& stem) const
+    {
+        return create_icon_frame<IconFrame>(position, size, stem);
+    }
+
+    [[nodiscard]] std::unique_ptr<IconFrame> create_icon_frame(Vector2 position, Vector2 size, Texture texture) const
+    {
+        return create_icon_frame<IconFrame>(position, size, texture);
     }
 
 
