@@ -6,6 +6,8 @@
 #include <blackboard/animation/spring.hpp>
 #include <blackboard/app/editor/stroke/trail.hpp>
 #include <blackboard/bounds.hpp>
+#include <blackboard/drawable.hpp>
+#include <blackboard/rendering/effects/bubble.hpp>
 
 
 
@@ -30,6 +32,8 @@ struct BubblePhysics
 class Bubble : public Updateable, public Drawable, public Bounds
 {
 private:
+    static constexpr int NodeCount = 24;
+
     struct Node
     {
         Vector2 direction;
@@ -38,14 +42,16 @@ private:
     };
 
 
-    std::array<Node, Trail::Body::NodeCount> nodes_;
+    std::array<Node, NodeCount> nodes_;
     Vector2 last_position_ = { };
     Vector2 position_ = { };
     Vector2 screen_position_ = { };
     Vector2 flow_ = { };
     bool initialized_ = false;
 
-    Trail::Body body_;
+    rendering::BubbleEffect effect_{ NodeCount, Trail::MaxSamples };
+    std::array<float, NodeCount> radii_;
+    float extent_ = 0;
     float minimum_radius_ = 0;
 
 
@@ -86,7 +92,7 @@ protected:
 
 
 private:
-    void update_motion(float dt) noexcept;
+    void update_motion(Vector2 screen_delta, float dt) noexcept;
     void update_contour() noexcept;
 };
 

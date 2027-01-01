@@ -6,14 +6,13 @@
 
 
 using
-bb::animation::ExponentialInterpolation,
+bb::animation::Interpolate,
 bb::editor::CanvasCamera;
 
 
 
 
 CanvasCamera::CanvasCamera(const Canvas& canvas, const float min_zoom, const float max_zoom, const float zoom_factor) noexcept :
-    movement_interpolation_(target_camera_.target, 6),
     zoom_interpolation_(target_camera_.zoom, 5),
 
     canvas(canvas),
@@ -43,9 +42,9 @@ void CanvasCamera::reset_view() noexcept
     target_camera_.zoom = 1;
     camera_ = target_camera_;
 
-    movement_interpolation_.set_value_immediately(target_camera_.target);
     zoom_interpolation_.set_value_immediately(target_camera_.zoom);
     mouse_delta_after_zoom_ = { };
+    zoom_anchor_ = camera_.offset;
 }
 
 
@@ -64,20 +63,29 @@ void CanvasCamera::update_zoom() noexcept
     if (disable_zoom || !canvas.scrolled())
         return;
 
-    const Vector2 mouse_world = canvas.mouse_position();
-    target_camera_.zoom += (float)canvas.scroll_value() * target_camera_.zoom * zoom_factor;
-    target_camera_.zoom = Clamp(target_camera_.zoom, min_zoom, max_zoom);
+    const float zoom = target_camera_.zoom;
+    const float next_zoom = Clamp(zoom + (float)canvas.scroll_value() * zoom * zoom_factor, min_zoom, max_zoom);
+    mouse_delta_after_zoom_ = { };
+    if (next_zoom == zoom)
+        return;
 
-    const Vector2 mouse_world_after = canvas.mouse_position();
-    mouse_delta_after_zoom_ = mouse_world - mouse_world_after;
+    zoom_anchor_ = canvas.screen_mouse_position();
+    const Vector2 mouse_world = GetScreenToWorld2D(zoom_anchor_, target_camera_);
+    target_camera_.zoom = next_zoom;
+    mouse_delta_after_zoom_ = mouse_world - GetScreenToWorld2D(zoom_anchor_, target_camera_);
     target_camera_.target += mouse_delta_after_zoom_;
 }
 
 
 void CanvasCamera::update_interpolation() noexcept
 {
-    camera_.target = movement_interpolation_.set_target_and_update(target_camera_.target);
+    // Ease pan separately so zoom keeps the canvas point under the cursor fixed on every frame.
+    const Vector2 current_anchor = GetScreenToWorld2D(zoom_anchor_, camera_);
+    const Vector2 target_anchor = GetScreenToWorld2D(zoom_anchor_, target_camera_);
+    const Vector2 anchor = Interpolate::exponential(current_anchor, target_anchor, 0.005f, 6);
+
     camera_.zoom = zoom_interpolation_.set_target_and_update(target_camera_.zoom);
+    camera_.target += anchor - GetScreenToWorld2D(zoom_anchor_, camera_);
 }
 
 

@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include <rlgl.h>
+
 
 
 
@@ -21,9 +23,9 @@ Bubble::Bubble(const Camera2D& camera, const float thickness) noexcept :
     color(WHITE, 5),
     outline_color(WHITE, 5)
 {
-    for (int i = 0; i < Trail::Body::NodeCount; ++i)
+    for (int i = 0; i < NodeCount; ++i)
     {
-        const float angle = 2 * PI * (float)i / Trail::Body::NodeCount;
+        const float angle = 2 * PI * (float)i / NodeCount;
         nodes_[i].direction = { std::cos(angle), std::sin(angle) };
     }
 
@@ -49,9 +51,18 @@ void Bubble::update() noexcept
     last_position_ = position_;
     position_ = target;
 
+    // Ignore camera round-trip error so a stationary pointer cannot drive the springs or extend the trail.
+    constexpr float MinimumScreenMovement = 0.01f;
+    const Vector2 screen_position = GetWorldToScreen2D(position_, camera);
+    Vector2 screen_delta = screen_position - screen_position_;
+    if (Vector2LengthSqr(screen_delta) >= MinimumScreenMovement * MinimumScreenMovement)
+        screen_position_ = screen_position;
+    else
+        screen_delta = { };
+
     update_thickness();
     update_color();
-    update_motion(GetFrameTime());
+    update_motion(screen_delta, GetFrameTime());
     update_contour();
     update_trail();
 }
@@ -62,7 +73,7 @@ void Bubble::update_trail() noexcept
     // Keep the head inside even when part of the membrane compresses.
     const float radius = minimum_radius_ * 0.85f;
     trail.color = color;
-    trail.update(position_, radius);
+    trail.update(screen_position_, radius);
 }
 
 
@@ -99,17 +110,12 @@ void Bubble::reset_motion(const Vector2 position) noexcept
 }
 
 
-void Bubble::update_motion(const float dt) noexcept
+void Bubble::update_motion(const Vector2 screen_delta, const float dt) noexcept
 {
     if (dt <= 0)
         return;
 
-    // Measure motion on screen so zooming or panning alone does not excite the springs.
-    const Vector2 screen_position = GetWorldToScreen2D(position_, camera);
-    const Vector2 screen_velocity = (screen_position - screen_position_) / dt;
-    screen_position_ = screen_position;
-
-    constexpr int NodeCount = Trail::Body::NodeCount;
+    const Vector2 screen_velocity = screen_delta / dt;
     const float reference_speed = std::max(physics.reference_speed, 1.0f);
     const Vector2 drive = screen_velocity / std::max(reference_speed, Vector2Length(screen_velocity));
     const float stiffness = std::clamp(physics.stiffness, 1.0f, 2000.0f);
@@ -161,41 +167,34 @@ void Bubble::update_motion(const float dt) noexcept
 
 void Bubble::update_contour() noexcept
 {
-    constexpr int NodeCount = Trail::Body::NodeCount;
     float area_scale = 0;
     for (int i = 0; i < NodeCount; ++i)
     {
         const float radius = 1 + nodes_[i].displacement;
-        body_.radii[i] = radius;
+        radii_[i] = radius;
         area_scale += radius * radius;
     }
 
     // Polar area is proportional to the mean squared radius, not the mean radius.
     const float scale = std::max(0.0f, (float)half_thickness) / std::sqrt(area_scale / NodeCount);
-    for (float& radius : body_.radii)
+    for (float& radius : radii_)
         radius *= scale;
 
-    minimum_radius_ = body_.extent = body_.radii.front();
+    minimum_radius_ = extent_ = radii_.front();
     for (int i = 0; i < NodeCount; ++i)
     {
-        const float radius = body_.radii[i];
-        const float tangent = (body_.radii[(i + 1) % NodeCount] - body_.radii[(i + NodeCount - 1) % NodeCount]) / 6;
+        const float radius = radii_[i];
+        const float tangent = (radii_[(i + 1) % NodeCount] - radii_[(i + NodeCount - 1) % NodeCount]) / 6;
         // The equivalent Bézier control points bound the shader's Catmull–Rom curve.
         minimum_radius_ = std::min(minimum_radius_, radius - std::abs(tangent));
-        body_.extent = std::max(body_.extent, radius + std::abs(tangent));
+        extent_ = std::max(extent_, radius + std::abs(tangent));
     }
-
-    body_.position = position_;
-    body_.color = color;
-    body_.outline_color = outline_color;
-    body_.outline_thickness = outline_thickness;
 }
 
 
 Rectangle Bubble::bounding_box() const noexcept
 {
-    const float extent = body_.extent;
-    return { position_.x - extent, position_.y - extent, extent * 2, extent * 2 };
+    return { position_.x - extent_, position_.y - extent_, extent_ * 2, extent_ * 2 };
 }
 
 
@@ -203,5 +202,35 @@ Rectangle Bubble::bounding_box() const noexcept
 
 void Bubble::draw() noexcept
 {
-    trail.draw_with_body(body_);
+    std::array<Vector3, Trail::MaxSamples> buffer;
+    const auto samples = trail.sample_curve(buffer);
+    if (extent_ <= 0 && samples.empty())
+        return;
+
+    Vector2 low = { position_.x - extent_, position_.y - extent_ };
+    Vector2 high = { position_.x + extent_, position_.y + extent_ };
+    if (!samples.empty())
+    {
+        // Reproject the cursor trail with the same canvas camera used to position the body.
+        const Matrix screen_to_world = MatrixInvert(GetCameraMatrix2D(camera));
+        for (auto& [x, y, radius] : samples)
+        {
+            const Vector2 point = Vector2Transform({ x, y }, screen_to_world);
+            x = point.x;
+            y = point.y;
+            low = { std::min(low.x, x - radius), std::min(low.y, y - radius) };
+            high = { std::max(high.x, x + radius), std::max(high.y, y + radius) };
+        }
+    }
+
+    // Use the active view for the AA fringe, including when rendering to a Vanish texture.
+    const Matrix view = rlGetMatrixModelview();
+    const float padding = 1.0f / Vector2Length({ view.m0, view.m1 });
+    const std::span<const float> radii = extent_ > 0 ? std::span<const float>{ radii_ } : std::span<const float>{ };
+
+    effect_.enable();
+    effect_.set_body(position_, radii, color, outline_color, outline_thickness);
+    effect_.set_trail(samples, trail.color);
+    DrawRectangleRec({ low.x - padding, low.y - padding, high.x - low.x + 2 * padding, high.y - low.y + 2 * padding }, WHITE);
+    effect_.disable();
 }

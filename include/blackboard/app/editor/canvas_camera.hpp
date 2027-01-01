@@ -23,8 +23,8 @@ private:
     Camera2D target_camera_ = { };
 
     Vector2 mouse_delta_after_zoom_;
+    Vector2 zoom_anchor_ = { };
 
-    animation::ExponentialInterpolation<Vector2> movement_interpolation_;
     animation::ExponentialInterpolation<float> zoom_interpolation_;
 
 
